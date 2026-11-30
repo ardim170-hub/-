@@ -10,6 +10,7 @@ window.APP_CONFIG = {
   dbSheet: '1CexXBKdoj0LhpcOELSH4-oNXkclk4emEC1ANAsh_TV4', // 팀 구글 시트 (직업평가 기록 저장에 씀)
   domain: 'ardim.or.kr', // 로그인 화면에서 복지관 계정만 고르게
   deployId: 'AKfycbxtlw5kV_OSMBuZUn5ucpdrggA3ZAby81J-ir-4biPCqF2scl6xNmJGuu-ubNy8yWRe',
-  webApp: '',
+  webApp: 'https://script.google.com/macros/s/AKfycbzhjVc2cuusz7SeehbV1A_k0YRy3Qx9ydGngaUQZylL3fj4F3Q492vHG_vqQN6cOooS/exec',
+  newLoginForAll: false, // true로 바꾸면 모두 새 로그인. false면 ?newlogin=1 로 들어온 기기만 (시험용)
   kakaoKey: '',
 };
