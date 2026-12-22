@@ -25,6 +25,7 @@
 </header>
 <div class="app">
   <aside class="sidebar" aria-label="주 메뉴">
+    <button type="button" class="side-toggle" id="sideToggle" aria-label="메뉴 접기" aria-pressed="false" title="메뉴 접기 ( [ )"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15M15.5 10l-2 2 2 2"/></svg></button>
     <div class="sec-title" id="secTitle"></div>
     <nav class="side-nav" id="sideNav"></nav>
     <div class="side-foot" id="sideFoot"></div>
@@ -97,7 +98,7 @@
 <input type="file" id="globalCardPhoto" accept="image/*" capture="environment" hidden>
 <input type="file" id="globalBizFile" accept=".xlsx,.xls,.csv,image/*,.pdf,application/pdf" multiple hidden>
 
-<script>window.APP_VERSION = "2026.12.22 09:19";</script>
+<script>window.APP_VERSION = "2026.12.22 09:28";</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <?!= include('app1'); ?>

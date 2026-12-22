@@ -3119,6 +3119,45 @@ body[data-sec="tools"] #scopeSel, body[data-sec="tools"] .topbar [data-act="togg
 }
 @media (max-width: 520px) { .pu-form { grid-template-columns: 1fr; } .pu-items-cell { max-width: 150px; } }
 
+/* ================= 왼쪽 메뉴: 접기·펴기, 고른 메뉴가 본문과 이어짐, 접었을 때 이름표 ================= */
+.side-toggle { display: none; }
+@media (min-width: 861px) {
+  .sidebar { position: sticky; z-index: 30; transition: padding var(--t-slow, 320ms) var(--ease, ease); }
+  .app { transition: grid-template-columns var(--t-slow, 320ms) var(--ease, ease); }
+  .side-toggle { display: grid; place-items: center; position: absolute; top: 14px; right: 10px; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; z-index: 2; }
+  .side-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; transition: transform var(--t-slow, 320ms) var(--ease, ease); }
+  .side-toggle:hover { background: #F2F4F6; color: var(--navy); }
+  .sec-title { padding-right: 34px; }
+
+  /* 고른 메뉴: 본문 바탕색으로 오른쪽 끝까지 이어지고, 위아래 모서리가 안쪽으로 둥글게 */
+  .side-nav a.active { background: var(--b-bg); color: var(--navy); margin-right: -13px; border-radius: 12px 0 0 12px; padding-right: 23px; }
+  .side-nav a.active .sn-t small { color: var(--text-2); }
+  .side-nav a.active::after { content: ""; position: absolute; right: 0; top: -12px; bottom: -12px; width: 12px; pointer-events: none;
+    background: radial-gradient(circle at 0 0, transparent 11.5px, var(--b-bg) 12px) top / 12px 12px no-repeat,
+                radial-gradient(circle at 0 100%, transparent 11.5px, var(--b-bg) 12px) bottom / 12px 12px no-repeat; }
+  .side-nav a.active:hover { background: var(--b-bg); }
+
+  /* 접은 메뉴: 아이콘 막대 */
+  body.side-mini .app { grid-template-columns: 76px minmax(0, 1fr) !important; }
+  body.side-mini .sidebar { padding: 58px 10px 14px; }
+  body.side-mini .side-toggle { left: 23px; right: auto; }
+  body.side-mini .side-toggle svg { transform: scaleX(-1); }
+  body.side-mini .sec-title { margin: 0 0 12px; padding: 0; height: 4px; border: 0; border-radius: 2px; background: var(--sc); }
+  body.side-mini .sec-title > * { display: none; }
+  body.side-mini .side-nav a { justify-content: center; padding: 8px 0; flex-direction: row; }
+  body.side-mini .side-nav a .sn-t { display: none; }
+  body.side-mini .side-nav a.active { margin-right: -11px; padding-right: 11px; }
+  body.side-mini .side-nav a.active::before { left: -10px; }
+  body.side-mini .side-foot { display: none; }
+  /* 접었을 때 마우스를 올리면 이름표 */
+  body.side-mini .side-nav a[data-tip]:hover::after, body.side-mini .side-nav a[data-tip]:focus-visible::after {
+    content: attr(data-tip); position: absolute; left: calc(100% + 14px); top: 50%; transform: translateY(-50%); right: auto; bottom: auto; width: auto;
+    white-space: nowrap; padding: 6px 10px; border-radius: 8px; background: #191F28; color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 4px 12px rgba(0, 0, 0, .15);
+    animation: rise var(--t-fast, 150ms) var(--ease, ease) both; z-index: 40; }
+}
+/* 861~1100px는 원래부터 아이콘 막대라 접기 버튼이 필요 없다 */
+@media (max-width: 1100px) and (min-width: 861px) { .side-toggle { display: none; } .sec-title { padding-right: 6px; } }
+
 </style>
 </head>
 <body>
@@ -3133,6 +3172,7 @@ body[data-sec="tools"] #scopeSel, body[data-sec="tools"] .topbar [data-act="togg
 </header>
 <div class="app">
   <aside class="sidebar" aria-label="주 메뉴">
+    <button type="button" class="side-toggle" id="sideToggle" aria-label="메뉴 접기" aria-pressed="false" title="메뉴 접기 ( [ )"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15M15.5 10l-2 2 2 2"/></svg></button>
     <div class="sec-title" id="secTitle"></div>
     <nav class="side-nav" id="sideNav"></nav>
     <div class="side-foot" id="sideFoot"></div>
@@ -3205,7 +3245,7 @@ body[data-sec="tools"] #scopeSel, body[data-sec="tools"] .topbar [data-act="togg
 <input type="file" id="globalCardPhoto" accept="image/*" capture="environment" hidden>
 <input type="file" id="globalBizFile" accept=".xlsx,.xls,.csv,image/*,.pdf,application/pdf" multiple hidden>
 
-<script>window.APP_VERSION = "2026.12.22 09:19";</script>
+<script>window.APP_VERSION = "2026.12.22 09:28";</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -10867,6 +10907,19 @@ window.App = (() => {
     head.prepend(nav);
   }
   /* ---------- Nav ---------- */
+  /* 왼쪽 메뉴 접기·펴기 (컴퓨터): 접으면 아이콘 막대만, 마우스를 올리면 이름표. 이 기기에 기억 */
+  const SIDE_KEY = 'ardim.side.mini';
+  function sideMini(on) {
+    if (on === undefined) { try { on = localStorage.getItem(SIDE_KEY) === '1'; } catch { on = false; } }
+    else { try { localStorage.setItem(SIDE_KEY, on ? '1' : '0'); } catch { /* 저장 못 해도 동작 */ } }
+    document.body.classList.toggle('side-mini', !!on);
+    const b = $('#sideToggle');
+    if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? '메뉴 펴기' : '메뉴 접기'); b.title = (on ? '메뉴 펴기' : '메뉴 접기') + ' ( [ )'; }
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 260); // 지도 등은 넓어진 자리에 맞춰 다시 그린다
+  }
+  document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#sideToggle')) sideMini(!document.body.classList.contains('side-mini')); });
+  document.addEventListener('keydown', ev => { if (ev.key === '[' && !ev.ctrlKey && !ev.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') && !(document.activeElement || {}).isContentEditable) sideMini(!document.body.classList.contains('side-mini')); });
+  sideMini();
   function renderNav() {
     const r = route();
     // 데이터 관리는 관리자에게만 보인다 (팀원은 등록·수정·삭제만)
@@ -10877,7 +10930,7 @@ window.App = (() => {
     $('#secNav').innerHTML = SECS.filter(seeSec).map(x => `<button type="button" class="sec-btn sec-${x.k} ${x.k === sec.k ? 'on' : ''}" data-act="sec" data-sec="${x.k}" ${x.k === sec.k ? 'aria-current="true"' : ''}>${x.label}</button>`).join('');
     $('#secTitle').innerHTML = `<b>${U.esc(sec.label)}</b><span>${U.esc(sec.desc)}</span>`;
     const byKey = Object.fromEntries(NAV.map(x => [x[0], x]));
-    $('#sideNav').innerHTML = sec.items.filter(k => canSee(k)).map(k => { const [, l, ic] = byKey[k]; const hint = SEC_HINT[k] ? SEC_HINT[k]() : ''; return `<a href="#/${hrefOf(k)}" data-nav="${k}" class="${n === k ? 'active' : ''}" ${n === k ? 'aria-current="page"' : ''}>${V.I[ic]}<span class="sn-t"><b>${l}</b>${hint ? `<small>${U.esc(hint)}</small>` : ''}</span></a>`; }).join('');
+    $('#sideNav').innerHTML = sec.items.filter(k => canSee(k)).map(k => { const [, l, ic] = byKey[k]; const hint = SEC_HINT[k] ? SEC_HINT[k]() : ''; return `<a href="#/${hrefOf(k)}" data-nav="${k}" data-tip="${U.esc(l)}" class="${n === k ? 'active' : ''}" ${n === k ? 'aria-current="page"' : ''}>${V.I[ic]}<span class="sn-t"><b>${l}</b>${hint ? `<small>${U.esc(hint)}</small>` : ''}</span></a>`; }).join('');
     const mItems = mobileItems(sec);
     const moreActive = !mItems.includes(n);
     const SHORT = { purchase: '구매', 't-hub': '업무판', 't-counsel': '상담', 't-records': '기록', 't-match': '매칭', empboard: '업무판', field: '현장', contacts: '현장', clients: '이용자', dashboard: '홈', biz: '사업체', map: '지도', schedule: '일정', perf: '실적', attend: '출석부', data: '데이터' };

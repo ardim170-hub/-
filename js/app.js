@@ -161,6 +161,19 @@ window.App = (() => {
     head.prepend(nav);
   }
   /* ---------- Nav ---------- */
+  /* 왼쪽 메뉴 접기·펴기 (컴퓨터): 접으면 아이콘 막대만, 마우스를 올리면 이름표. 이 기기에 기억 */
+  const SIDE_KEY = 'ardim.side.mini';
+  function sideMini(on) {
+    if (on === undefined) { try { on = localStorage.getItem(SIDE_KEY) === '1'; } catch { on = false; } }
+    else { try { localStorage.setItem(SIDE_KEY, on ? '1' : '0'); } catch { /* 저장 못 해도 동작 */ } }
+    document.body.classList.toggle('side-mini', !!on);
+    const b = $('#sideToggle');
+    if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? '메뉴 펴기' : '메뉴 접기'); b.title = (on ? '메뉴 펴기' : '메뉴 접기') + ' ( [ )'; }
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 260); // 지도 등은 넓어진 자리에 맞춰 다시 그린다
+  }
+  document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('#sideToggle')) sideMini(!document.body.classList.contains('side-mini')); });
+  document.addEventListener('keydown', ev => { if (ev.key === '[' && !ev.ctrlKey && !ev.metaKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') && !(document.activeElement || {}).isContentEditable) sideMini(!document.body.classList.contains('side-mini')); });
+  sideMini();
   function renderNav() {
     const r = route();
     // 데이터 관리는 관리자에게만 보인다 (팀원은 등록·수정·삭제만)
@@ -171,7 +184,7 @@ window.App = (() => {
     $('#secNav').innerHTML = SECS.filter(seeSec).map(x => `<button type="button" class="sec-btn sec-${x.k} ${x.k === sec.k ? 'on' : ''}" data-act="sec" data-sec="${x.k}" ${x.k === sec.k ? 'aria-current="true"' : ''}>${x.label}</button>`).join('');
     $('#secTitle').innerHTML = `<b>${U.esc(sec.label)}</b><span>${U.esc(sec.desc)}</span>`;
     const byKey = Object.fromEntries(NAV.map(x => [x[0], x]));
-    $('#sideNav').innerHTML = sec.items.filter(k => canSee(k)).map(k => { const [, l, ic] = byKey[k]; const hint = SEC_HINT[k] ? SEC_HINT[k]() : ''; return `<a href="#/${hrefOf(k)}" data-nav="${k}" class="${n === k ? 'active' : ''}" ${n === k ? 'aria-current="page"' : ''}>${V.I[ic]}<span class="sn-t"><b>${l}</b>${hint ? `<small>${U.esc(hint)}</small>` : ''}</span></a>`; }).join('');
+    $('#sideNav').innerHTML = sec.items.filter(k => canSee(k)).map(k => { const [, l, ic] = byKey[k]; const hint = SEC_HINT[k] ? SEC_HINT[k]() : ''; return `<a href="#/${hrefOf(k)}" data-nav="${k}" data-tip="${U.esc(l)}" class="${n === k ? 'active' : ''}" ${n === k ? 'aria-current="page"' : ''}>${V.I[ic]}<span class="sn-t"><b>${l}</b>${hint ? `<small>${U.esc(hint)}</small>` : ''}</span></a>`; }).join('');
     const mItems = mobileItems(sec);
     const moreActive = !mItems.includes(n);
     const SHORT = { purchase: '구매', 't-hub': '업무판', 't-counsel': '상담', 't-records': '기록', 't-match': '매칭', empboard: '업무판', field: '현장', contacts: '현장', clients: '이용자', dashboard: '홈', biz: '사업체', map: '지도', schedule: '일정', perf: '실적', attend: '출석부', data: '데이터' };
