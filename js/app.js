@@ -25,6 +25,7 @@ window.App = (() => {
     ['outreach', '홍보·방문처', 'map', () => S.view().networks.filter(n => OR.isTarget(n)).length || ''],
     ['attend', '출석부', 'att', () => S.get().jobPeople.length],
     ['data', '데이터 관리', 'data'],
+    ['purchase', '구매·지출', 'cart'],
     // 데이터 관리 수납함: 왼쪽 메뉴 5칸
     ['dpeople', '사람·권한', 'user'],
     ['dconnect', '연결(API)', 'net'],
@@ -34,18 +35,18 @@ window.App = (() => {
   ];
   /* 상단 사업 구역: 고른 구역에 필요한 기능만 왼쪽에 보인다 */
   const SECS = [
-    { k: 'tools', label: '업무도구', prog: '', items: ['t-hub', 't-counsel', 't-records', 't-match', 't-care', 't-place', 't-import', 't-report', 't-eval'], desc: '고용지원 업무판 · 직업평가 기록지 같은 업무 도구 모음' },
+    { k: 'tools', label: '업무도구', prog: '', items: ['purchase', 't-hub', 't-counsel', 't-records', 't-match', 't-care', 't-place', 't-import', 't-report', 't-eval'], desc: '구매·지출 정리 · 고용지원 업무판 · 직업평가 기록지 같은 업무 도구 모음' },
     { k: 'field', label: '현장중심', prog: '장애인개발원', items: ['dashboard', 'clients', 'biz', 'contacts', 'perf'],
       hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz', 'network', 'outreach', 'cards'], contacts: ['field', 'contacts'] }, desc: '현장중심직업재활센터 (한국장애인개발원) · 사업체 개발·연락·이용자·실적·홍보' },
     { k: 'emp', label: '고용공단', prog: '고용공단', items: ['dashboard', 'biz', 'contacts', 'perf'],
       hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz', 'network', 'cards'], contacts: ['field', 'contacts'] }, desc: '고용지원사업 (한국장애인고용공단) · 사업체·연락·실적' },
-    { k: 'jobs', label: '장애인일자리', prog: '장애인일자리', items: ['attend', 'map', 'schedule'], desc: '장애인일자리사업 · 참여자 출석·근무처' },
     { k: 'data', label: '데이터 관리', prog: '', items: ['dpeople', 'dconnect', 'dcost', 'dbackup', 'dcheck'], desc: '사람·권한 · 연결(API) · 요금 · 백업 · 점검' },
   ];
   const SEC_HINT = {
     dashboard: () => { const n = S.view().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7 && x.date >= U.today()).length; return n ? `오늘 할 일 · 이번 주 일정 ${n}건` : '오늘 할 일·달력·일정'; }, field: () => '휴대폰용 · 연락이력·전화·명함', biz: () => `사업체 ${S.view().businesses.length} · 기관 ${S.view().networks.length} · 명함 ${S.view().cards.length}`, map: () => '사업체·기관 위치',
     schedule: () => { const n = S.view().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7 && x.date >= U.today()).length; return n ? `이번 주 ${n}건` : '업무 일정'; },
     't-hub': () => '참여자 단계·양식·이달 실적', 't-counsel': () => '메모 → 상담기록지 정리', 't-records': () => '기록 불러와 이력서 초안', 't-match': () => '구인처·참여자 맞추기', 't-care': () => '일지 정리', 't-place': () => '알선 결과 기록', 't-import': () => 'PDF·사진으로 채우기', 't-report': () => '월 보고서 만들기', 't-eval': () => '평가 기록·보고서',
+    purchase: () => { const m = U.today().slice(0, 7), r = (S.get().purchases || []).filter(p => String(p.date || '').startsWith(m)); return r.length ? `이번 달 ${r.length}건 · ${Math.round(r.reduce((t, p) => t + PU.totalOf(p), 0)).toLocaleString('ko-KR')}원` : '장바구니 캡처 → 정리 → PDF'; },
     contacts: () => '현장 모드 · 연락·방문 기록', empboard: () => '업무판 · 직업평가 기록지', clients: () => { const c = S.view().clients || []; return c.length ? `${c.length}명 · 과정 관리` : '이용자 과정도'; }, outreach: () => { const n = S.view().networks.filter(x => OR.isTarget(x)).length; return n ? `${n}곳 · 방문 기록` : '행정복지센터·학교·아파트'; }, perf: () => '월 목표·실적표', attend: () => `참여자 ${S.get().jobPeople.length}명`, data: () => '백업·가져오기·권한', dpeople: () => { let n = 0; try { n = Object.values(JSON.parse(S.get().settings.requests || '{}')).filter(r => r.status !== 'rejected').length; } catch { n = 0; } return n ? `가입 신청 ${n}건` : '사용 권한 · 직원과 소속'; }, dconnect: () => '어디에 무엇이 연결됐나', dcost: () => '돈이 나가는 곳 · 확인 링크', dbackup: () => '드라이브 정리 · 엑셀 · 복원', dcheck: () => '저장 점검 · 중복 정리',
   };
   const lsGetSec = () => { try { return localStorage.getItem('ardim.sec') || ''; } catch { return ''; } };
@@ -173,7 +174,7 @@ window.App = (() => {
     $('#sideNav').innerHTML = sec.items.filter(k => canSee(k)).map(k => { const [, l, ic] = byKey[k]; const hint = SEC_HINT[k] ? SEC_HINT[k]() : ''; return `<a href="#/${hrefOf(k)}" data-nav="${k}" class="${n === k ? 'active' : ''}" ${n === k ? 'aria-current="page"' : ''}>${V.I[ic]}<span class="sn-t"><b>${l}</b>${hint ? `<small>${U.esc(hint)}</small>` : ''}</span></a>`; }).join('');
     const mItems = mobileItems(sec);
     const moreActive = !mItems.includes(n);
-    const SHORT = { 't-hub': '업무판', 't-counsel': '상담', 't-records': '기록', 't-match': '매칭', empboard: '업무판', field: '현장', contacts: '현장', clients: '이용자', dashboard: '홈', biz: '사업체', map: '지도', schedule: '일정', perf: '실적', attend: '출석부', data: '데이터' };
+    const SHORT = { purchase: '구매', 't-hub': '업무판', 't-counsel': '상담', 't-records': '기록', 't-match': '매칭', empboard: '업무판', field: '현장', contacts: '현장', clients: '이용자', dashboard: '홈', biz: '사업체', map: '지도', schedule: '일정', perf: '실적', attend: '출석부', data: '데이터' };
     $('#bottomNav').innerHTML = mItems.map(k => `<a href="#/${hrefOf(k)}" class="${n === k ? 'active' : ''}">${V.I[byKey[k][2]]}${SHORT[k] || byKey[k][1]}</a>`).join('') +
       `<button type="button" class="${moreActive ? 'active' : ''}" data-act="more">${V.I.more}더보기</button>`;
     $('#sideFoot').innerHTML = `${U.esc(S.get().settings.orgName)}<br>${S.REMOTE ? '팀 공유 모드 · 구글 시트에 저장' : '이 브라우저에만 저장됩니다.'}<br><label class="me-quick">사용자 <select id="meQuick" aria-label="이 PC를 쓰는 사람">${S.staff().map(s => `<option ${s.name === S.me() ? 'selected' : ''}>${U.esc(s.name)}</option>`).join('')}</select></label><br><span class="num">버전 ${U.esc(window.APP_VERSION || '개발용')}</span>${appAccount()}`;
@@ -350,6 +351,7 @@ window.App = (() => {
   }
   function render() {
     const r = route();
+    if (r === 'attend') { location.replace('#/dashboard'); return; } // 장애인일자리(출석부) 메뉴는 뺐다
     if (r === 'empboard' || r === 'empeval') { location.replace('#/' + (r === 'empboard' ? 't-hub' : 't-eval')); return; }
     if (r === 'data') { location.replace('#/' + (location.hash.includes('t=') ? 'd' + location.hash.split('t=')[1] : 'dpeople')); return; } // 예전 주소는 첫 칸으로
     document.body.dataset.route = r; // 화면마다 제목 색을 다르게
@@ -382,6 +384,7 @@ window.App = (() => {
       contacts: [R.contactsPage, () => { $('#ctResults').innerHTML = R.contactsResults(); }],
       outreach: [OR.page, bindOutreach],
       clients: [CL.page, bindClients],
+      purchase: [PU.page, () => PU.bind(render, toast, confirmBox)],
       attend: [AT.page, bindAttend],
       ...Object.fromEntries(['people', 'connect', 'cost', 'backup', 'check'].map(t => ['d' + t, S.isAdmin() ? [() => { V.ui.dataTab = t; return V.dataPage(); }, bindData] : [() => `<div class="panel"><div class="empty"><strong>데이터 관리는 관리자만 볼 수 있어요</strong>사업체·네트워크·명함·연락이력·일정·실적·명령부 등록과 삭제는 그대로 할 수 있어요.<br>내 계정: <b>${U.esc(S.accessInfo().me || '(확인 안 됨)')}</b> · 이 PC 사용자는 왼쪽 아래에서 바꿀 수 있어요.<div><a class="btn" href="#/dashboard">대시보드로</a></div></div></div>`]])),
     };
@@ -827,7 +830,7 @@ window.App = (() => {
   /* ---------- 현재 접속자 ---------- */
   const TAB_ID = Math.random().toString(36).slice(2);
   let online = [];
-  const PAGE_NAME = { 't-hub': '업무판 홈', 't-counsel': '직업상담기록지', 't-records': '상담기록·이력서', 't-match': '취업 매칭', 't-care': '과정상담·사후관리', 't-place': '취업알선 결과', 't-import': '서류 파일로 입력', 't-report': '월별 계획·결과보고', 't-eval': '직업평가 기록지', empboard: '고용지원 업무판', empeval: '직업평가 기록지', field: '현장 모드', clients: '이용자', dashboard: '대시보드', biz: '사업체 개발', map: '지도', cards: '명함', network: '네트워크', schedule: '일정', contacts: '연락이력', perf: '실적', attend: '출석부', data: '데이터 관리' };
+  const PAGE_NAME = { purchase: '구매·지출', 't-hub': '업무판 홈', 't-counsel': '직업상담기록지', 't-records': '상담기록·이력서', 't-match': '취업 매칭', 't-care': '과정상담·사후관리', 't-place': '취업알선 결과', 't-import': '서류 파일로 입력', 't-report': '월별 계획·결과보고', 't-eval': '직업평가 기록지', empboard: '고용지원 업무판', empeval: '직업평가 기록지', field: '현장 모드', clients: '이용자', dashboard: '대시보드', biz: '사업체 개발', map: '지도', cards: '명함', network: '네트워크', schedule: '일정', contacts: '연락이력', perf: '실적', attend: '출석부', data: '데이터 관리' };
   async function pingPresence() {
     if (!S.REMOTE) return;
     const r = await S.presence({ id: TAB_ID, name: S.me(), page: route() });
@@ -2590,6 +2593,21 @@ window.App = (() => {
       el.disabled = false;
     },
     'cal-pull-toggle': async el => { await S.saveSettings({ calPull: el.checked ? '' : 'N' }); toast(el.checked ? '캘린더 일정도 가져와요.' : '캘린더 일정은 가져오지 않아요.'); },
+    'jobs-purge': async el => {
+      const st = S.get(), np = st.jobPeople.length, na = st.attends.length;
+      if (!np && !na) return toast('지울 장애인일자리 데이터가 없어요.');
+      if (!(await confirmBox('장애인일자리 데이터를 지울까요?', `일자리참여자 ${np}명, 출석부 ${na}줄을 지워요. 지우기 전에 구글 시트 전체를 드라이브 백업 폴더에 먼저 복사해 둬요. 백업이 안 되면 지우지 않아요.`, '백업하고 지우기'))) return;
+      el.disabled = true; el.textContent = '백업하는 중…';
+      if (S.REMOTE) {
+        try { const r = await S.call('api_backupNow'); toast(`백업했어요: ${r.name}`); }
+        catch (err) { el.disabled = false; el.textContent = '백업하고 지우기'; return toast('백업하지 못해서 지우지 않았어요: ' + (err.message || err), 'error'); }
+      }
+      el.textContent = '지우는 중…';
+      S.removeMany('jp', st.jobPeople.map(x => x.id));
+      S.removeMany('att', st.attends.map(x => x.id));
+      toast(`장애인일자리 데이터를 지웠어요 (일자리참여자 ${np}명, 출석부 ${na}줄). 백업은 드라이브 '아르딤 취업지원 백업' 폴더에 있어요.`);
+      render();
+    },
     'backup-now': async el => {
       el.disabled = true; el.textContent = '백업 중…';
       try { const r = await S.call('api_backupNow'); toast(`백업했어요: ${r.name}`, '', { action: { label: '열기', run: () => window.open(r.url, '_blank') } }); A['backup-list'](); }

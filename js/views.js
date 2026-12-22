@@ -22,6 +22,7 @@ window.V = (() => {
     log: '<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg>',
     trip: '<svg viewBox="0 0 24 24"><path d="M4 16l1.5-5h13L20 16v3H4z"/><path d="M6.5 11 8 6h8l1.5 5"/><circle cx="7.5" cy="16.5" r="1"/><circle cx="16.5" cy="16.5" r="1"/></svg>',
     camera: '<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+    cart: '<svg viewBox="0 0 24 24"><path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>',
     trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
     link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>',
     save: '<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>',
@@ -1294,6 +1295,12 @@ window.V = (() => {
           <div class="inline" style="width:100%"><input class="input" id="cityMapInput" type="url" value="${e(st.settings.cityMapUrl || '')}" placeholder="https://total.hscity.go.kr/..."><button class="btn" type="button" data-act="save-citymap">저장</button></div>
         </section>
         ` : ''}
+        ${admin && (st.jobPeople.length || st.attends.length) ? `
+        <section data-dtab="backup" class="panel panel-pad">
+          <h2 class="section-title">장애인일자리 데이터 지우기 <span class="sub">메뉴는 이미 뺐어요</span></h2>
+          <p>남아 있는 <b>일자리참여자 ${st.jobPeople.length}명</b>, <b>출석부 ${st.attends.length}줄</b>을 지워요. 누르면 먼저 구글 시트 전체를 드라이브에 백업하고, 백업이 된 뒤에만 지워요.</p>
+          <div class="inline"><button class="btn btn-danger" type="button" data-act="jobs-purge">백업하고 지우기</button></div>
+        </section>` : ''}
         ${admin ? `
         <section data-dtab="backup" class="panel panel-pad">
           <h2 class="section-title">처음부터 시작</h2>

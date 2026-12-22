@@ -2630,5 +2630,57 @@ body[data-sec="tools"] #scopeSel, body[data-sec="tools"] .topbar [data-act="togg
 .acc-info { display: block; font-size: 12.5px; }
 @media (max-width: 480px) { .gate-row { grid-template-columns: 1fr; } }
 
-:root { --css-ver: "2026.11.30 17:58"; }
+/* ================= 구매·지출 ================= */
+.pu-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; }
+.pu-month { display: inline-flex; align-items: center; gap: 6px; }
+.pu-month b { font-size: 17px; min-width: 104px; text-align: center; color: var(--navy); }
+.pu-next svg { transform: scaleX(-1); }
+.pu-sum { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+.pu-total { padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+.pu-total small { color: var(--text-2); font-size: 13px; }
+.pu-total b { font-size: 32px; font-weight: 700; color: var(--navy); letter-spacing: -.02em; }
+.pu-total b span { font-size: 16px; font-weight: 600; margin-left: 2px; }
+.pu-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 16px 18px; }
+.pu-group h3 { margin: 0 0 8px; font-size: 13.5px; color: var(--text-2); font-weight: 600; }
+.pu-g-row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 6px 0 8px; font-size: 14px; }
+.pu-g-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pu-g-row i { position: absolute; left: 0; bottom: 2px; height: 3px; width: var(--w); border-radius: 2px; background: var(--sc, var(--accent)); opacity: .55; }
+.pu-list .tbl td { vertical-align: middle; }
+.pu-row { cursor: pointer; }
+.pu-row:hover td { background: var(--surface-2); }
+.pu-items-cell { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbl th.r, .tbl td.r { text-align: right; }
+.pu-sec-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.pu-sec-h .section-title { margin: 0; }
+.pu-edit > .panel { margin-bottom: 14px; }
+.pu-ph-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.pu-ph { margin: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+.pu-ph-img { height: 150px; background: #F7F8FA; display: grid; place-items: center; }
+.pu-ph-img img { max-width: 100%; max-height: 150px; object-fit: contain; }
+.pu-ph-img .skel { width: 80%; height: 70%; }
+.pu-ph figcaption { display: flex; gap: 4px; align-items: center; padding: 6px; border-top: 1px solid var(--line); }
+.pu-ph figcaption .select { flex: 1; min-width: 0; }
+.pu-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.pu-form label, .pu-totals label, .pu-memo { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: var(--text); }
+.pu-form .wide { grid-column: span 2; }
+.pu-items .input { width: 100%; min-width: 0; }
+.pu-items td:nth-child(1) { min-width: 200px; }
+.pu-items td:nth-child(2) { min-width: 140px; }
+.pu-items td:nth-child(3) { width: 80px; } .pu-items td:nth-child(4), .pu-items td:nth-child(5) { width: 120px; }
+.pu-items .num { text-align: right; }
+.pu-totals { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 14px 22px; margin: 12px 0 14px; }
+.pu-totals > div { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
+.pu-totals > div b { font-size: 17px; color: var(--navy); }
+.pu-totals .pu-pay b { font-size: 22px; }
+.pu-totals .input { width: 120px; text-align: right; }
+.pu-danger { text-align: right; }
+@media (max-width: 860px) {
+  .pu-sum { grid-template-columns: 1fr; }
+  .pu-groups { grid-template-columns: 1fr; }
+  .pu-form { grid-template-columns: 1fr 1fr; }
+  .pu-form .wide { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) { .pu-form { grid-template-columns: 1fr; } .pu-items-cell { max-width: 150px; } }
+
+:root { --css-ver: "2026.12.22 09:15"; }
 </style>

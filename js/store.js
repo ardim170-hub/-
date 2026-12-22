@@ -23,11 +23,13 @@ window.S = (() => {
   SHEETS.attends = ['출석부', [['id', '기록ID'], ['pid', '참여자ID'], ['month', '월'], ['days', '날짜별 기록'], ['src', '불러온 자료']]];
   SHEETS.trainPlans = ['훈련일정', [['id', '칸ID'], ['date', '날짜'], ['slot', '시간대(오전/오후/종일/라벨/안내)'], ['cat', '훈련 구분'], ['content', '내용'], ['color', '칸 색'], ['fmt', '서식(글씨·체크)'], ['cls', '반'], ['src', '불러온 자료']]];
   // 이용자 관리(현장중심): 복지관 시트 '이용자입력'의 이용자번호·이름 + 우리가 적는 과정 단계·직업욕구. 생년월일·장애정보는 저장하지 않고 그때그때 불러온다
+  // 구매·지출: 한 줄 = 한 번 산 것 (품목·사진은 JSON). 사진 원본은 명함사진 시트에 'pp_…' 이름으로 나눠 담는다
+  SHEETS.purchases = ['구매기록', [['id', '구매ID'], ['date', '구매일'], ['store', '구매처'], ['buyer', '구매자'], ['prog', '사업(소속)'], ['purpose', '용도'], ['items', '품목(JSON)'], ['shipping', '배송비'], ['discount', '할인'], ['total', '결제금액'], ['pay', '결제수단'], ['orderNo', '주문번호'], ['memo', '메모'], ['photos', '사진(JSON)'], ['staff', '등록한 직원'], ['createdAt', '등록일'], ['updatedAt', '고친 날']]];
   SHEETS.clients = ['이용자관리', [['id', '이용자관리ID'], ['no', '이용자번호'], ['name', '이름'], ['stage', '현재 단계'], ['stages', '단계별 날짜'], ['biz', '연결 사업체'], ['bizId', '연결 사업체ID'], ['log', '지난 기록'], ['job', '희망 직종'], ['area', '희망 근무지역'], ['hours', '근무 시간'], ['pay', '희망 급여'], ['move', '이동 수단'], ['cert', '자격·경력'], ['memo', '메모'], ['staff', '담당'], ['createdAt', '등록일'], ['updatedAt', '고친 날']]];
   const STAFF_SHEET = ['직원', [['name', '이름'], ['program', '소속 사업']]];
   const DATE_KEYS = new Set(['discoveredAt', 'since', 'metAt', 'date', 'createdAt', 'updatedAt', 'researchAt']);
-  const NUM_KEYS = new Set(['employees', 'placements', 'lat', 'lng', 'people', 'newPeople']);
-  const JSON_KEYS = new Set(['survey', 'jobAnalyses', 'fmt', 'info', 'stages', 'log']);
+  const NUM_KEYS = new Set(['employees', 'placements', 'lat', 'lng', 'people', 'newPeople', 'shipping', 'discount', 'total']);
+  const JSON_KEYS = new Set(['survey', 'jobAnalyses', 'fmt', 'info', 'stages', 'log', 'items', 'photos']);
   const COLS = Object.keys(SHEETS);
 
   function toRow(col, x) {
@@ -57,7 +59,7 @@ window.S = (() => {
     if (!o.id) o.id = U.uid(col[0].toUpperCase());
     return o;
   }
-  const keepRow = (col, o) => (col === 'activities' ? o.content || o.type : col === 'events' ? o.title || o.date : col === 'perfs' ? o.item : col === 'trips' ? o.date : col === 'attends' ? o.pid && o.month : col === 'trainPlans' ? o.date && o.slot : o.name);
+  const keepRow = (col, o) => (col === 'purchases' ? o.date || o.store || o.total : col === 'activities' ? o.content || o.type : col === 'events' ? o.title || o.date : col === 'perfs' ? o.item : col === 'trips' ? o.date : col === 'attends' ? o.pid && o.month : col === 'trainPlans' ? o.date && o.slot : o.name);
   function normalize(next) {
     for (const k of COLS) next[k] ||= [];
     next.settings ||= {};
@@ -407,7 +409,7 @@ window.S = (() => {
   }
 
   /* ---------- CRUD ---------- */
-  const COL = { biz: 'businesses', net: 'networks', card: 'cards', act: 'activities', ev: 'events', perf: 'perfs', trip: 'trips', jp: 'jobPeople', att: 'attends', tp: 'trainPlans', cl: 'clients' };
+  const COL = { biz: 'businesses', net: 'networks', card: 'cards', act: 'activities', ev: 'events', perf: 'perfs', trip: 'trips', jp: 'jobPeople', att: 'attends', tp: 'trainPlans', cl: 'clients', pur: 'purchases' };
   const PREFIX = { biz: 'B', net: 'N', card: 'C', act: 'A', ev: 'E', perf: 'P', trip: 'T', jp: 'J', att: 'W', tp: 'R', cl: 'L' };
   const find = (kind, id) => state[COL[kind]].find(x => x.id === id);
   const photoCache = new Map();
@@ -635,6 +637,27 @@ window.S = (() => {
   }
 
   /** 명함 사진: 로컬 모드는 data URL, 공유 모드는 필요할 때 시트에서 불러온다 */
+  /** 구매·지출 사진: 이름(id)으로 저장·불러오기. 팀 공유면 서버 사진 시트에, 혼자 쓰면 기록 안에 그대로 둔다 */
+  const imgLoading = new Set();
+  function img(id) {
+    if (!id) return null;
+    if (photoCache.has(id)) return photoCache.get(id);
+    if (REMOTE && !imgLoading.has(id)) {
+      imgLoading.add(id);
+      call('api_getPhoto', id).then(d => { photoCache.set(id, d || null); notify(); }).catch(() => {}).finally(() => imgLoading.delete(id));
+    }
+    return null;
+  }
+  /** 사진 한 장을 확실히 받아 온다 (PDF 만들 때) */
+  async function imgAsync(id) {
+    if (photoCache.has(id) && photoCache.get(id)) return photoCache.get(id);
+    if (!REMOTE) return null;
+    const d = await call('api_getPhoto', id).catch(() => null);
+    photoCache.set(id, d || null);
+    return d || null;
+  }
+  async function putImg(id, dataUrl) { photoCache.set(id, dataUrl); if (REMOTE) await send('api_putPhoto', id, dataUrl); }
+  function delImg(id) { photoCache.delete(id); if (REMOTE) send('api_delPhoto', id).catch(() => {}); }
   const photoLoading = new Set();
   function photo(c) {
     if (!c || !c.photo) return null;
@@ -962,7 +985,7 @@ window.S = (() => {
   /** 지도에 별로 표시할 우리 복지관 (네트워크에 '아르딤'이 들어간 기관) */
   const isHome = n => /아르딤/.test(n.name || '');
 
-  return {
+  return { img, imgAsync, putImg, delImg,
     REMOTE, isAdmin, level, can, accessInfo, supportOf, bizTone, isHome, dupIndex, dupesOf, merge, matchPlaces, linkCard, init, get, commit, subscribe, replace, mergeIn, splitPerfPlaces, saveSettings, reload, whenSaved, presence, find, upsert, upsertMany, putMany, removeMany, remove, photo, refine,
     get aiServer() { return aiServer; }, call: (fn, ...a) => call(fn, ...a),
     staff, staffHere, inScope, programOf, programsOf, perfSetOf, perfOf, isPerfEntry, isPending, perfRows, pplOf, perfCount, NO_PEOPLE, perfLeft, bizFirst, perfDate, perfTable, getScope, setScope, scopeLabel, me, setMe, view,
