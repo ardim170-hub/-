@@ -3205,7 +3205,7 @@ body[data-sec="tools"] #scopeSel, body[data-sec="tools"] .topbar [data-act="togg
 <input type="file" id="globalCardPhoto" accept="image/*" capture="environment" hidden>
 <input type="file" id="globalBizFile" accept=".xlsx,.xls,.csv,image/*,.pdf,application/pdf" multiple hidden>
 
-<script>window.APP_VERSION = "2026.12.22 09:15";</script>
+<script>window.APP_VERSION = "2026.12.22 09:19";</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -10427,14 +10427,15 @@ window.PU = (() => {
   const won = n => (Math.round(+n || 0)).toLocaleString('ko-KR');
   const ym = d => String(d || '').slice(0, 7);
   const PHOTO_KINDS = [['cart', '장바구니'], ['receipt', '영수증·명세표'], ['item', '물품 사진']];
-  const ui = { month: U.today().slice(0, 7), prog: '', buyer: '', edit: null, draft: null, busy: '' };
+  const FIELD = '장애인개발원'; // 현장중심(현장중심직업재활센터) 사업 키
+  const ui = { month: U.today().slice(0, 7), prog: FIELD, buyer: '', edit: null, draft: null, busy: '' };
 
   const progs = () => D.PROGRAMS.map(p => p.key);
   const progLabel = k => (k ? D.progLabel(k) : '미지정');
   const itemSum = items => (items || []).reduce((t, x) => t + (+x.amount || 0), 0);
   const totalOf = p => (p.total ? +p.total : itemSum(p.items) + (+p.shipping || 0) - (+p.discount || 0));
   const list = () => (S.get().purchases || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
-  const monthList = () => list().filter(p => ym(p.date) === ui.month && (!ui.prog || p.prog === ui.prog) && (!ui.buyer || p.buyer === ui.buyer));
+  const monthList = () => list().filter(p => ym(p.date) === ui.month && (!p.prog || p.prog === ui.prog) && (!ui.buyer || p.buyer === ui.buyer));
   const myProg = () => { const me = (S.staff() || []).find(x => x.name === S.me()); return (me && me.program) || ''; };
   const groupSum = (rows, key) => { const m = new Map(); rows.forEach(p => { const k = p[key] || '미지정'; const o = m.get(k) || { n: 0, sum: 0 }; o.n++; o.sum += totalOf(p); m.set(k, o); }); return [...m.entries()].sort((a, b) => b[1].sum - a[1].sum); };
   const addMonth = (m, d) => { const [y, mo] = m.split('-').map(Number); const t = new Date(y, mo - 1 + d, 1); return `${t.getFullYear()}-${U.pad(t.getMonth() + 1)}`; };
@@ -10452,7 +10453,7 @@ window.PU = (() => {
         <div class="inline"><button class="btn" type="button" data-pu="pdf" ${rows.length ? '' : 'disabled'}>${V.I.file}PDF 내려받기</button><button class="btn btn-primary" type="button" data-pu="new">+ 구매 기록</button></div></div>
       <div class="pu-bar">
         <div class="pu-month"><button class="icon-btn" type="button" data-pu="m-prev" aria-label="이전 달">${V.I.back}</button><b class="num">${monthKo(ui.month)}</b><button class="icon-btn pu-next" type="button" data-pu="m-next" aria-label="다음 달">${V.I.back}</button></div>
-        <div class="chips"><button class="chip ${!ui.prog ? 'on' : ''}" type="button" data-pu="prog" data-v="">전체 사업</button>${progs().map(k => `<button class="chip ${ui.prog === k ? 'on' : ''}" type="button" data-pu="prog" data-v="${e(k)}">${e(progLabel(k))}</button>`).join('')}</div>
+
         ${buyers.length > 1 ? `<select class="select sm" data-pu-chg="buyer" aria-label="구매자"><option value="">구매자 전체</option>${buyers.map(b => `<option ${ui.buyer === b ? 'selected' : ''}>${e(b)}</option>`).join('')}</select>` : ''}
       </div>
       <div class="pu-sum">
@@ -10460,8 +10461,8 @@ window.PU = (() => {
         <div class="panel pu-groups">${bar(byBuyer, '구매자별')}${bar(byStore, '구매처별')}</div>
       </div>
       <section class="panel pu-list">
-        ${rows.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>구매일</th><th>구매처</th><th>품목</th><th>구매자</th><th>사업</th><th class="r">결제금액</th><th>사진</th></tr></thead><tbody>
-          ${rows.map(p => `<tr class="pu-row" data-pu="open" data-id="${e(p.id)}"><td class="num nowrap">${e(U.md ? U.md(p.date) : p.date)}</td><td><b>${e(p.store || '')}</b></td><td class="pu-items-cell">${e(((p.items || [])[0] || {}).name || p.purpose || '')}${(p.items || []).length > 1 ? ` <span class="sub">외 ${(p.items || []).length - 1}개</span>` : ''}</td><td class="nowrap">${e(p.buyer || '')}</td><td class="nowrap sub">${e(progLabel(p.prog))}</td><td class="r num nowrap"><b>${won(totalOf(p))}</b></td><td class="sub num">${(p.photos || []).length || ''}</td></tr>`).join('')}
+        ${rows.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>구매일</th><th>구매처</th><th>품목</th><th>구매자</th><th class="r">결제금액</th><th>사진</th></tr></thead><tbody>
+          ${rows.map(p => `<tr class="pu-row" data-pu="open" data-id="${e(p.id)}"><td class="num nowrap">${e(U.md ? U.md(p.date) : p.date)}</td><td><b>${e(p.store || '')}</b></td><td class="pu-items-cell">${e(((p.items || [])[0] || {}).name || p.purpose || '')}${(p.items || []).length > 1 ? ` <span class="sub">외 ${(p.items || []).length - 1}개</span>` : ''}</td><td class="nowrap">${e(p.buyer || '')}</td><td class="r num nowrap"><b>${won(totalOf(p))}</b></td><td class="sub num">${(p.photos || []).length || ''}</td></tr>`).join('')}
         </tbody></table></div>` : `<div class="empty"><strong>${monthKo(ui.month)}에 기록한 구매가 없어요</strong>장바구니 캡처나 거래명세표 사진만 있으면 돼요.<div><button class="btn btn-primary" type="button" data-pu="new">+ 구매 기록</button></div></div>`}
       </section></div>`;
   }
@@ -10470,7 +10471,7 @@ window.PU = (() => {
   const blankItem = () => ({ name: '', option: '', qty: 1, unit: 0, amount: 0 });
   function startEdit(id) {
     const p = id ? S.find('pur', id) : null;
-    ui.draft = p ? JSON.parse(JSON.stringify(p)) : { id: '', date: U.today(), store: '', buyer: S.me() || '', prog: ui.prog || myProg(), purpose: '', items: [blankItem()], shipping: 0, discount: 0, total: 0, pay: '', orderNo: '', memo: '', photos: [] };
+    ui.draft = p ? JSON.parse(JSON.stringify(p)) : { id: '', date: U.today(), store: '', buyer: S.me() || '', prog: FIELD, purpose: '', items: [blankItem()], shipping: 0, discount: 0, total: 0, pay: '', orderNo: '', memo: '', photos: [] };
     if (!ui.draft.items || !ui.draft.items.length) ui.draft.items = [blankItem()];
     ui.draft.photos = ui.draft.photos || [];
     ui.edit = id || 'new';
@@ -10494,7 +10495,6 @@ window.PU = (() => {
           <label><span>구매일</span><input class="input" type="date" data-pu-f="date" value="${e(d.date)}"></label>
           <label><span>구매처</span><input class="input" data-pu-f="store" value="${e(d.store)}" placeholder="예: 쿠팡, 다이소 향남점" list="puStores"></label>
           <label><span>구매자</span><input class="input" data-pu-f="buyer" value="${e(d.buyer)}" list="puBuyers" placeholder="이름"></label>
-          <label><span>사업(소속)</span><select class="select" data-pu-f="prog"><option value="">미지정</option>${progs().map(k => `<option value="${e(k)}" ${d.prog === k ? 'selected' : ''}>${e(progLabel(k))}</option>`).join('')}</select></label>
           <label class="wide"><span>용도</span><input class="input" data-pu-f="purpose" value="${e(d.purpose)}" placeholder="예: 직업훈련 교구, 프로그램 다과"></label>
           <label><span>결제수단</span><input class="input" data-pu-f="pay" value="${e(d.pay)}" placeholder="예: 법인카드(0921)"></label>
           <label><span>주문번호</span><input class="input" data-pu-f="orderNo" value="${e(d.orderNo)}" placeholder="선택"></label>
@@ -10562,7 +10562,7 @@ window.PU = (() => {
     }
     const before = d.id ? S.find('pur', d.id) : null;
     if (before) (before.photos || []).forEach(o => { if (!d.photos.some(p => p.id === o.id)) S.delImg(o.id); });
-    const rec = { ...d, store: d.store.trim(), buyer: d.buyer.trim(), total: itemSum(d.items) + (+d.shipping || 0) - (+d.discount || 0), staff: d.staff || S.me() || '', updatedAt: U.today() };
+    const rec = { ...d, prog: d.prog || FIELD, store: d.store.trim(), buyer: d.buyer.trim(), total: itemSum(d.items) + (+d.shipping || 0) - (+d.discount || 0), staff: d.staff || S.me() || '', updatedAt: U.today() };
     if (!rec.id) { rec.id = U.uid('P'); rec.createdAt = U.today(); }
     S.upsert('pur', rec);
     ui.month = ym(rec.date) || ui.month;
@@ -10598,7 +10598,7 @@ window.PU = (() => {
       const ph = (p.photos || []).filter(x => pics[x.id]);
       return `<section class="pd-page">
         <header class="pd-head"><div><small>${i + 1} / ${rows.length}</small><h1>${e(p.store)} <span>${e(p.date)}</span></h1></div><div class="pd-made">${won(totalOf(p))}원</div></header>
-        <table class="pd-info"><tr><th>구매일</th><td>${e(p.date)}</td><th>구매처</th><td>${e(p.store)}</td></tr><tr><th>구매자</th><td>${e(p.buyer)}</td><th>사업</th><td>${e(progLabel(p.prog))}</td></tr><tr><th>용도</th><td>${e(p.purpose || '')}</td><th>결제수단</th><td>${e(p.pay || '')}</td></tr>${p.orderNo ? `<tr><th>주문번호</th><td colspan="3">${e(p.orderNo)}</td></tr>` : ''}</table>
+        <table class="pd-info"><tr><th>구매일</th><td>${e(p.date)}</td><th>구매처</th><td>${e(p.store)}</td></tr><tr><th>구매자</th><td>${e(p.buyer)}</td><th>사업</th><td>${e(progLabel(p.prog || FIELD))}</td></tr><tr><th>용도</th><td>${e(p.purpose || '')}</td><th>결제수단</th><td>${e(p.pay || '')}</td></tr>${p.orderNo ? `<tr><th>주문번호</th><td colspan="3">${e(p.orderNo)}</td></tr>` : ''}</table>
         <table class="pd-t"><thead><tr><th>번호</th><th>품명</th><th>옵션·규격</th><th class="r">수량</th><th class="r">단가</th><th class="r">금액</th></tr></thead><tbody>
           ${(p.items || []).map((it, k) => `<tr><td>${k + 1}</td><td>${e(it.name)}</td><td>${e(it.option || '')}</td><td class="r">${e(it.qty)}</td><td class="r">${won(it.unit)}</td><td class="r">${won(it.amount)}</td></tr>`).join('')}
           <tr><td colspan="5" class="r">품목 합계</td><td class="r">${won(itemSum(p.items))}</td></tr>
@@ -10666,7 +10666,7 @@ window.PU = (() => {
       } else if (k === 'pdf') {
         const rows = monthList().slice().reverse();
         b.disabled = true; const t = b.innerHTML; b.textContent = 'PDF 만드는 중…';
-        const title = `${monthKo(ui.month)} 구매·지출 정리${ui.prog ? ' · ' + progLabel(ui.prog) : ''}${ui.buyer ? ' · ' + ui.buyer : ''}`;
+        const title = `${monthKo(ui.month)} 현장중심 구매·지출 정리${ui.buyer ? ' · ' + ui.buyer : ''}`;
         try { await makePdf(rows, title, `${title.replace(/[·\s]+/g, '_')}.pdf`); toast('PDF를 내려받았어요.'); }
         catch (err) { toast('PDF를 만들지 못했어요: ' + (err.message || err), 'error'); }
         b.disabled = false; b.innerHTML = t;
@@ -10741,8 +10741,8 @@ window.App = (() => {
   ];
   /* 상단 사업 구역: 고른 구역에 필요한 기능만 왼쪽에 보인다 */
   const SECS = [
-    { k: 'tools', label: '업무도구', prog: '', items: ['purchase', 't-hub', 't-counsel', 't-records', 't-match', 't-care', 't-place', 't-import', 't-report', 't-eval'], desc: '구매·지출 정리 · 고용지원 업무판 · 직업평가 기록지 같은 업무 도구 모음' },
-    { k: 'field', label: '현장중심', prog: '장애인개발원', items: ['dashboard', 'clients', 'biz', 'contacts', 'perf'],
+    { k: 'tools', label: '업무도구', prog: '', items: ['t-hub', 't-counsel', 't-records', 't-match', 't-care', 't-place', 't-import', 't-report', 't-eval'], desc: '고용지원 업무판 · 직업평가 기록지 같은 업무 도구 모음' },
+    { k: 'field', label: '현장중심', prog: '장애인개발원', items: ['dashboard', 'clients', 'biz', 'contacts', 'perf', 'purchase'],
       hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz', 'network', 'outreach', 'cards'], contacts: ['field', 'contacts'] }, desc: '현장중심직업재활센터 (한국장애인개발원) · 사업체 개발·연락·이용자·실적·홍보' },
     { k: 'emp', label: '고용공단', prog: '고용공단', items: ['dashboard', 'biz', 'contacts', 'perf'],
       hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz', 'network', 'cards'], contacts: ['field', 'contacts'] }, desc: '고용지원사업 (한국장애인고용공단) · 사업체·연락·실적' },
