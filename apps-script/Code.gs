@@ -25,6 +25,9 @@ var UPDATE_CHUNK = 25000; // 캐시 한 칸 100KB 제한 → 한글 3바이트 �
 var remoteFiles_ = null; // 이번 요청에서 쓸 파일들 (null = 안의 파일)
 
 function doGet(e) {
+  // 로그인 정보를 알 수 없는 방문자(누구나 여는 앱 서버 주소)에게는 화면 대신 글자만 보여 준다.
+  // 화면을 주면 그 안에서 백업·메일 같은 서버 기능을 직접 부를 수 있기 때문이다
+  if (!me_()) return ContentService.createTextOutput('아르딤 취업지원 앱 서버예요. 사이트는 ' + APP_URL + ' 로 들어와 주세요.');
   remoteFiles_ = !UPDATE_ON || (e && e.parameter && e.parameter.local === '1') ? null : loadRemote_();
   // 화면 파일은 1MB 제한 때문에 index(뼈대) + style + app1~app3 으로 나눠 두고 여기서 합친다
   var out = null;

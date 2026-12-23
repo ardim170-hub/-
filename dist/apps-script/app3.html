@@ -1,4 +1,4 @@
-<script>(window.__parts = window.__parts || []).push('app3'); (window.__ver = window.__ver || {})['app3'] = "2026.12.23 15:56";</script>
+<script>(window.__parts = window.__parts || []).push('app3'); (window.__ver = window.__ver || {})['app3'] = "2026.12.23 17:07";</script>
 <script>
 /* 구매·지출 정리
  * - 한 번 산 것 = 기록 하나: 구매일·구매처·구매자·사업·용도 + 품목(이름·옵션·수량·단가·금액) + 배송비·할인·결제금액 + 사진(장바구니·영수증·물품)
@@ -566,6 +566,11 @@ window.App = (() => {
   }
   /* ================= 들어오기 권한 요청 (앱·웹 같은 화면) =================
    * 권한이 없는 계정: 이름·남길 말을 적어 관리자에게 요청 → 관리자가 사람·권한에서 허용/차단 → 허용되면 30초 안에 저절로 열린다 */
+  /** 로그인·가입 창 틀: 모서리 조각이 모이면(joined) '확인하는 중', 펼쳐지면 내용 */
+  const GLASS = ['<div class="lg-card joined"><i class="lg-shadow"></i><i class="lg-glass"></i><i class="lg-fly a"><b></b></i><i class="lg-fly b"><b></b></i><p class="lg-say" role="status"></p><div class="lg-body">', '</div></div>'];
+  const glass = () => view.querySelector('.lg-card');
+  const glassOpen = () => { const c = glass(); if (c) { void c.offsetWidth; setTimeout(() => c.classList.remove('joined', 'busy'), 60); } };
+  const glassJoin = msg => { const c = glass(); if (c) { c.querySelector('.lg-say').textContent = msg; c.classList.add('joined', 'busy'); } return new Promise(r => setTimeout(r, calm() ? 0 : 480)); };
   async function accessGate() {
     document.body.classList.add('gated');
     let st = null;
@@ -574,7 +579,7 @@ window.App = (() => {
     const me = (st && st.me) || '';
     const out = window.AppAuth && AppAuth.logout ? `<button class="btn btn-ghost" type="button" data-gate="logout">다른 계정으로 로그인</button>` : '<span class="sub">다른 계정으로 들어오려면 구글에서 계정을 바꾼 뒤 다시 열어 주세요.</span>';
     const meLabel = st && st.kind === 'kakao' ? `카카오 계정${st.name ? ' (' + st.name + ')' : ''}` : me;
-    const card = inner => `<div class="gate-card"><div class="gate-mark" aria-hidden="true">${V.I.user}</div>${inner}<p class="gate-me">${me ? `로그인한 계정 <b>${U.esc(meLabel)}</b>` : ''}</p><div class="gate-foot">${out}</div></div>`;
+    const card = inner => `${GLASS[0]}${inner}<p class="gate-me">${me ? `로그인한 계정 <b>${U.esc(meLabel)}</b>` : ''}</p><div class="gate-foot">${out}</div>${GLASS[1]}`;
     let html;
     if (st.error) html = card(`<h1>권한을 확인하지 못했어요</h1><p>${U.esc(st.error)}</p><div class="gate-acts"><button class="btn btn-primary" type="button" data-gate="retry">다시 확인</button></div>`);
     const call = st && st.contact ? `<div class="gate-acts"><a class="btn btn-primary" href="tel:${U.esc(st.contact)}">${V.I.phone}복지관에 전화하기 <span class="num">${U.esc(st.contact)}</span></a></div>` : '<p class="sub">필요하면 화성시아르딤복지관 직업지원팀에 문의해 주세요.</p>';
@@ -591,27 +596,28 @@ window.App = (() => {
         <div class="gate-acts"><button class="btn btn-primary" type="button" data-gate="retry">지금 다시 확인</button><button class="btn" type="button" data-gate="edit">신청서 고치기</button></div>`);
       clearInterval(accessGate.t); accessGate.t = setInterval(async () => { try { const s2 = await S.call('api_access'); if (s2 && s2.allowed) location.reload(); } catch { /* 다음에 */ } }, 30000);
     } else html = gateForm(st);
-    view.innerHTML = `<div class="gate">${html}</div>`;
+    view.innerHTML = `<div class="gate lg">${html}</div>`; glassOpen();
     view.onclick = async ev => {
       const b = ev.target.closest('[data-gate]'); if (!b) return;
       const k = b.dataset.gate;
-      if (k === 'retry') { b.disabled = true; accessGate(); }
+      if (k === 'retry') { b.disabled = true; await glassJoin('다시 확인하는 중'); accessGate(); }
       if (k === 'logout') AppAuth.logout();
-      if (k === 'edit') { view.querySelector('.gate').innerHTML = gateForm(st, st.request && st.request.status !== 'rejected' ? st.request : { name: st.request && st.request.name, org: st.request && st.request.org }); }
+      if (k === 'edit') { await glassJoin(''); view.querySelector('.gate').innerHTML = gateForm(st, st.request && st.request.status !== 'rejected' ? st.request : { name: st.request && st.request.name, org: st.request && st.request.org }); glassOpen(); }
     };
     view.onsubmit = async ev => {
       const f = ev.target.closest('form[data-gate-form]'); if (!f) return;
       ev.preventDefault();
       const btn = f.querySelector('button[type=submit]'), msg = f.querySelector('.gate-err');
-      btn.disabled = true; btn.textContent = '보내는 중…'; msg.textContent = '';
-      try { await S.call('api_requestAccess', { name: f.elements.name.value, org: f.elements.org.value, phone: f.elements.phone.value, reason: f.elements.reason.value, agree: f.elements.agree.checked }); accessGate(); }
-      catch (e) { msg.textContent = e.message || String(e); btn.disabled = false; btn.textContent = '가입 신청 보내기'; }
+      btn.disabled = true; msg.textContent = '';
+      const joined = glassJoin('신청서를 보내는 중');
+      try { await S.call('api_requestAccess', { name: f.elements.name.value, org: f.elements.org.value, phone: f.elements.phone.value, reason: f.elements.reason.value, agree: f.elements.agree.checked }); await joined; accessGate(); }
+      catch (e) { await joined; msg.textContent = e.message || String(e); btn.disabled = false; glassOpen(); }
     };
   }
   function gateForm(st, prev = {}) {
     const me = st && st.kind === 'kakao' ? `카카오 계정${st.name ? ' (' + st.name + ')' : ''}` : (st && st.me) || '';
     if (!prev.name && st && st.name) prev = { ...prev, name: st.name };
-    return `<div class="gate-card"><div class="gate-mark" aria-hidden="true">${V.I.user}</div>
+    return `${GLASS[0].replace('lg-card', 'lg-card wide')}
       <h1>가입 신청</h1><p>아르딤 직업지원팀 사이트는 관리자가 받아 준 계정만 쓸 수 있어요. 아래를 적어 보내면 관리자가 확인하고 알려 드려요.</p>
       <form class="gate-form" data-gate-form="1" autocomplete="off" novalidate>
         <div class="gate-row"><label><span>이름</span><input class="input" name="name" maxlength="20" required value="${U.esc(prev.name || '')}" placeholder="홍길동" autocomplete="name"></label>
@@ -619,7 +625,7 @@ window.App = (() => {
         <label><span>전화번호</span><input class="input" name="phone" type="tel" inputmode="tel" maxlength="15" required value="${U.esc(prev.phone || '')}" placeholder="010-1234-5678" autocomplete="tel"></label>
         <label><span>가입 신청 이유</span><textarea class="textarea" name="reason" rows="3" maxlength="300" required placeholder="예: 고용공단 사업 담당으로 업무도구를 쓰려고 해요">${U.esc(prev.reason || prev.note || '')}</textarea></label>
         <details class="gate-terms"><summary>개인정보 수집·이용 안내</summary>
-          <dl><dt>모으는 것</dt><dd>이름, 소속, 전화번호, 가입 신청 이유, 구글 계정 메일</dd>
+          <dl><dt>모으는 것</dt><dd>이름, 소속, 전화번호, 가입 신청 이유, 로그인한 계정(구글 메일 또는 카카오 계정)</dd>
           <dt>쓰는 곳</dt><dd>가입 확인과 사용자 관리, 업무 연락</dd>
           <dt>보관 기간</dt><dd>사이트 사용을 마칠 때까지 (거절되면 전화번호는 바로 지워요)</dd>
           <dt>볼 수 있는 사람</dt><dd>이 사이트 관리자만</dd></dl>
@@ -629,7 +635,7 @@ window.App = (() => {
         <button class="btn btn-primary gate-send" type="submit">가입 신청 보내기</button>
       </form>
       <p class="gate-me">${me ? `로그인한 계정 <b>${U.esc(me)}</b>` : ''}</p>
-      <div class="gate-foot">${window.AppAuth && AppAuth.logout ? '<button class="btn btn-ghost" type="button" data-gate="logout">다른 계정으로 로그인</button>' : ''}</div></div>`;
+      <div class="gate-foot">${window.AppAuth && AppAuth.logout ? '<button class="btn btn-ghost" type="button" data-gate="logout">다른 계정으로 로그인</button>' : ''}</div>${GLASS[1]}`;
   }
 
   /* 화면이 바뀔 때만 한 번: 살짝 떠오르며 들어오고, 큰 숫자는 0에서 올라간다 (같은 화면을 다시 그릴 때는 그대로) */

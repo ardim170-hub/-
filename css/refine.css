@@ -84,14 +84,38 @@ body { color: var(--text); letter-spacing: 0; }
 @media (max-width: 720px) { .req { grid-template-columns: 1fr; } .req-at { display: none; } .req-acts { flex-wrap: wrap; } }
 
 /* ---------- 권한 요청 화면 (권한 없는 사람) ---------- */
+/* ---------- 로그인·가입 창: 우리 로고 띠 위의 유리 창. 모서리 조각 두 개가 가운데로 모이면 '확인하는 중', 다시 펼쳐지면 다음 화면 ---------- */
+.lg { background: #F7F9FB url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 900%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%2393D3AC%22/%3E%3Cstop offset=%221%22 stop-color=%22%237CC4E0%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill=%22none%22%3E%3Cpath d=%22M432 -90C446 260 640 640 1010 1010%22 stroke=%22url%28%23g%29%22 stroke-width=%22124%22/%3E%3Cpath d=%22M-120 520C260 740 860 730 1580 300%22 stroke=%22%23FFD25E%22 stroke-width=%2298%22/%3E%3Cpath d=%22M432 -90C410 260 230 640 -90 960%22 stroke=%22%23EE5358%22 stroke-width=%22124%22/%3E%3C/g%3E%3C/svg%3E") 30% center / cover no-repeat; }
+.lg-card { --cut: 46px; --pc: 36px; position: relative; width: min(420px, 100%); isolation: isolate; text-align: left; }
+.lg-card.wide { width: min(500px, 100%); }
+.lg-card > i { position: absolute; font-style: normal; pointer-events: none; }
+.lg-shadow { inset: 26px 18px -14px; background: rgba(25, 31, 40, .2); filter: blur(34px); border-radius: 40px; z-index: -3; }
+.lg-glass { inset: 0; z-index: -2; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .95); background: rgba(255, 255, 255, .8); -webkit-backdrop-filter: blur(26px) saturate(1.5); backdrop-filter: blur(26px) saturate(1.5);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+.lg-fly { inset: 0; z-index: 1; transition: transform 420ms var(--ease, cubic-bezier(.22, 1, .36, 1)); }
+.lg-fly b { position: absolute; width: var(--pc); height: var(--pc); }
+.lg-fly.a b { top: 0; left: 0; background: #E5333A; border-top-left-radius: 11px; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.lg-fly.b b { right: 0; bottom: 0; background: #4FA9CC; border-bottom-right-radius: 11px; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.lg-body { padding: 38px 32px 34px; transition: opacity 260ms var(--ease, ease) 140ms, transform 420ms var(--ease, ease) 60ms; }
+.lg-card.joined .lg-fly.a { transform: translate(calc(50% - var(--pc) / 2 - 1px), calc(50% - var(--pc) / 2 - 1px)); }
+.lg-card.joined .lg-fly.b { transform: translate(calc(-50% + var(--pc) / 2 + 1px), calc(-50% + var(--pc) / 2 + 1px)); }
+.lg-card.joined .lg-body { opacity: 0; transform: translateY(6px); pointer-events: none; transition-delay: 0s; transition-duration: 160ms; }
+.lg-say { position: absolute; left: 24px; right: 24px; top: calc(50% + 34px); text-align: center; font-size: 14.5px; font-weight: 500; color: var(--text-2, #4E5968); opacity: 0; transition: opacity 200ms ease; pointer-events: none; }
+.lg-card.joined .lg-say { opacity: 1; transition-delay: 220ms; }
+.lg-card.joined.busy .lg-fly b { animation: lgBusy 1.5s var(--ease, ease) 420ms infinite; }
+.lg-card.joined.busy .lg-fly.a b { --d: -4px; } .lg-card.joined.busy .lg-fly.b b { --d: 4px; }
+@keyframes lgBusy { 0%, 100% { transform: none; } 45% { transform: translate(var(--d), var(--d)); } }
+.lg-body h1 { margin: 0 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -.01em; color: var(--navy, #191F28); }
+@media (min-width: 1000px) { .lg > .lg-card { margin: auto 11vw auto auto !important; } }
+@media (max-width: 480px) { .lg-card { --cut: 40px; --pc: 31px; } .lg-body { padding: 34px 22px 28px; } }
+@media (prefers-reduced-motion: reduce) { .lg-fly, .lg-body, .lg-say { transition: none; } .lg-card.joined.busy .lg-fly b { animation: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .lg-glass { background: rgba(255, 255, 255, .96); } }
+
 body.gated .sidebar, body.gated .bottom-nav, body.gated .topbar, body.gated .sec-nav, body.gated .demo-banner, body.gated #demoBanner, body.gated .crumb { display: none !important; }
 body.gated .app { grid-template-columns: minmax(0, 1fr) !important; }
-.gate { min-height: calc(100vh - 140px); display: grid; place-items: center; padding: 24px 0; }
-.gate-card { width: min(440px, 100%); background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 32px 28px 24px; box-shadow: 0 8px 24px rgba(0, 0, 0, .05); animation: rise var(--t-slow, 320ms) var(--ease, ease) both; }
-.gate-mark { width: 48px; height: 48px; border-radius: 14px; background: var(--ss, #EEF3FD); color: var(--si, #2F5BD3); display: grid; place-items: center; margin-bottom: 18px; }
-.gate-mark svg { width: 24px !important; height: 24px !important; margin: 0 !important; fill: none; stroke: currentColor; stroke-width: 1.8; }
-.gate-card h1 { font-size: 22px; font-weight: 700; margin: 0 0 8px; color: var(--navy); letter-spacing: -.01em; }
-.gate-card > p { margin: 0 0 18px; color: var(--text-2); font-size: 15px; line-height: 1.6; }
+body.gated .gate { position: fixed; inset: 0; z-index: 2000; display: flex; padding: 28px 18px; overflow-y: auto; }
+.gate > .lg-card { margin: auto; }
+.gate .lg-body > p { margin: 0 0 18px; color: var(--text-2); font-size: 15px; line-height: 1.6; }
 .gate-state { display: inline-block; margin-bottom: 10px; padding: 3px 10px; border-radius: 6px; background: #FFF4E5; color: #B25E09; font-size: 12.5px; font-weight: 600; }
 .gate-form { display: flex; flex-direction: column; gap: 14px; }
 .gate-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--text); }

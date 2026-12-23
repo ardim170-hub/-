@@ -98,25 +98,37 @@
 
   /* ---------- 2) 로그인 화면 (앱 첫 화면) ---------- */
   var gateShown = false;
-  function gate(html, cls) {
+  // 유리 창: 모서리 조각 두 개가 모이면(joined) '확인하는 중', 펼쳐지면 내용이 보인다
+  function gateCard() { return document.querySelector('#appGate .lg-card'); }
+  function joinThen(msg, go) {
+    var c = gateCard(), calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!c) return go();
+    c.querySelector('.lg-say').textContent = msg || '';
+    c.classList.add('joined', 'busy');
+    setTimeout(go, calm ? 0 : 480);
+    // 구글 화면에서 뒤로 오면 다시 펼친다
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { var k = gateCard(); if (k) k.classList.remove('joined', 'busy'); } });
+  }
+  function gate(html, cls, say) {
     gateShown = true;
     var show = function () {
       var d = document.getElementById('appGate');
       if (!d) { d = document.createElement('div'); d.id = 'appGate'; document.body.appendChild(d); }
-      d.className = 'app-gate' + (cls ? ' ' + cls : '');
-      d.innerHTML = '<div class="app-gate-box">' + html + '</div>';
+      d.className = 'app-gate lg' + (cls ? ' ' + cls : '');
+      d.innerHTML = '<div class="lg-card joined' + (say ? ' busy' : '') + '"><i class="lg-shadow"></i><i class="lg-glass"></i><i class="lg-fly a"><b></b></i><i class="lg-fly b"><b></b></i><p class="lg-say" role="status">' + esc(say || '') + '</p><div class="lg-body">' + html + '</div></div>';
+      if (!say) { var c = gateCard(); void c.offsetWidth; setTimeout(function () { c.classList.remove('joined'); }, 60); }
     };
     if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
   }
   var esc = function (s) { return String(s || '').replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); };
   function splash(msg) {
-    gate('<img class="app-gate-logo" src="icons/icon-192.png" alt="" width="88" height="88"><h1>아르딤 직업지원팀</h1><p class="app-gate-wait"><span class="app-spin" aria-hidden="true"></span>' + esc(msg) + '</p>', 'splash');
+    gate('', 'splash', msg);
   }
   var G_ICON = '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.3 5.7c4.3-3.9 7-9.7 7-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-2.9-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.3-5.7c-2 1.4-4.7 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
   function loginGate() {
     var hint = ls.get(HINT_KEY);
-    gate('<img class="app-gate-logo" src="icons/icon-192.png" alt="" width="88" height="88">' +
-      '<h1>아르딤 직업지원팀</h1><p class="app-gate-sub">화성시 아르딤복지관 직업지원팀 업무 앱</p>' +
+    gate('<img class="app-gate-logo" src="icons/icon-192.png" alt="" width="60" height="60">' +
+      '<h1>아르딤 직업지원팀</h1><p class="app-gate-sub">화성시아르딤복지관 직원과 협력기관이 함께 쓰는 업무 사이트예요.</p>' +
       (window.__loginError ? '<p class="app-gate-err">' + esc(window.__loginError) + '</p>' : '') +
       '<button type="button" class="app-gate-google" id="appLoginBtn">' + G_ICON + '<span>' + (hint ? esc(hint) + '(으)로 계속' : 'Google 계정으로 로그인') + '</span></button>' +
       '<label class="app-gate-keep"><input type="checkbox" id="appKeep" ' + (keep() ? 'checked' : '') + '> 로그인 상태 유지</label>' +
@@ -128,7 +140,7 @@
       var k = document.getElementById('appKeep');
       ls.set(KEEP_KEY, k && !k.checked ? '0' : '1');
       ls.del('ardim.app.needClick');
-      login(id === 'other');
+      joinThen('구글로 이동하는 중', function () { login(id === 'other'); });
     });
   }
 
@@ -179,8 +191,8 @@
     var last = ls.get(LAST_KEY), hint = ls.get(HINT_KEY);
     var gBtn = '<button type="button" class="app-gate-google" id="appLoginG">' + G_ICON + '<span>' + (last === 'google' && hint && hint.indexOf('@') > 0 ? esc(hint) + '(으)로 계속' : 'Google로 계속하기') + '</span></button>';
     var kBtn = C.kakaoKey ? '<button type="button" class="app-gate-kakao" id="appLoginK">' + K_ICON + '<span>카카오로 계속하기</span></button>' : '';
-    gate('<img class="app-gate-logo" src="icons/icon-192.png" alt="" width="88" height="88">' +
-      '<h1>아르딤 직업지원팀</h1><p class="app-gate-sub">화성시 아르딤복지관 직업지원팀 업무 앱</p>' +
+    gate('<img class="app-gate-logo" src="icons/icon-192.png" alt="" width="60" height="60">' +
+      '<h1>아르딤 직업지원팀</h1><p class="app-gate-sub">화성시아르딤복지관 직원과 협력기관이 함께 쓰는 업무 사이트예요.</p>' +
       (err || window.__loginError ? '<p class="app-gate-err">' + esc(err || window.__loginError) + '</p>' : '') +
       (last === 'kakao' ? kBtn + gBtn : gBtn + kBtn) +
       '<label class="app-gate-keep"><input type="checkbox" id="appKeep" ' + (keep() ? 'checked' : '') + '> 로그인 상태 유지</label>' +
@@ -193,7 +205,8 @@
       if (!t) return;
       var k = document.getElementById('appKeep');
       ls.set(KEEP_KEY, k && !k.checked ? '0' : '1');
-      if (t.id === 'appLoginK') kakaoLogin(); else googleLogin(t.id === 'appOtherAcc');
+      if (gateCard() && gateCard().classList.contains('joined')) return;
+      joinThen(t.id === 'appLoginK' ? '카카오로 이동하는 중' : '구글로 이동하는 중', function () { if (t.id === 'appLoginK') kakaoLogin(); else googleLogin(t.id === 'appOtherAcc'); });
     });
   }
   /** 구글·카카오에서 돌아왔으면 서버에 확인받아 출입증을 받는다 */

@@ -12,31 +12,31 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 /* 앱(Firebase) 버전에만 쓰는 모양: 로그인 화면·다시 로그인 띠·설치 버튼 */
-.app-gate { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 24px) 20px calc(env(safe-area-inset-bottom, 0px) + 24px); background: linear-gradient(180deg, #FFF8E8 0%, #FFFFFF 55%); overflow-y: auto; }
-.app-gate-box { width: 100%; max-width: 360px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.app-gate-logo { border-radius: 22px; box-shadow: 0 8px 24px rgba(154, 100, 0, .18); background: #fff; }
-.app-gate-box h1 { font-size: 26px; margin: 6px 0 0; letter-spacing: -.02em; color: #1F2733; }
-.app-gate-sub { margin: -6px 0 10px; color: #6B7280; font-size: 14.5px; }
-.app-gate-google { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 18px; border: 1px solid #DADCE0; border-radius: 14px; background: #fff; color: #1F1F1F; font: inherit; font-size: 16.5px; font-weight: 700; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-.app-gate-google:active { background: #F8F9FA; }
+.app-gate { position: fixed; inset: 0; z-index: 9999; display: flex; padding: calc(env(safe-area-inset-top, 0px) + 24px) 18px calc(env(safe-area-inset-bottom, 0px) + 24px); overflow-y: auto; }
+.app-gate > .lg-card { margin: auto; }
+.app-gate .lg-body { display: flex; flex-direction: column; gap: 14px; }
+.app-gate.splash .lg-card { width: min(340px, 100%); min-height: 260px; }
+.app-gate-logo { width: 56px; height: 56px; margin: 4px 0; border-radius: 14px; border: 1px solid rgba(25, 31, 40, .07); background: #fff; }
+.app-gate .lg-body h1 { margin: 0; }
+.app-gate-sub { margin: -8px 0 8px; color: #4E5968; font-size: 15px; }
+.app-gate-google { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 18px; border: 1px solid #DADCE0; border-radius: 12px; background: #fff; color: #1F1F1F; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; transition: background 150ms ease, border-color 150ms ease; }
+.app-gate-google:hover { border-color: #B8BFC9; }
+.app-gate-google:active { background: #F3F5F7; }
 .app-gate-google span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.app-gate-keep { display: flex; align-items: center; gap: 8px; align-self: flex-start; font-size: 15px; font-weight: 600; color: #374151; cursor: pointer; padding: 4px 2px; }
+.app-gate-keep { display: flex; align-items: center; gap: 8px; align-self: flex-start; font-size: 15px; font-weight: 500; color: #374151; cursor: pointer; padding: 4px 2px; }
 .app-gate-keep input { width: 22px; height: 22px; accent-color: #B86E00; }
-.app-gate-link { background: none; border: 0; color: #9A6400; font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 6px; }
-.app-gate-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.6; color: #6B7280; }
+.app-gate-link { background: none; border: 0; color: #9A6400; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; cursor: pointer; padding: 4px 0; align-self: flex-start; }
+.app-gate-note { margin: 6px 0 0; padding: 14px 24px 0 0; border-top: 1px solid rgba(25, 31, 40, .09); font-size: 13px; line-height: 1.65; color: #4E5968; }
 .app-gate-err { margin: 0; padding: 10px 12px; border-radius: 10px; background: #FDF3F2; color: #B42318; font-size: 14px; line-height: 1.5; }
-.app-gate-wait { display: flex; align-items: center; gap: 10px; color: #6B7280; margin: 4px 0 0; }
-.app-spin { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #F1D9A6; border-top-color: #B86E00; animation: appspin .8s linear infinite; }
-@keyframes appspin { to { transform: rotate(360deg); } }
 .app-acc { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line, #E5E7EB); font-size: 12.5px; color: var(--text-2, #6B7280); word-break: break-all; }
 .app-relogin { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 9998; background: #fff7e0; border: 1px solid #f0c36d; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.5; box-shadow: 0 4px 16px rgba(0,0,0,.12); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .app-install { position: fixed; right: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); z-index: 900; border-radius: 999px; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
 @media (display-mode: standalone) { .app-install { display: none; } }
 
 .app-upd { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 64px); z-index: 10001; border: 0; border-radius: 999px; padding: 10px 18px; background: #0F0F0F; color: #fff; font: inherit; font-size: 14px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.2); cursor: pointer; }
-.app-gate-kakao { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 18px; border: 0; border-radius: 14px; background: #FEE500; color: #191600; font: inherit; font-size: 16.5px; font-weight: 700; cursor: pointer; }
+.app-gate-kakao { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 18px; border: 0; border-radius: 12px; background: #FEE500; color: #191600; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 .app-gate-kakao:active { filter: brightness(.96); }
-.app-gate-box > .app-gate-google + .app-gate-kakao, .app-gate-box > .app-gate-kakao + .app-gate-google { margin-top: -4px; }
+.app-gate-google + .app-gate-kakao, .app-gate-kakao + .app-gate-google { margin-top: -4px; }
 
 </style>
 <script>
@@ -159,25 +159,37 @@ window.APP_CONFIG = {
 
   /* ---------- 2) 로그인 화면 (앱 첫 화면) ---------- */
   var gateShown = false;
-  function gate(html, cls) {
+  // 유리 창: 모서리 조각 두 개가 모이면(joined) '확인하는 중', 펼쳐지면 내용이 보인다
+  function gateCard() { return document.querySelector('#appGate .lg-card'); }
+  function joinThen(msg, go) {
+    var c = gateCard(), calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!c) return go();
+    c.querySelector('.lg-say').textContent = msg || '';
+    c.classList.add('joined', 'busy');
+    setTimeout(go, calm ? 0 : 480);
+    // 구글 화면에서 뒤로 오면 다시 펼친다
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { var k = gateCard(); if (k) k.classList.remove('joined', 'busy'); } });
+  }
+  function gate(html, cls, say) {
     gateShown = true;
     var show = function () {
       var d = document.getElementById('appGate');
       if (!d) { d = document.createElement('div'); d.id = 'appGate'; document.body.appendChild(d); }
-      d.className = 'app-gate' + (cls ? ' ' + cls : '');
-      d.innerHTML = '<div class="app-gate-box">' + html + '</div>';
+      d.className = 'app-gate lg' + (cls ? ' ' + cls : '');
+      d.innerHTML = '<div class="lg-card joined' + (say ? ' busy' : '') + '"><i class="lg-shadow"></i><i class="lg-glass"></i><i class="lg-fly a"><b></b></i><i class="lg-fly b"><b></b></i><p class="lg-say" role="status">' + esc(say || '') + '</p><div class="lg-body">' + html + '</div></div>';
+      if (!say) { var c = gateCard(); void c.offsetWidth; setTimeout(function () { c.classList.remove('joined'); }, 60); }
     };
     if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
   }
   var esc = function (s) { return String(s || '').replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); };
   function splash(msg) {
-    gate('<img class="app-gate-logo" src="icons/icon-192.png" alt="" width="88" height="88"><h1>아르딤 직업지원팀</h1><p class="app-gate-wait"><span class="app-spin" aria-hidden="true"></span>' + esc(msg) + '</p>', 'splash');
+    gate('', 'splash', msg);
   }
   var G_ICON = '<svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.3 5.7c4.3-3.9 7-9.7 7-17.1z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-2.9-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.3-5.7c-2 1.4-4.7 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
   function loginGate() {
     var hint = ls.get(HINT_KEY);
-    gate('<img class="app-gate-logo" src="icons/icon-192.png" alt="" width="88" height="88">' +
-      '<h1>아르딤 직업지원팀</h1><p class="app-gate-sub">화성시 아르딤복지관 직업지원팀 업무 앱</p>' +
+    gate('<img class="app-gate-logo" src="icons/icon-192.png" alt="" width="60" height="60">' +
+      '<h1>아르딤 직업지원팀</h1><p class="app-gate-sub">화성시아르딤복지관 직원과 협력기관이 함께 쓰는 업무 사이트예요.</p>' +
       (window.__loginError ? '<p class="app-gate-err">' + esc(window.__loginError) + '</p>' : '') +
       '<button type="button" class="app-gate-google" id="appLoginBtn">' + G_ICON + '<span>' + (hint ? esc(hint) + '(으)로 계속' : 'Google 계정으로 로그인') + '</span></button>' +
       '<label class="app-gate-keep"><input type="checkbox" id="appKeep" ' + (keep() ? 'checked' : '') + '> 로그인 상태 유지</label>' +
@@ -189,7 +201,7 @@ window.APP_CONFIG = {
       var k = document.getElementById('appKeep');
       ls.set(KEEP_KEY, k && !k.checked ? '0' : '1');
       ls.del('ardim.app.needClick');
-      login(id === 'other');
+      joinThen('구글로 이동하는 중', function () { login(id === 'other'); });
     });
   }
 
@@ -240,8 +252,8 @@ window.APP_CONFIG = {
     var last = ls.get(LAST_KEY), hint = ls.get(HINT_KEY);
     var gBtn = '<button type="button" class="app-gate-google" id="appLoginG">' + G_ICON + '<span>' + (last === 'google' && hint && hint.indexOf('@') > 0 ? esc(hint) + '(으)로 계속' : 'Google로 계속하기') + '</span></button>';
     var kBtn = C.kakaoKey ? '<button type="button" class="app-gate-kakao" id="appLoginK">' + K_ICON + '<span>카카오로 계속하기</span></button>' : '';
-    gate('<img class="app-gate-logo" src="icons/icon-192.png" alt="" width="88" height="88">' +
-      '<h1>아르딤 직업지원팀</h1><p class="app-gate-sub">화성시 아르딤복지관 직업지원팀 업무 앱</p>' +
+    gate('<img class="app-gate-logo" src="icons/icon-192.png" alt="" width="60" height="60">' +
+      '<h1>아르딤 직업지원팀</h1><p class="app-gate-sub">화성시아르딤복지관 직원과 협력기관이 함께 쓰는 업무 사이트예요.</p>' +
       (err || window.__loginError ? '<p class="app-gate-err">' + esc(err || window.__loginError) + '</p>' : '') +
       (last === 'kakao' ? kBtn + gBtn : gBtn + kBtn) +
       '<label class="app-gate-keep"><input type="checkbox" id="appKeep" ' + (keep() ? 'checked' : '') + '> 로그인 상태 유지</label>' +
@@ -254,7 +266,8 @@ window.APP_CONFIG = {
       if (!t) return;
       var k = document.getElementById('appKeep');
       ls.set(KEEP_KEY, k && !k.checked ? '0' : '1');
-      if (t.id === 'appLoginK') kakaoLogin(); else googleLogin(t.id === 'appOtherAcc');
+      if (gateCard() && gateCard().classList.contains('joined')) return;
+      joinThen(t.id === 'appLoginK' ? '카카오로 이동하는 중' : '구글로 이동하는 중', function () { if (t.id === 'appLoginK') kakaoLogin(); else googleLogin(t.id === 'appOtherAcc'); });
     });
   }
   /** 구글·카카오에서 돌아왔으면 서버에 확인받아 출입증을 받는다 */
@@ -2887,14 +2900,38 @@ body { color: var(--text); letter-spacing: 0; }
 @media (max-width: 720px) { .req { grid-template-columns: 1fr; } .req-at { display: none; } .req-acts { flex-wrap: wrap; } }
 
 /* ---------- 권한 요청 화면 (권한 없는 사람) ---------- */
+/* ---------- 로그인·가입 창: 우리 로고 띠 위의 유리 창. 모서리 조각 두 개가 가운데로 모이면 '확인하는 중', 다시 펼쳐지면 다음 화면 ---------- */
+.lg { background: #F7F9FB url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 900%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%2393D3AC%22/%3E%3Cstop offset=%221%22 stop-color=%22%237CC4E0%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill=%22none%22%3E%3Cpath d=%22M432 -90C446 260 640 640 1010 1010%22 stroke=%22url%28%23g%29%22 stroke-width=%22124%22/%3E%3Cpath d=%22M-120 520C260 740 860 730 1580 300%22 stroke=%22%23FFD25E%22 stroke-width=%2298%22/%3E%3Cpath d=%22M432 -90C410 260 230 640 -90 960%22 stroke=%22%23EE5358%22 stroke-width=%22124%22/%3E%3C/g%3E%3C/svg%3E") 30% center / cover no-repeat; }
+.lg-card { --cut: 46px; --pc: 36px; position: relative; width: min(420px, 100%); isolation: isolate; text-align: left; }
+.lg-card.wide { width: min(500px, 100%); }
+.lg-card > i { position: absolute; font-style: normal; pointer-events: none; }
+.lg-shadow { inset: 26px 18px -14px; background: rgba(25, 31, 40, .2); filter: blur(34px); border-radius: 40px; z-index: -3; }
+.lg-glass { inset: 0; z-index: -2; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .95); background: rgba(255, 255, 255, .8); -webkit-backdrop-filter: blur(26px) saturate(1.5); backdrop-filter: blur(26px) saturate(1.5);
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+.lg-fly { inset: 0; z-index: 1; transition: transform 420ms var(--ease, cubic-bezier(.22, 1, .36, 1)); }
+.lg-fly b { position: absolute; width: var(--pc); height: var(--pc); }
+.lg-fly.a b { top: 0; left: 0; background: #E5333A; border-top-left-radius: 11px; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.lg-fly.b b { right: 0; bottom: 0; background: #4FA9CC; border-bottom-right-radius: 11px; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.lg-body { padding: 38px 32px 34px; transition: opacity 260ms var(--ease, ease) 140ms, transform 420ms var(--ease, ease) 60ms; }
+.lg-card.joined .lg-fly.a { transform: translate(calc(50% - var(--pc) / 2 - 1px), calc(50% - var(--pc) / 2 - 1px)); }
+.lg-card.joined .lg-fly.b { transform: translate(calc(-50% + var(--pc) / 2 + 1px), calc(-50% + var(--pc) / 2 + 1px)); }
+.lg-card.joined .lg-body { opacity: 0; transform: translateY(6px); pointer-events: none; transition-delay: 0s; transition-duration: 160ms; }
+.lg-say { position: absolute; left: 24px; right: 24px; top: calc(50% + 34px); text-align: center; font-size: 14.5px; font-weight: 500; color: var(--text-2, #4E5968); opacity: 0; transition: opacity 200ms ease; pointer-events: none; }
+.lg-card.joined .lg-say { opacity: 1; transition-delay: 220ms; }
+.lg-card.joined.busy .lg-fly b { animation: lgBusy 1.5s var(--ease, ease) 420ms infinite; }
+.lg-card.joined.busy .lg-fly.a b { --d: -4px; } .lg-card.joined.busy .lg-fly.b b { --d: 4px; }
+@keyframes lgBusy { 0%, 100% { transform: none; } 45% { transform: translate(var(--d), var(--d)); } }
+.lg-body h1 { margin: 0 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -.01em; color: var(--navy, #191F28); }
+@media (min-width: 1000px) { .lg > .lg-card { margin: auto 11vw auto auto !important; } }
+@media (max-width: 480px) { .lg-card { --cut: 40px; --pc: 31px; } .lg-body { padding: 34px 22px 28px; } }
+@media (prefers-reduced-motion: reduce) { .lg-fly, .lg-body, .lg-say { transition: none; } .lg-card.joined.busy .lg-fly b { animation: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .lg-glass { background: rgba(255, 255, 255, .96); } }
+
 body.gated .sidebar, body.gated .bottom-nav, body.gated .topbar, body.gated .sec-nav, body.gated .demo-banner, body.gated #demoBanner, body.gated .crumb { display: none !important; }
 body.gated .app { grid-template-columns: minmax(0, 1fr) !important; }
-.gate { min-height: calc(100vh - 140px); display: grid; place-items: center; padding: 24px 0; }
-.gate-card { width: min(440px, 100%); background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 32px 28px 24px; box-shadow: 0 8px 24px rgba(0, 0, 0, .05); animation: rise var(--t-slow, 320ms) var(--ease, ease) both; }
-.gate-mark { width: 48px; height: 48px; border-radius: 14px; background: var(--ss, #EEF3FD); color: var(--si, #2F5BD3); display: grid; place-items: center; margin-bottom: 18px; }
-.gate-mark svg { width: 24px !important; height: 24px !important; margin: 0 !important; fill: none; stroke: currentColor; stroke-width: 1.8; }
-.gate-card h1 { font-size: 22px; font-weight: 700; margin: 0 0 8px; color: var(--navy); letter-spacing: -.01em; }
-.gate-card > p { margin: 0 0 18px; color: var(--text-2); font-size: 15px; line-height: 1.6; }
+body.gated .gate { position: fixed; inset: 0; z-index: 2000; display: flex; padding: 28px 18px; overflow-y: auto; }
+.gate > .lg-card { margin: auto; }
+.gate .lg-body > p { margin: 0 0 18px; color: var(--text-2); font-size: 15px; line-height: 1.6; }
 .gate-state { display: inline-block; margin-bottom: 10px; padding: 3px 10px; border-radius: 6px; background: #FFF4E5; color: #B25E09; font-size: 12.5px; font-weight: 600; }
 .gate-form { display: flex; flex-direction: column; gap: 14px; }
 .gate-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--text); }
@@ -3173,7 +3210,7 @@ em, i { font-style: normal; }
 <div id="printRoot"></div>
 <input type="file" id="globalBizFile" accept=".xlsx,.xls,.csv,image/*,.pdf,application/pdf" multiple hidden>
 
-<script>window.APP_VERSION = "2026.12.23 15:56";</script>
+<script>window.APP_VERSION = "2026.12.23 17:07";</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -9906,6 +9943,11 @@ window.App = (() => {
   }
   /* ================= 들어오기 권한 요청 (앱·웹 같은 화면) =================
    * 권한이 없는 계정: 이름·남길 말을 적어 관리자에게 요청 → 관리자가 사람·권한에서 허용/차단 → 허용되면 30초 안에 저절로 열린다 */
+  /** 로그인·가입 창 틀: 모서리 조각이 모이면(joined) '확인하는 중', 펼쳐지면 내용 */
+  const GLASS = ['<div class="lg-card joined"><i class="lg-shadow"></i><i class="lg-glass"></i><i class="lg-fly a"><b></b></i><i class="lg-fly b"><b></b></i><p class="lg-say" role="status"></p><div class="lg-body">', '</div></div>'];
+  const glass = () => view.querySelector('.lg-card');
+  const glassOpen = () => { const c = glass(); if (c) { void c.offsetWidth; setTimeout(() => c.classList.remove('joined', 'busy'), 60); } };
+  const glassJoin = msg => { const c = glass(); if (c) { c.querySelector('.lg-say').textContent = msg; c.classList.add('joined', 'busy'); } return new Promise(r => setTimeout(r, calm() ? 0 : 480)); };
   async function accessGate() {
     document.body.classList.add('gated');
     let st = null;
@@ -9914,7 +9956,7 @@ window.App = (() => {
     const me = (st && st.me) || '';
     const out = window.AppAuth && AppAuth.logout ? `<button class="btn btn-ghost" type="button" data-gate="logout">다른 계정으로 로그인</button>` : '<span class="sub">다른 계정으로 들어오려면 구글에서 계정을 바꾼 뒤 다시 열어 주세요.</span>';
     const meLabel = st && st.kind === 'kakao' ? `카카오 계정${st.name ? ' (' + st.name + ')' : ''}` : me;
-    const card = inner => `<div class="gate-card"><div class="gate-mark" aria-hidden="true">${V.I.user}</div>${inner}<p class="gate-me">${me ? `로그인한 계정 <b>${U.esc(meLabel)}</b>` : ''}</p><div class="gate-foot">${out}</div></div>`;
+    const card = inner => `${GLASS[0]}${inner}<p class="gate-me">${me ? `로그인한 계정 <b>${U.esc(meLabel)}</b>` : ''}</p><div class="gate-foot">${out}</div>${GLASS[1]}`;
     let html;
     if (st.error) html = card(`<h1>권한을 확인하지 못했어요</h1><p>${U.esc(st.error)}</p><div class="gate-acts"><button class="btn btn-primary" type="button" data-gate="retry">다시 확인</button></div>`);
     const call = st && st.contact ? `<div class="gate-acts"><a class="btn btn-primary" href="tel:${U.esc(st.contact)}">${V.I.phone}복지관에 전화하기 <span class="num">${U.esc(st.contact)}</span></a></div>` : '<p class="sub">필요하면 화성시아르딤복지관 직업지원팀에 문의해 주세요.</p>';
@@ -9931,27 +9973,28 @@ window.App = (() => {
         <div class="gate-acts"><button class="btn btn-primary" type="button" data-gate="retry">지금 다시 확인</button><button class="btn" type="button" data-gate="edit">신청서 고치기</button></div>`);
       clearInterval(accessGate.t); accessGate.t = setInterval(async () => { try { const s2 = await S.call('api_access'); if (s2 && s2.allowed) location.reload(); } catch { /* 다음에 */ } }, 30000);
     } else html = gateForm(st);
-    view.innerHTML = `<div class="gate">${html}</div>`;
+    view.innerHTML = `<div class="gate lg">${html}</div>`; glassOpen();
     view.onclick = async ev => {
       const b = ev.target.closest('[data-gate]'); if (!b) return;
       const k = b.dataset.gate;
-      if (k === 'retry') { b.disabled = true; accessGate(); }
+      if (k === 'retry') { b.disabled = true; await glassJoin('다시 확인하는 중'); accessGate(); }
       if (k === 'logout') AppAuth.logout();
-      if (k === 'edit') { view.querySelector('.gate').innerHTML = gateForm(st, st.request && st.request.status !== 'rejected' ? st.request : { name: st.request && st.request.name, org: st.request && st.request.org }); }
+      if (k === 'edit') { await glassJoin(''); view.querySelector('.gate').innerHTML = gateForm(st, st.request && st.request.status !== 'rejected' ? st.request : { name: st.request && st.request.name, org: st.request && st.request.org }); glassOpen(); }
     };
     view.onsubmit = async ev => {
       const f = ev.target.closest('form[data-gate-form]'); if (!f) return;
       ev.preventDefault();
       const btn = f.querySelector('button[type=submit]'), msg = f.querySelector('.gate-err');
-      btn.disabled = true; btn.textContent = '보내는 중…'; msg.textContent = '';
-      try { await S.call('api_requestAccess', { name: f.elements.name.value, org: f.elements.org.value, phone: f.elements.phone.value, reason: f.elements.reason.value, agree: f.elements.agree.checked }); accessGate(); }
-      catch (e) { msg.textContent = e.message || String(e); btn.disabled = false; btn.textContent = '가입 신청 보내기'; }
+      btn.disabled = true; msg.textContent = '';
+      const joined = glassJoin('신청서를 보내는 중');
+      try { await S.call('api_requestAccess', { name: f.elements.name.value, org: f.elements.org.value, phone: f.elements.phone.value, reason: f.elements.reason.value, agree: f.elements.agree.checked }); await joined; accessGate(); }
+      catch (e) { await joined; msg.textContent = e.message || String(e); btn.disabled = false; glassOpen(); }
     };
   }
   function gateForm(st, prev = {}) {
     const me = st && st.kind === 'kakao' ? `카카오 계정${st.name ? ' (' + st.name + ')' : ''}` : (st && st.me) || '';
     if (!prev.name && st && st.name) prev = { ...prev, name: st.name };
-    return `<div class="gate-card"><div class="gate-mark" aria-hidden="true">${V.I.user}</div>
+    return `${GLASS[0].replace('lg-card', 'lg-card wide')}
       <h1>가입 신청</h1><p>아르딤 직업지원팀 사이트는 관리자가 받아 준 계정만 쓸 수 있어요. 아래를 적어 보내면 관리자가 확인하고 알려 드려요.</p>
       <form class="gate-form" data-gate-form="1" autocomplete="off" novalidate>
         <div class="gate-row"><label><span>이름</span><input class="input" name="name" maxlength="20" required value="${U.esc(prev.name || '')}" placeholder="홍길동" autocomplete="name"></label>
@@ -9959,7 +10002,7 @@ window.App = (() => {
         <label><span>전화번호</span><input class="input" name="phone" type="tel" inputmode="tel" maxlength="15" required value="${U.esc(prev.phone || '')}" placeholder="010-1234-5678" autocomplete="tel"></label>
         <label><span>가입 신청 이유</span><textarea class="textarea" name="reason" rows="3" maxlength="300" required placeholder="예: 고용공단 사업 담당으로 업무도구를 쓰려고 해요">${U.esc(prev.reason || prev.note || '')}</textarea></label>
         <details class="gate-terms"><summary>개인정보 수집·이용 안내</summary>
-          <dl><dt>모으는 것</dt><dd>이름, 소속, 전화번호, 가입 신청 이유, 구글 계정 메일</dd>
+          <dl><dt>모으는 것</dt><dd>이름, 소속, 전화번호, 가입 신청 이유, 로그인한 계정(구글 메일 또는 카카오 계정)</dd>
           <dt>쓰는 곳</dt><dd>가입 확인과 사용자 관리, 업무 연락</dd>
           <dt>보관 기간</dt><dd>사이트 사용을 마칠 때까지 (거절되면 전화번호는 바로 지워요)</dd>
           <dt>볼 수 있는 사람</dt><dd>이 사이트 관리자만</dd></dl>
@@ -9969,7 +10012,7 @@ window.App = (() => {
         <button class="btn btn-primary gate-send" type="submit">가입 신청 보내기</button>
       </form>
       <p class="gate-me">${me ? `로그인한 계정 <b>${U.esc(me)}</b>` : ''}</p>
-      <div class="gate-foot">${window.AppAuth && AppAuth.logout ? '<button class="btn btn-ghost" type="button" data-gate="logout">다른 계정으로 로그인</button>' : ''}</div></div>`;
+      <div class="gate-foot">${window.AppAuth && AppAuth.logout ? '<button class="btn btn-ghost" type="button" data-gate="logout">다른 계정으로 로그인</button>' : ''}</div>${GLASS[1]}`;
   }
 
   /* 화면이 바뀔 때만 한 번: 살짝 떠오르며 들어오고, 큰 숫자는 0에서 올라간다 (같은 화면을 다시 그릴 때는 그대로) */
