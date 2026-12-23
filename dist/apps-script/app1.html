@@ -1,4 +1,4 @@
-<script>(window.__parts = window.__parts || []).push('app1'); (window.__ver = window.__ver || {})['app1'] = "2026.12.22 09:28";</script>
+<script>(window.__parts = window.__parts || []).push('app1'); (window.__ver = window.__ver || {})['app1'] = "2026.12.23 13:04";</script>
 <script>
 /* 공통 유틸: 날짜, 문자열, 포맷 */
 window.U = (() => {
@@ -3089,6 +3089,7 @@ window.V = (() => {
           <div class="req-acts">${btn(email, r, 'allow', '받아 주기', 'btn-primary', 'user')}${btn(email, r, 'allow', '관리자로', '', 'admin')}${btn(email, r, 'reject', '거절', 'btn-ghost')}${btn(email, r, 'block', '차단', 'btn-ghost req-block')}</div>
         </li>`).join('')}</ul>` : '<p class="req-empty">기다리는 가입 신청이 없어요.</p>'}
       ${rejected.length ? `<details class="req-blocked"><summary>거절한 신청 <span class="num">${rejected.length}</span></summary><ul>${rejected.map(([x, r]) => `<li><span>${e(r.name || '')}${r.org ? ` · ${e(r.org)}` : ''} · ${e(idLabel(x))}${r.why ? ` <span class="sub">(${e(r.why)})</span>` : ''}</span>${btn(x, r, 'dismiss', '목록에서 지우기', 'btn-ghost')}</li>`).join('')}</ul></details>` : ''}
+      <div class="req-contact"><label for="contactPhone">문의 전화번호 <span class="sub">막힌 화면·거절 화면에 '복지관에 전화하기'로 보여요</span></label><div class="inline"><input class="input sm" id="contactPhone" type="tel" inputmode="tel" value="${e(st.contactPhone || '')}" placeholder="예: 031-000-0000"><button class="btn btn-sm" type="button" data-act="contact-save">저장</button></div></div>
       ${blocked.length ? `<details class="req-blocked"><summary>막은 계정 <span class="num">${blocked.length}</span></summary><ul>${blocked.map(x => `<li><span>${e(accName(x) ? accName(x) + ' · ' : '')}${e(idLabel(x))}</span><button class="btn btn-sm btn-ghost" type="button" data-act="acc-decide" data-do="unblock" data-email="${e(x)}">막기 풀기</button></li>`).join('')}</ul></details>` : ''}
     </section>`;
   }

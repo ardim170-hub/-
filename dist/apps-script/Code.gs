@@ -348,7 +348,7 @@ function jsonOf_(v) { try { var o = JSON.parse(v || '{}'); return o && typeof o 
 function api_access() {
   var a = access_();
   var req = a.me ? jsonOf_(readSettings_().requests)[a.me] || null : null;
-  return { me: a.me, name: CURRENT_ ? CURRENT_.name || '' : '', kind: CURRENT_ ? CURRENT_.kind || '' : 'google', allowed: a.allowed, admin: a.admin, blocked: a.blocked, approval: a.approval, request: req, domainOk: true };
+  return { me: a.me, name: CURRENT_ ? CURRENT_.name || '' : '', kind: CURRENT_ ? CURRENT_.kind || '' : 'google', allowed: a.allowed, admin: a.admin, blocked: a.blocked, approval: a.approval, request: req, domainOk: true, contact: String(readSettings_().contactPhone || '').replace(/[^0-9-]/g, '').slice(0, 20) };
 }
 /** 가입 신청 보내기: { name, org, phone, reason, agree } (개인정보 수집·이용 동의 필수) */
 function api_requestAccess(p) {
@@ -401,6 +401,7 @@ function api_decideAccess(p) {
     var fixApproval = st.approval === 'Y' || st.approval === 'N' ? null : (members.length ? 'Y' : 'N');
     var drop = function (list) { return list.filter(function (x) { return x !== email; }); };
     var name = String(p.name || (reqs[email] && reqs[email].name) || '').trim().slice(0, 20);
+    var phoneBefore = (reqs[email] && reqs[email].phone) || '';
     var info = jsonOf_(st.accInfo);
     if (p.action === 'allow') {
       if (reqs[email]) { var q = reqs[email]; info[email] = { org: q.org || '', phone: q.phone || '', reason: q.reason || q.note || '', at: q.at || '', okAt: Date.now(), by: acc.me }; }
@@ -425,8 +426,26 @@ function api_decideAccess(p) {
     out = { members: members.join(','), admins: admins.join(','), blocked: blocked.join(','), requests: JSON.stringify(reqs), accNames: JSON.stringify(names), accInfo: JSON.stringify(info) };
     if (fixApproval) out.approval = fixApproval;
     writeSettings_(out);
-    return out;
+    // 신청한 사람에게 결과 알리기: 구글 계정은 메일로, 카카오 계정은 메일이 없어 관리자 화면에 전화번호를 보여 준다
+    var notice = null;
+    if (p.action === 'allow' || p.action === 'reject') notice = notifyResult_(email, p.action, name, String(p.why || '').trim(), phoneBefore);
+    return Object.assign({}, out, { _notice: notice });
   });
+}
+var APP_URL = 'https://ardim-jobs.web.app/';
+/** 가입 결과를 신청자에게 알린다. 돌려주는 값: { mailed, phone } (메일을 못 보내면 관리자가 전화로 알리도록 번호를 돌려준다) */
+function notifyResult_(id, action, name, why, phone) {
+  var res = { mailed: false, phone: phone || '', kakao: id.indexOf('kakao:') === 0 };
+  if (id.indexOf('@') < 0) return res;
+  try {
+    var who = esc_(name || '신청하신 분');
+    var html = action === 'allow'
+      ? '<p>' + who + '님, 아르딤 직업지원팀 사이트 가입 신청이 <b>승인</b>됐어요.</p><p><a href="' + APP_URL + '">' + APP_URL + '</a> 에서 신청한 계정으로 로그인하면 바로 쓸 수 있어요.</p>'
+      : '<p>' + who + '님, 아르딤 직업지원팀 사이트 가입 신청이 이번에는 <b>승인되지 않았어요</b>.</p>' + (why ? '<p>관리자 메모: ' + esc_(why) + '</p>' : '') + '<p>내용을 고쳐 다시 신청하려면 <a href="' + APP_URL + '">' + APP_URL + '</a> 에서 로그인해 주세요.</p>';
+    MailApp.sendEmail({ to: id, subject: action === 'allow' ? '[아르딤] 가입 신청이 승인됐어요' : '[아르딤] 가입 신청 결과 안내', htmlBody: html + '<p style="color:#888">화성시아르딤복지관 직업지원팀</p>', name: '아르딤 취업지원' });
+    res.mailed = true;
+  } catch (e) { res.error = String(e && e.message || e); }
+  return res;
 }
 /** 관리자: 승인제 켜고 끄기. 켤 때 지금 들어와 있는 사람(최근 접속자)과 이름이 있는 계정은 명단에 넣어 잠기지 않게 한다 */
 function api_setApproval(on) {

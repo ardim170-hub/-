@@ -290,11 +290,13 @@ window.App = (() => {
     const card = inner => `<div class="gate-card"><div class="gate-mark" aria-hidden="true">${V.I.user}</div>${inner}<p class="gate-me">${me ? `로그인한 계정 <b>${U.esc(meLabel)}</b>` : ''}</p><div class="gate-foot">${out}</div></div>`;
     let html;
     if (st.error) html = card(`<h1>권한을 확인하지 못했어요</h1><p>${U.esc(st.error)}</p><div class="gate-acts"><button class="btn btn-primary" type="button" data-gate="retry">다시 확인</button></div>`);
-    else if (st.blocked) html = card('<h1>사용이 막힌 계정이에요</h1><p>관리자가 이 계정의 사용을 막아 두었어요. 필요하면 관리자에게 직접 문의해 주세요.</p>');
+    const call = st && st.contact ? `<div class="gate-acts"><a class="btn btn-primary" href="tel:${U.esc(st.contact)}">${V.I.phone}복지관에 전화하기 <span class="num">${U.esc(st.contact)}</span></a></div>` : '<p class="sub">필요하면 화성시아르딤복지관 직업지원팀에 문의해 주세요.</p>';
+    if (st.error) { /* 위에서 처리 */ }
+    else if (st.blocked) html = card('<h1>사용이 막힌 계정이에요</h1><p>관리자가 이 계정의 사용을 막아 두었어요. 잘못 막혔다고 생각되면 복지관에 연락해 주세요.</p>' + call);
     else if (!st.domainOk) html = card('<h1>복지관 계정으로 들어와 주세요</h1><p>지금은 화성시아르딤복지관 구글 계정(@ardim.or.kr)으로만 가입 신청을 받고 있어요.</p>');
     else if (st.request && st.request.status === 'rejected') {
       html = card(`<span class="gate-state no">거절됨</span><h1>가입 신청이 거절됐어요</h1><p>${st.request.why ? `관리자 메모: ${U.esc(st.request.why)}` : '내용을 고쳐 다시 신청할 수 있어요.'}</p>
-        <div class="gate-acts"><button class="btn btn-primary" type="button" data-gate="edit">다시 신청하기</button></div>`);
+        <div class="gate-acts"><button class="btn btn-primary" type="button" data-gate="edit">다시 신청하기</button>${st.contact ? `<a class="btn" href="tel:${U.esc(st.contact)}">${V.I.phone}문의하기</a>` : ''}</div>`);
     } else if (st.request) {
       const d = new Date(st.request.at), when = isNaN(d) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일 ${U.pad(d.getHours())}:${U.pad(d.getMinutes())}`;
       html = card(`<span class="gate-state">확인 기다리는 중</span><h1>가입 신청을 보냈어요</h1><p>관리자가 받아 주면 이 화면이 저절로 열려요. ${when ? `<span class="sub">보낸 때 ${when}</span>` : ''}</p>
@@ -2690,10 +2692,18 @@ window.App = (() => {
       el.disabled = true;
       try {
         const out = await S.call('api_decideAccess', { email, action: what, role, why });
+        const nt = out && out._notice; if (out) delete out._notice;
         Object.assign(S.get().settings, out);
-        toast({ allow: `${who}을(를) ${role === 'admin' ? '관리자로 ' : ''}받아 줬어요. 30초 안에 그 사람 화면이 열려요.`, block: `${who}을(를) 막았어요.`, reject: `${who}의 신청을 거절했어요. 다시 신청할 수 있어요.`, unblock: `${who}의 막기를 풀었어요.`, dismiss: '요청을 지웠어요.' }[what]);
+        // 신청자에게 알렸는지: 구글은 메일, 카카오는 메일이 없어 전화로 알리도록 번호를 보여 준다
+        const tell = !nt ? '' : nt.mailed ? ' 신청자에게 메일로 알렸어요.' : nt.kakao ? ` 카카오 계정이라 메일을 보낼 수 없어요.${nt.phone ? ` ${nt.phone}(으)로 알려 주세요.` : ''}` : ' 메일을 보내지 못했어요. 직접 알려 주세요.';
+        toast({ allow: `${who}을(를) ${role === 'admin' ? '관리자로 ' : ''}받아 줬어요.${tell || ' 30초 안에 그 사람 화면이 열려요.'}`, block: `${who}을(를) 막았어요.`, reject: `${who}의 신청을 거절했어요.${tell}`, unblock: `${who}의 막기를 풀었어요.`, dismiss: '요청을 지웠어요.' }[what]);
         render();
       } catch (e) { el.disabled = false; toast(e.message || String(e), 'error'); }
+    },
+    'contact-save': async () => {
+      const v = (($('#contactPhone') || {}).value || '').replace(/[^0-9-]/g, '');
+      await S.saveSettings({ contactPhone: v });
+      toast(v ? `문의 전화번호를 ${v}(으)로 정했어요. 막힌 화면·거절 화면에 보여요.` : '문의 전화번호를 비웠어요.');
     },
     'acc-approval': async el => {
       const on = el.checked;
