@@ -27,11 +27,11 @@
     del: function (k) { try { sessionStorage.removeItem(k); } catch (e) {} },
   };
   // 새 방식(B): config.js 에 webApp(서버 웹 앱 주소)이 있으면 구글·카카오 로그인 + 서버 출입증으로 동작한다
-  // 시험 기간: 모두에게 켜기 전에는 주소에 ?newlogin=1 을 붙여 들어온 기기만 새 방식 (?newlogin=0 이면 다시 예전 방식)
+  // newLoginForAll 이면 모두 새 방식. 기기마다 ?newlogin=0 이면 예전 방식, ?newlogin=1 이면 새 방식으로 기억한다 (문제 생겼을 때 돌아갈 길)
   var NL_KEY = 'ardim.app.newlogin';
   if (/[?&]newlogin=1/.test(location.search)) ls.set(NL_KEY, '1');
-  if (/[?&]newlogin=0/.test(location.search)) ls.del(NL_KEY);
-  var WEBAPP = C.webApp || '', SESSION = !!WEBAPP && (C.newLoginForAll === true || ls.get(NL_KEY) === '1');
+  if (/[?&]newlogin=0/.test(location.search)) ls.set(NL_KEY, '0');
+  var WEBAPP = C.webApp || '', NL = ls.get(NL_KEY), SESSION = !!WEBAPP && (C.newLoginForAll === true ? NL !== '0' : NL === '1');
   var configured = SESSION ? !!C.clientId : !!(C.clientId && (C.scriptId || C.deployId));
   var KEEP_KEY = 'ardim.app.keep';
   window.APP_MODE = 'app';

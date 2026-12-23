@@ -11,6 +11,6 @@ window.APP_CONFIG = {
   domain: 'ardim.or.kr', // 로그인 화면에서 복지관 계정만 고르게
   deployId: 'AKfycbxtlw5kV_OSMBuZUn5ucpdrggA3ZAby81J-ir-4biPCqF2scl6xNmJGuu-ubNy8yWRe',
   webApp: 'https://script.google.com/macros/s/AKfycbzhjVc2cuusz7SeehbV1A_k0YRy3Qx9ydGngaUQZylL3fj4F3Q492vHG_vqQN6cOooS/exec',
-  newLoginForAll: false, // true로 바꾸면 모두 새 로그인. false면 ?newlogin=1 로 들어온 기기만 (시험용)
+  newLoginForAll: true, // 모두 새 로그인. 문제가 있는 기기는 주소에 ?newlogin=0 을 붙이면 예전 로그인으로 돌아간다
   kakaoKey: '',
 };
