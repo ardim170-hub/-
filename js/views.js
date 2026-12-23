@@ -41,7 +41,7 @@ window.V = (() => {
     biz: { stage: '전체', q: '', area: '', industry: '', mandatory: false, dup: false, prog: '', sort: 'recent', period: 'all', month: U.today().slice(0, 7) },
     net: { cat: '전체', q: '', status: '', dup: false },
     cards: { q: '', link: 'all', sort: 'recent', idx: '', dup: false, of: null },
-    hub: { q: '', triage: false },
+    hub: { q: '' },
     map: { biz: true, net: true, card: true, stages: new Set(D.STAGES.map(s => s.key)), q: '', mode: 'ours', gu: '', month: U.today().slice(0, 7), tab: 'all', sort: 'new', sel: null, cityFit: 'fit', prog: '', solo: null, pick: false, rprov: 'naver', rmode: 'car', rauto: true },
     sched: { month: U.today().slice(0, 7), sel: '', showDone: false, who: '', view: 'work' },
     dash: { month: U.today().slice(0, 7), sel: U.today() },
@@ -114,7 +114,7 @@ window.V = (() => {
         ${kpi('진행 중 사업체', st.active, '곳', `발굴 ${st.total}곳 중 · 접촉·방문상담·채용협의`, '#/biz', 'biz')}
         ${kpi('채용 연계', st.placedPeople, '명', `채용연계 사업체 ${st.placedBiz}곳`, '#/biz', 'placed')}
         ${kpi('네트워크 기관', st.netTotal, '곳', `활발히 협력 중 ${st.netActive}곳`, '#/network', 'net')}
-        ${kpi('등록 명함', st.cardTotal, '장', `이번 달 받은 명함 ${st.cardsThisMonth}장`, '#/cards', 'card')}
+        ${kpi('사업체 후기', st.reviewTotal || 0, '건', st.reviewAvg ? `평균 ${st.reviewAvg}점 · 이번 달 ${st.reviewsThisMonth}건` : '사업체·기관 상세에서 남겨요', '#/biz', 'card')}
       </section>
       <section class="panel panel-pad">
         <div class="section-head"><h2 class="section-title">오늘 확인할 일</h2><a href="#/schedule" class="sub">달력·일정 전체는 '일정' 탭에서 ›</a></div>
@@ -197,8 +197,8 @@ window.V = (() => {
     </svg>`;
   }
 
-  /* ================= 사업체·네트워크 (사업체 · 기관 · 명함 한 메뉴) ================= */
-  const HUB = [['map', '지도', 'map'], ['biz', '사업체', 'biz'], ['network', '기관<i class="hub-long">·네트워크</i>', 'net'], ['outreach', '홍보<i class="hub-long">·방문처</i>', 'send'], ['cards', '명함', 'card']];
+  /* ================= 사업체·네트워크 (사업체 · 기관 한 메뉴) ================= */
+  const HUB = [['map', '지도', 'map'], ['biz', '사업체', 'biz'], ['network', '기관<i class="hub-long">·네트워크</i>', 'net'], ['outreach', '홍보<i class="hub-long">·방문처</i>', 'send']];
   /** 검색어가 같은 탭마다 몇 개 걸리는지 (탭 옆 숫자) */
   function hubCounts(q = ui.hub.q) {
     const v = S.view();
@@ -206,34 +206,29 @@ window.V = (() => {
     return {
       biz: [n(v.businesses, b => U.match(q, b.name, b.industry, b.jobs, b.address, b.ceo, b.memo, b.staff, b.phone, ...S.cardsOf('biz', b.id).flatMap(c => [c.name, c.mobile, c.phone]))), v.businesses.length],
       network: [n(v.networks, x => U.match(q, x.name, x.relation, x.promo, x.memo, x.address, x.staff, ...S.cardsOf('net', x.id).flatMap(c => [c.name, c.mobile, c.phone]))), v.networks.length],
-      cards: [n(v.cards, c => U.match(q, c.name, c.org, c.dept, c.title, c.mobile, c.phone, c.email, (c.tags || []).join(','), c.memo, c.address)), v.cards.length],
       outreach: (() => { const t = v.networks.filter(x => window.OR && OR.isTarget(x)).length; return [t, t]; })(),
       map: null,
     };
   }
-  const hubTabsInner = tab => { const c = hubCounts(); return HUB.filter(([k]) => (ui.hubAllowed && ui.hubAllowed.length ? ui.hubAllowed.includes(k) : ['biz', 'network', 'cards'].includes(k)) && (!['biz', 'network', 'cards'].includes(k) || S.level(k) >= 1)).map(([k, l, ic]) => `<a href="#/${k}" class="hub-tab hub-${k} ${tab === k ? 'on' : ''}" ${tab === k ? 'aria-current="page"' : ''}>${I[ic]}<span>${l}</span>${c[k] ? `<b class="num">${ui.hub.q ? `${c[k][0]}<small>/${c[k][1]}</small>` : c[k][1]}</b>` : ''}</a>`).join(''); };
-  /** 화면 머리: 제목 하나 + 탭별 버튼, 그 아래 탭, 분류 대기 명함 한 줄 */
+  const hubTabsInner = tab => { const c = hubCounts(); return HUB.filter(([k]) => (ui.hubAllowed && ui.hubAllowed.length ? ui.hubAllowed.includes(k) : ['biz', 'network'].includes(k)) && (!['biz', 'network'].includes(k) || S.level(k) >= 1)).map(([k, l, ic]) => `<a href="#/${k}" class="hub-tab hub-${k} ${tab === k ? 'on' : ''}" ${tab === k ? 'aria-current="page"' : ''}>${I[ic]}<span>${l}</span>${c[k] ? `<b class="num">${ui.hub.q ? `${c[k][0]}<small>/${c[k][1]}</small>` : c[k][1]}</b>` : ''}</a>`).join(''); };
+  /** 화면 머리: 제목 하나 + 탭별 버튼, 그 아래 탭 */
   function hubHead(tab) {
     const desc = {
       biz: `장애인 채용 가능 사업체를 발굴하고 채용연계까지 단계별로 관리합니다.`,
       network: `복지관 홍보와 협력을 위한 지역 기관을 관리합니다.`,
-      cards: `휴대폰으로 명함을 찍어 올리면 ${AI.available() ? 'AI가 이름·연락처를 읽어 채워 줍니다' : '사진과 함께 보관됩니다'}. 사업체·기관과 연결하면 지도와 상세 화면에 함께 나옵니다.`,
     }[tab];
     const acts = {
       biz: `<a class="btn" href="#/map">지도에서 보기</a><button class="btn" type="button" data-act="biz-ledger" title="공유 시트 '구인업체 개발 대장' 열 순서로 복사">개발대장 복사</button><button class="btn" type="button" data-act="biz-upload" title="엑셀·CSV 목록, 장애인개발원 사업체정보·직무분석 엑셀(여러 개 한 번에), 사업자등록증·구인공고 사진/PDF">파일로 등록</button><button class="btn btn-primary" type="button" data-act="new-biz">+ 사업체 발굴 등록</button>`,
       network: `<a class="btn" href="#/map" data-act="map-net-only">지도에서 보기</a><button class="btn btn-primary" type="button" data-act="new-net">+ 기관 등록</button>`,
-      cards: `<button class="btn" type="button" data-act="new-card">직접 입력</button><button class="btn" type="button" data-act="card-pdf" title="명함을 스캔한 PDF · 여러 장이 든 PDF도 한 번에">${I.file} PDF로 등록</button><button class="btn btn-primary" type="button" data-act="card-photo">${I.camera}명함 사진으로 등록</button>`,
     }[tab];
-    const wait = S.get().cards.filter(c => !c.linkType && !(c.tags || []).includes('개인')).length;
     return `<div class="page-head">
         <div><h1 class="page-title">사업체·네트워크</h1><div class="page-desc">${desc}${scopeNote()}</div></div>
         <div class="inline">${acts}</div>
       </div>
-      <nav class="hub-tabs" id="hubTabs" aria-label="사업체·기관·명함">${hubTabsInner(tab)}</nav>
-      ${wait && S.can('cards', 1) ? `<div class="hub-wait ${ui.hub.triage ? 'open' : ''}"><button type="button" class="hub-wait-bar" data-act="hub-triage" aria-expanded="${ui.hub.triage}"><span>${I.card} 아직 사업체·기관에 연결 안 된 <b>명함 ${wait}장</b>이 있어요. 연결하면 지도·상세 화면에 같이 나와요.</span><span class="hub-wait-go">${ui.hub.triage ? '접기 ▲' : '정리하기 ▼'}</span></button>${ui.hub.triage ? triagePanel(12) : ''}</div>` : ''}`;
+      <nav class="hub-tabs" id="hubTabs" aria-label="사업체·기관">${hubTabsInner(tab)}</nav>`;
   }
   /** 검색 칸 (세 탭이 같은 검색어를 씀) */
-  const hubSearch = (id, ph) => `<input class="input hub-q" id="${id}" type="search" placeholder="${ph}" value="${e(ui.hub.q)}" aria-label="검색 (사업체·기관·명함 탭 공통)">`;
+  const hubSearch = (id, ph) => `<input class="input hub-q" id="${id}" type="search" placeholder="${ph}" value="${e(ui.hub.q)}" aria-label="검색 (사업체·기관 탭 공통)">`;
 
   /* ================= 사업체 개발 ================= */
   function bizPage() {
@@ -290,7 +285,7 @@ window.V = (() => {
   /** 중복 의심 표시 · 지원고용 표시 */
   const dupTag = (idx, id) => (idx.has(id) ? ` <span class="badge dup" title="${e(idx.get(id).map(d => d.x.name + ' (' + d.why.join(', ') + ')').join(' / '))}">중복?</span>` : '');
   const supTag = b => S.supportOf(b).types.map(t => ` <span class="badge ${t === '지원고용' ? 'employ' : 'training'}">${t}</span>`).join('');
-  const dupBar = (kind, n, on) => (n ? `<div class="dup-bar"><span>${{ biz: '사업체', net: '기관', card: '명함' }[kind]} <b>${n}</b>건이 다른 것과 겹쳐 보여요. <b>한 번에 정리</b>로 묶음마다 하나만 남길 수 있어요.</span><span class="inline"><button class="btn btn-sm" type="button" data-act="dup-toggle" data-kind="${kind}">${on ? '전체 보기' : '겹치는 것만 보기'}</button><button class="btn btn-sm btn-primary" type="button" data-act="dedupe-open" data-kind="${kind}">한 번에 정리</button></span></div>` : '');
+  const dupBar = (kind, n, on) => (n ? `<div class="dup-bar"><span>${{ biz: '사업체', net: '기관', card: '담당자' }[kind]} <b>${n}</b>건이 다른 것과 겹쳐 보여요. <b>한 번에 정리</b>로 묶음마다 하나만 남길 수 있어요.</span><span class="inline"><button class="btn btn-sm" type="button" data-act="dup-toggle" data-kind="${kind}">${on ? '전체 보기' : '겹치는 것만 보기'}</button><button class="btn btn-sm btn-primary" type="button" data-act="dedupe-open" data-kind="${kind}">한 번에 정리</button></span></div>` : '');
   function dupSec(kind, x) {
     const list = S.dupIndex(kind).get(x.id) || [];
     if (!list.length) return '';
@@ -365,21 +360,6 @@ window.V = (() => {
       </div>
       <div id="netResults"></div>`;
   }
-  /** 연결 안 된 명함을 사업체/네트워크로 나누는 목록 */
-  function triagePanel(limit = 8) {
-    const list = S.get().cards.filter(c => !c.linkType && !(c.tags || []).includes('개인')).sort((a, b) => (b.metAt || '').localeCompare(a.metAt || ''));
-    if (!list.length) return '';
-    return `<section class="panel panel-pad triage">
-      <div class="section-head"><h2 class="section-title">분류 대기 명함 <span class="num sub">${list.length}장</span></h2><span class="sub">같은 소속이 있으면 ${I.link} 연결, 없으면 사업체·기관으로 새로 등록돼 지도에 표시됩니다</span></div>
-      <ul class="triage-list">${list.slice(0, limit).map(c => `<li>
-        <div style="min-width:0"><b data-act="open" data-kind="card" data-id="${c.id}">${e(c.org || c.name)}</b> <span class="sub">${e(c.name)} ${e(c.title || '')}${c.area ? ' · ' + e(D.guOf(c.area) + ' ' + c.area) : ''}</span></div>
-        <div class="inline">${triageButtons(c)}</div></li>`).join('')}</ul>
-      ${list.length > limit ? `<a class="sub" href="#/cards" data-act="card-link-none">나머지 ${list.length - limit}장 보기 (명함 탭 · 연결 안 됨)</a>` : ''}
-    </section>`;
-  }
-  /** 연결 안 된 명함: 소속이 같은 곳이 있으면 '연결'을 먼저, 없으면 새로 등록 */
-  const triageButtons = c => S.matchPlaces(c).slice(0, 2).map(m => `<button class="btn btn-sm btn-link-to ${m.kind}" type="button" data-act="card-link-to" data-id="${c.id}" data-kind="${m.kind}" data-target="${m.x.id}" title="${m.kind === 'biz' ? '사업체' : '네트워크'}에 이미 있어요">${I.link} ${e(m.x.name)}에 연결</button>`).join('') + triageNew(c);
-  const triageNew = c => `<button class="btn btn-sm" type="button" data-act="triage" data-to="biz" data-id="${c.id}">사업체로</button><button class="btn btn-sm" type="button" data-act="triage" data-to="net" data-id="${c.id}">네트워크로</button><button class="btn btn-ghost btn-sm" type="button" data-act="triage" data-to="personal" data-id="${c.id}" title="개인 연락처로 두고 이 목록에서 뺍니다">개인</button>`;
   function netResults() {
     const f = ui.net;
     const nq = U.norm(f.q);
@@ -399,7 +379,7 @@ window.V = (() => {
             <td><div class="name">${S.isHome(n) ? '<span class="home-star" aria-hidden="true">★</span>' : ''}${U.hl(n.name, f.q)}${dupTag(dup, n.id)}${M.hasPos(n) ? '' : ` <button type="button" class="badge nopos" data-act="edit-loc" data-kind="net" data-id="${n.id}" title="지도에 안 나와요. 눌러서 위치 지정">${I.map} 위치 없음</button>`}</div><div class="meta">${e(n.category)} · ${e(n.area || '')}</div></td>
             <td>${statusBadge(n.status)}</td>
             <td><div class="clip" title="${e(n.relation)}">${e(n.relation || '-')}</div><div class="meta clip">홍보: ${e(n.promo || '-')}</div></td>
-            <td>${pc ? `<div>${e(pc.name)} <span class="meta">${e(pc.title || '')}</span></div><div class="meta num">${e(tel(pc) || n.phone || '')}</div>` : (n.phone ? `<div class="meta num">${e(n.phone)}</div>` : '<span class="meta">명함 없음</span>')}</td>
+            <td>${pc ? `<div>${e(pc.name)} <span class="meta">${e(pc.title || '')}</span></div><div class="meta num">${e(tel(pc) || n.phone || '')}</div>` : (n.phone ? `<div class="meta num">${e(n.phone)}</div>` : '<span class="meta">담당자 없음</span>')}</td>
             <td class="nowrap">${staffTag(n.staff)}</td>
             <td class="nowrap">${la ? `<div class="num">${U.dateDot(la.date)}</div><div class="meta">${e(la.type)} · ${U.ago(la.date)}</div>` : '-'}</td>
             <td class="nowrap">${ne ? `${ddayBadge(ne.date)}<div class="meta">${e(ne.type)}</div>` : '<span class="meta">-</span>'}</td>
@@ -414,67 +394,11 @@ window.V = (() => {
     </div>`;
   }
 
-  /* ================= 명함 ================= */
-  function cardsPage() {
-    const f = ui.cards;
-    const all = S.view().cards;
-    const cnt = k => all.filter(c => k === 'all' ? true : k === 'none' ? !c.linkType : c.linkType === k).length;
-    return `
-      ${hubHead('cards')}
-      <div class="chips" style="margin-bottom:12px">${[['all', '전체'], ['biz', '사업체 담당자'], ['net', '네트워크 기관'], ['none', '연결 안 됨']].map(([k, l]) => `<button type="button" class="chip ${f.link === k ? 'on' : ''}" data-act="card-link" data-link="${k}">${l}<span class="n">${cnt(k)}</span></button>`).join('')}</div>
-      <div class="toolbar">
-        ${hubSearch('cardQ', '이름·소속·전화 뒷자리·초성(ㄱㅈㅂ)')}
-        <span class="spacer"></span>
-        <select class="select" id="cardSort" aria-label="정렬">
-          <option value="recent" ${f.sort === 'recent' ? 'selected' : ''}>최근 받은 순</option>
-          <option value="name" ${f.sort === 'name' ? 'selected' : ''}>이름순</option>
-          <option value="org" ${f.sort === 'org' ? 'selected' : ''}>소속순</option>
-        </select>
-      </div>
-      <div class="index-bar" role="toolbar" aria-label="가나다 색인">${['', ...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'.split(''), 'A-Z'].map(k => `<button type="button" class="${f.idx === k ? 'on' : ''}" data-act="card-idx" data-idx="${k}">${k || '전체'}</button>`).join('')}</div>
-      <div id="cardResults"></div>`;
-  }
-  function cardResults() {
-    const f = ui.cards;
-    const nq = U.norm(f.q);
-    const all = S.view().cards;
-    if (!all.length) return `<div class="panel">${emptyState('등록된 명함이 없습니다', '명함 사진과 연락처를 등록해 보세요.', 'new-card', '+ 명함 등록')}</div>`;
-    const dup = S.dupIndex('card');
-    const rows = all.filter(c => (!f.dup || dup.has(c.id)) && (!f.of || (c.linkType === f.of.kind && c.linkId === f.of.id)) && (f.link === 'all' || (f.link === 'none' ? !c.linkType : c.linkType === f.link)) &&
-      (!f.idx || U.indexOf(f.sort === 'org' ? c.org : c.name) === f.idx) &&
-      (!nq || U.match(f.q, c.name, c.org, c.dept, c.title, c.mobile, c.phone, c.email, (c.tags || []).join(','), c.memo, c.address)))
-      .sort({
-        recent: (a, b) => (b.metAt || '').localeCompare(a.metAt || ''),
-        name: (a, b) => a.name.localeCompare(b.name, 'ko'),
-        org: (a, b) => (a.org || '').replace(/^\(주\)/, '').localeCompare((b.org || '').replace(/^\(주\)/, ''), 'ko'),
-      }[f.sort]);
-    const ofChip = f.of ? `<div class="chips" style="margin-bottom:10px"><button type="button" class="chip chip-applied" data-act="cards-of-clear">${e(f.of.name)}의 명함만 ✕</button></div>` : '';
-    if (!rows.length && f.of) return ofChip + `<div class="panel"><div class="empty"><strong>${e(f.of.name)}에 연결된 명함이 없습니다</strong>명함을 등록할 때 이곳과 연결하면 여기에 모입니다.</div></div>`;
-    if (!rows.length) return `<div class="panel"><div class="empty"><strong>검색 결과가 없습니다</strong>이름 일부, 전화번호 뒷자리, 초성(ㄱㅈㅂ)으로도 찾을 수 있어요.${f.idx ? '<div><button class="btn" type="button" data-act="card-idx" data-idx="">색인 해제</button></div>' : ''}</div></div>`;
-    const linkable = all.filter(c => !c.linkType && !(c.tags || []).includes('개인') && S.matchPlaces(c).length === 1).length;
-    const linkBar = linkable ? `<div class="dup-bar link-bar"><span>${I.link} 소속이 같은 사업체·기관이 이미 있는데 <b>연결 안 된 명함 ${linkable}장</b>이 있어요. 연결하면 지도와 상세 화면에 같이 나와요.</span><button class="btn btn-sm btn-primary" type="button" data-act="card-autolink">한꺼번에 연결</button></div>` : '';
-    return ofChip + linkBar + dupBar('card', dup.size, f.dup) + `<div class="card-grid">${rows.map(c => {
-      const link = S.linkOf(c);
-      const tone = c.linkType === 'biz' ? 'k-' + S.bizTone(link) : c.linkType === 'net' ? (link && S.isHome(link) ? 'k-home' : 'k-net') : 'k-none';
-      return `<article class="bcard ${tone}" data-act="open" data-kind="card" data-id="${c.id}" tabindex="0">
-        <div class="org">${c.linkType === 'biz' ? `<span class="badge stage-badge" style="--c:${D.STAGE[link?.stage]?.color || 'var(--muted)'}"><span class="dot"></span>사업체</span>` : c.linkType === 'net' ? '<span class="badge navy">기관</span>' : ''}<span>${U.hl(c.org || '소속 미기재', f.q)}</span></div>
-        <div class="pname">${U.hl(c.name, f.q)}${dupTag(dup, c.id)}<span class="ptitle">${e([c.dept, c.title].filter(Boolean).join(' · '))}</span></div>
-        <div class="contact">
-          ${c.mobile ? `<div>M ${U.hl(c.mobile, f.q)}</div>` : ''}
-          ${c.phone ? `<div>T ${U.hl(c.phone, f.q)}</div>` : ''}
-          ${c.email ? `<div>${e(c.email)}</div>` : ''}
-        </div>
-        ${c.photo ? '<span class="tagline photo-flag">사진 있음</span>' : ''}${link && link.staff ? `<span class="card-staff">우리 담당 ${staffDot(link.staff)}${e(link.staff)}</span>` : ''}
-      </article>`;
-    }).join('')}</div><p class="sub num" style="margin-top:12px">${rows.length}장 표시 · ${e(S.scopeLabel())} ${all.length}장</p>`;
-  }
-
   /* ================= 지도 ================= */
   function mapPage() {
     const f = ui.map;
     const st = S.view();
     const noPos = st.businesses.filter(b => !M.hasPos(b)).length + st.networks.filter(n => !M.hasPos(n)).length;
-    const pending = st.cards.filter(c => !c.linkType && M.hasPos(c) && !(c.tags || []).includes('개인')).length;
     const inProg = x => !f.prog || S.programsOf(x).includes(f.prog);
     const guCount = g => st.businesses.filter(b => inProg(b) && D.guOf(b.area) === g).length + st.networks.filter(n => inProg(n) && D.guOf(n.area) === g).length;
     const progCount = k => st.businesses.filter(b => S.programsOf(b).includes(k)).length + st.networks.filter(n => S.programsOf(n).includes(k) && !S.isHome(n)).length;
@@ -497,7 +421,6 @@ window.V = (() => {
             <div class="chips">
               <button type="button" class="chip ${f.biz ? 'on' : ''}" data-act="map-layer" data-layer="biz">사업체 개발</button>
               <button type="button" class="chip ${f.net ? 'on' : ''}" data-act="map-layer" data-layer="net">네트워크</button>
-              <button type="button" class="chip ${f.card ? 'on' : ''}" data-act="map-layer" data-layer="card">분류 대기 명함${pending ? ` <span class="n">${pending}</span>` : ''}</button>
             </div>
             <details class="map-dd"><summary>단계 <b class="num">${f.stages.size}/${D.STAGES.length}</b></summary>
               <div class="map-dd-body">${D.STAGES.map(s => `<label class="check"><input type="checkbox" data-act="map-stage" data-stage="${s.key}" ${f.stages.has(s.key) ? 'checked' : ''} ${f.biz ? '' : 'disabled'}>${s.key}</label>`).join('')}</div>
@@ -520,7 +443,6 @@ window.V = (() => {
               <span><i class="dot-lg" style="--c:${D.MAP_COLORS.training}"></i>현장훈련</span>
               <span><i class="sq" style="--c:${D.MAP_COLORS.net}"></i>기관</span>
               <span><i class="star" style="--c:${D.MAP_COLORS.home}"></i>아르딤복지관</span>
-              <span><i class="sq" style="--c:${D.MAP_COLORS.card}"></i>명함</span>
               <span><i class="ring"></i>이 달 발굴</span>
             </div>
           </div>
@@ -555,7 +477,7 @@ window.V = (() => {
   /** 목록 탭: 사업체 / 기관 / 홍보처(홍보·방문처에서 불러온 곳) / 명함 */
   const isOr = x => !!(window.OR && OR.isTarget(x));
   const tabOf = ({ kind, x }) => kind === 'biz' ? 'biz' : kind === 'card' ? 'card' : isOr(x) ? 'or' : 'net';
-  const MAP_TABS = [['all', '전체'], ['biz', '사업체'], ['net', '기관'], ['or', '홍보처'], ['card', '명함'], ['month', '이 달 발굴']];
+  const MAP_TABS = [['all', '전체'], ['biz', '사업체'], ['net', '기관'], ['or', '홍보처'], ['month', '이 달 발굴']];
   const byTab = (items, t) => !t || t === 'all' ? items : items.filter(i => i.home || (t === 'month' ? i.month : tabOf(i) === t));
   /** 지도에 찍을 목록. allTabs면 탭 거르기 전 (탭 개수 셀 때) */
   function mapItems(allTabs) {
@@ -569,9 +491,6 @@ window.V = (() => {
     if (f.biz && S.can('biz', 1)) st.businesses.filter(b => f.stages.has(b.stage)).forEach(b => items.push({ kind: 'biz', x: b }));
     // 우리 복지관(금색 별)은 기준점이라 네트워크를 꺼도, 구·검색으로 걸러도 늘 보인다
     st.networks.forEach(n => { if ((f.net && S.can('network', 1)) || S.isHome(n)) items.push({ kind: 'net', x: n, home: S.isHome(n) }); });
-    // 어디에도 연결 안 된 명함은 사업체 개발(현장중심) 지도에만 (다른 구역 지도에 섞이지 않게)
-    const cardsHere = ['all', 'p:장애인개발원'].includes(S.getScope()) || S.getScope().startsWith('s:');
-    if (f.card && cardsHere && S.can('cards', 1)) st.cards.filter(c => !c.linkType && !(c.tags || []).includes('개인')).forEach(c => items.push({ kind: 'card', x: c }));
     return items.filter(({ kind, x, home }) => home || ((!f.prog || kind === 'card' || S.programsOf(x).includes(f.prog)) && (!f.gu || D.guOf(x.area) === f.gu) && U.match(f.q, x.name, x.org, x.area, D.guOf(x.area), x.industry, x.category)))
       .map(it => ({ ...it, month: it.kind === 'biz' && inMonth(it.x, f.month) }));
   }
@@ -650,7 +569,7 @@ window.V = (() => {
     const on = (f.sel && f.sel.kind === kind && f.sel.id === x.id) || (f.solo && f.solo.kind === kind && f.solo.id === x.id);
     const home = kind === 'net' && S.isHome(x);
     const color = kind === 'biz' ? M.bizColor(x) : kind === 'net' ? (home ? D.MAP_COLORS.home : D.MAP_COLORS.net) : D.MAP_COLORS.card;
-    const cat = kind === 'biz' ? (x.industry || '사업체') : kind === 'net' ? (home ? '우리 복지관' : x.category || '기관') : '명함';
+    const cat = kind === 'biz' ? (x.industry || '사업체') : kind === 'net' ? (home ? '우리 복지관' : x.category || '기관') : '담당자';
     const tags = [
       kind === 'biz' ? stageBadge(x.stage) : '',
       month ? '<span class="pl-tag hot">이 달 발굴</span>' : '',
@@ -1121,7 +1040,7 @@ window.V = (() => {
       ['팀 구글 시트', '모든 기록 저장 (사업체·연락·일정·실적·이용자…)', '시트 공유 권한 (복지관 계정 편집자)', ok(S.REMOTE, '연결됨', '이 브라우저에만 저장'), c.dbSheet ? ext(`https://docs.google.com/spreadsheets/d/${c.dbSheet}/edit`, '시트 열기') : ''],
       ['Apps Script 서버', '저장·불러오기, AI 대신 호출, 캘린더·메일·백업 자동 작업', 'Apps Script 프로젝트 (AI 키는 여기 "스크립트 속성"에)', ok(S.REMOTE), c.scriptId ? ext(`https://script.google.com/home/projects/${c.scriptId}/edit`, '프로젝트') : ''],
       ['Google Sheets API', '고용공단 → 고용지원 업무판 · 직업평가 기록지', '로그인한 사람 출입증 (따로 키 없음)', web ? ok(true, '사용 중') : '<span class="sub">앱에서만</span>', ext(`https://console.cloud.google.com/apis/library/sheets.googleapis.com?project=${gcp}`, 'API 상태')],
-      ['Claude AI', '명함 사진 읽기 · 사업체 기초 조사 · 3줄 요약 · 업무판 AI 초안', S.REMOTE ? 'Apps Script 스크립트 속성 (브라우저에는 없음)' : '이 브라우저', ok(AI.available(), '사용 중'), ext('https://console.anthropic.com', '콘솔')],
+      ['Claude AI', '사업체 기초 조사 · 3줄 요약 · 업무판 AI 초안', S.REMOTE ? 'Apps Script 스크립트 속성 (브라우저에는 없음)' : '이 브라우저', ok(AI.available(), '사용 중'), ext('https://console.anthropic.com', '콘솔')],
       ['브이월드 지도', '지도 배경(한글 지도) · 주소로 위치 찾기', '팀 시트 설정', ok(!!st.vworldKey, '사용 중', '키 없음 (기본 지도)'), ext('https://www.vworld.kr/dev/v4dv_apikey_s001.do', '키 관리')],
       ['구글 캘린더', '일정 보내기·가져오기', '팀 시트 설정 (캘린더 ID)', ok(calOn()), ext('https://calendar.google.com', '캘린더')],
       ['구글 드라이브', '매일 자동 백업 · 달별 정리 파일', '자동 작업을 켠 관리자 계정', ok(st.autoOn === 'Y' || !!st.archiveFolderId, '사용 중'), st.archiveFolderId ? ext(`https://drive.google.com/drive/folders/${st.archiveFolderId}`, '정리 폴더') : ''],
@@ -1141,7 +1060,7 @@ window.V = (() => {
   function costPanel() {
     const gcp = 'ardim-jobs';
     const rows = [
-      ['Claude AI (Anthropic)', '쓴 만큼 유료', 'warn', 'AI 버튼을 누를 때마다 조금씩 (명함 1장 · 요약 1번에 몇 원~수십 원 수준). <b>돈이 나갈 수 있는 곳은 사실상 여기 하나</b>예요. 콘솔 Billing에서 카드·잔액·월 한도를 관리해요.', 'https://console.anthropic.com/settings/billing', '결제·한도'],
+      ['Claude AI (Anthropic)', '쓴 만큼 유료', 'warn', 'AI 버튼을 누를 때마다 조금씩 (요약 1번에 몇 원~수십 원 수준). <b>돈이 나갈 수 있는 곳은 사실상 여기 하나</b>예요. 콘솔 Billing에서 카드·잔액·월 한도를 관리해요.', 'https://console.anthropic.com/settings/billing', '결제·한도'],
       ['Firebase (앱 주소)', '무료 (Spark 요금제)', 'success', '결제 카드가 연결돼 있지 않아요. 무료 한도(저장 10GB, 하루 전송 360MB)를 넘으면 청구되는 대신 잠시 멈춰요. 지금 앱 크기 약 1MB라 한도의 일부만 써요.', `https://console.firebase.google.com/project/${gcp}/usage`, '사용량'],
       ['구글 클라우드 ardim-jobs', '무료', 'success', '로그인·Apps Script API·Sheets API만 켜져 있고 모두 무료 API예요. 결제 계정을 연결하지 않으면 청구될 일이 없어요.', `https://console.cloud.google.com/billing/linkedaccount?project=${gcp}`, '결제 계정 확인'],
       ['구글 워크스페이스 (시트·Apps Script·캘린더·드라이브·Gmail)', '복지관 계정에 포함', 'success', '추가 요금 없음. 하루 실행 횟수 같은 사용 한도만 있어요.', '', ''],
@@ -1163,7 +1082,7 @@ window.V = (() => {
     const acc = S.accessInfo();
     return `
       <div class="page-head"><div><h1 class="page-title">${(DATA_TABS.find(x => x[0] === ui.dataTab) || [, '', '데이터 관리'])[2]} <span class="badge outline num" title="프로그램 버전">버전 ${e(window.APP_VERSION || '개발용')}</span></h1><div class="page-desc">${S.REMOTE ? '팀 공유 모드입니다. 모든 데이터는 구글 시트에 저장되고 팀원과 함께 봅니다.' : '데이터는 지금 쓰는 브라우저에만 저장됩니다. 정기적으로 엑셀로 백업하세요.'}</div></div></div>
-      ${S.REMOTE && !admin ? `<div class="notice">설정(직원 목록, 바로가기, AI 키, 엑셀로 전체 교체 등)은 <b>관리자${acc.owner ? ` (${e(acc.owner)})` : ''}</b>만 바꿀 수 있습니다. 사업체·명함·실적·명령부 등록과 수정은 그대로 할 수 있어요.<br><span class="sub">내 계정: <b>${e(acc.me || '(구글이 계정을 알려 주지 않음)')}</b> · 관리자가 되어야 한다면 이 주소를 관리자에게 알려 주세요.</span></div>` : ''}
+      ${S.REMOTE && !admin ? `<div class="notice">설정(직원 목록, 바로가기, AI 키, 엑셀로 전체 교체 등)은 <b>관리자${acc.owner ? ` (${e(acc.owner)})` : ''}</b>만 바꿀 수 있습니다. 사업체·담당자·실적·명령부 등록과 수정은 그대로 할 수 있어요.<br><span class="sub">내 계정: <b>${e(acc.me || '(구글이 계정을 알려 주지 않음)')}</b> · 관리자가 되어야 한다면 이 주소를 관리자에게 알려 주세요.</span></div>` : ''}
       <div class="data-grid" data-on="${ui.dataTab}">
         ${connMap()}
         ${costPanel()}
@@ -1190,18 +1109,18 @@ window.V = (() => {
         </section>` : ''}
         <section data-dtab="backup" class="panel panel-pad">
           <h2 class="section-title">현재 데이터</h2>
-          <div class="stat-line"><span>사업체 <b>${st.businesses.length}</b></span><span>네트워크 <b>${st.networks.length}</b></span><span>명함 <b>${st.cards.length}</b></span><span>활동 기록 <b>${st.activities.length}</b></span><span>일정 <b>${st.events.length}</b></span></div>
+          <div class="stat-line"><span>사업체 <b>${st.businesses.length}</b></span><span>네트워크 <b>${st.networks.length}</b></span><span>담당자 <b>${st.cards.length}</b></span><span>후기 <b>${(st.reviews || []).length}</b></span><span>활동 기록 <b>${st.activities.length}</b></span><span>일정 <b>${st.events.length}</b></span></div>
           ${st.isDemo ? '<p><span class="badge warn">예시 데이터 사용 중</span> 실제 업무 전에 비우거나 엑셀로 교체하세요.</p>' : ''}
         </section>
         <section data-dtab="backup" class="panel panel-pad arc-panel">
           <h2 class="section-title">구글 드라이브 달별 정리 <span class="sub">현장중심 기록을 분류 폴더 · 달별 파일로 알아서 정리해요</span></h2>
-          <div class="arc-tree"><b>아르딤 취업지원 정리</b> › <b>현장중심</b> › <span>사업체 개발</span> · <span>연락이력</span> · <span>실적</span> · <span>일정·명함</span> › <span class="num">2026-10 연락이력</span> 같은 달별 파일</div>
+          <div class="arc-tree"><b>아르딤 취업지원 정리</b> › <b>현장중심</b> › <span>사업체 개발</span> · <span>연락이력</span> · <span>실적</span> · <span>일정</span> › <span class="num">2026-10 연락이력</span> 같은 달별 파일</div>
           ${S.REMOTE ? `<p class="sub" style="margin:6px 0 10px">${st.settings.archiveAt ? `마지막 정리 ${(() => { const d = new Date(st.settings.archiveAt); return isNaN(d) ? '' : `${d.getFullYear()}.${U.pad(d.getMonth() + 1)}.${U.pad(d.getDate())} ${U.pad(d.getHours())}:${U.pad(d.getMinutes())}`; })()}${st.settings.archiveBy ? ` · ${U.esc(accName(st.settings.archiveBy) || st.settings.archiveBy)}` : ''}` : '아직 정리한 적 없어요. 아래 "지금까지 전부 정리"를 한 번 눌러 주세요.'} · 자동 정리 <b>${st.settings.archiveAuto === 'N' ? '꺼짐' : '켜짐'}</b> (관리자가 사이트를 열면 하루 한 번 이번 달·지난달 파일을 새로 고쳐요. 같은 파일을 고쳐 쓰니 링크가 그대로예요)</p>
           <div class="inline"><button class="btn btn-primary" type="button" data-act="archive-now" data-all="1">지금까지 전부 정리</button><button class="btn" type="button" data-act="archive-now">이번 달·지난달만 지금 정리</button>${st.settings.archiveFolderId ? `<a class="btn" href="https://drive.google.com/drive/folders/${U.esc(st.settings.archiveFolderId)}" target="_blank" rel="noopener">${I.folder} 폴더 열기</a>` : ''}<button class="btn btn-ghost" type="button" data-act="archive-toggle">자동 정리 ${st.settings.archiveAuto === 'N' ? '켜기' : '끄기'}</button></div>`
           : '<p class="sub" style="margin:6px 0 0">팀 공유 사이트(구글 시트 연결)에서 쓸 수 있어요. 지금 버전에서는 아래 <b>달별 엑셀 정리</b>로 파일을 받아 보관하세요.</p>'}
         </section>
         <section data-dtab="backup" class="panel panel-pad">
-          <h2 class="section-title">달별 엑셀 정리 <span class="sub">연락이력·방문 사업체·실적·신규 사업체·일정·명함을 달마다 시트로 나눠 한 파일로</span></h2>
+          <h2 class="section-title">달별 엑셀 정리 <span class="sub">연락이력·방문 사업체·실적·신규 사업체·일정을 달마다 시트로 나눠 한 파일로</span></h2>
           <div class="inline mx-row"><label>시작 달 <input class="input" type="month" id="mxFrom" value="${U.today().slice(0, 7)}"></label><label>끝 달 <input class="input" type="month" id="mxTo" value="${U.today().slice(0, 7)}"></label>
             <button class="btn btn-primary" type="button" data-act="month-xlsx">시작 달 한 달 파일</button><button class="btn" type="button" data-act="month-xlsx" data-range="1">기간 전체 한 파일 (월별 요약 포함)</button></div>
           <p class="sub" style="margin:8px 0 0">지금 보는 범위(${e(S.scopeLabel())}) 기준이에요. 팀 공유 사이트는 매달 1일 새벽에 지난달 정리 파일이 구글 드라이브 '아르딤 취업지원 월별 정리' 폴더에 자동으로 만들어져요(자동 작업을 켠 경우).</p>
@@ -1216,11 +1135,11 @@ window.V = (() => {
         </section>
         <section data-dtab="check" class="panel panel-pad">
           <h2 class="section-title">중복 정리 <span class="sub">이름·전화·사업자번호가 같은 것을 묶어서 하나만 남겨요</span></h2>
-          <div class="dd-cards">${[['biz', '사업체'], ['net', '기관'], ['card', '명함']].map(([k, l]) => { const n = S.dupIndex(k).size; return `<div class="dd-card"><span>${l}</span><b class="num ${n ? 'warn' : ''}">${n ? `겹침 ${n}건` : '깔끔함'}</b><button class="btn btn-sm ${n ? 'btn-primary' : ''}" type="button" data-act="dedupe-open" data-kind="${k}" ${n ? '' : 'disabled'}>한 번에 정리</button></div>`; }).join('')}</div>
+          <div class="dd-cards">${[['biz', '사업체'], ['net', '기관'], ['card', '담당자']].map(([k, l]) => { const n = S.dupIndex(k).size; return `<div class="dd-card"><span>${l}</span><b class="num ${n ? 'warn' : ''}">${n ? `겹침 ${n}건` : '깔끔함'}</b><button class="btn btn-sm ${n ? 'btn-primary' : ''}" type="button" data-act="dedupe-open" data-kind="${k}" ${n ? '' : 'disabled'}>한 번에 정리</button></div>`; }).join('')}</div>
         </section>
         <section data-dtab="backup" class="panel panel-pad">
           <h2 class="section-title">엑셀로 내보내기</h2>
-          <p>사업체·네트워크·명함·활동기록·일정을 시트별로 담은 엑셀 파일을 받습니다. 팀원과 공유하거나 백업할 때 사용하세요. (명함 사진은 제외)</p>
+          <p>사업체·네트워크·담당자·활동기록·일정·후기를 시트별로 담은 엑셀 파일을 받습니다. 팀원과 공유하거나 백업할 때 사용하세요.</p>
           <div class="inline"><button class="btn btn-primary" type="button" data-act="xlsx-export">엑셀 내보내기</button><button class="btn" type="button" data-act="xlsx-template">빈 엑셀 양식 받기</button></div>
         </section>
         ${admin ? `
@@ -1233,7 +1152,7 @@ window.V = (() => {
         ` : ''}
         <section data-dtab="backup" class="panel panel-pad">
           <h2 class="section-title">전체 백업 (사진 포함)</h2>
-          <p>명함 사진까지 모두 담긴 백업 파일(JSON)을 받거나, 백업 파일로 복원합니다.</p>
+          <p>모든 기록이 담긴 백업 파일(JSON)을 받거나, 백업 파일로 복원합니다.</p>
           <input type="file" id="jsonFile" accept=".json,application/json" hidden>
           <div class="inline"><button class="btn" type="button" data-act="json-export">백업 파일 받기</button>${admin ? '<button class="btn" type="button" data-act="json-import">백업에서 복원</button>' : ''}</div>
         </section>
@@ -1272,9 +1191,9 @@ window.V = (() => {
         ` : ''}
         ${admin ? `
         <section data-dtab="connect" class="panel panel-pad">
-          <h2 class="section-title">AI 도우미 (명함 읽기 · 기초 조사 · 요약)</h2>
-          <p>Claude API 키를 넣으면 명함 사진 자동 입력, 사업체 인터넷 기초 조사, 3줄 요약을 쓸 수 있습니다. 키는 <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>에서 발급하고, 쓴 만큼 요금이 나옵니다.</p>
-          <p>${S.REMOTE ? '키는 구글 서버(스크립트 속성)에만 저장되고 팀원 브라우저에는 전달되지 않습니다.' : '키는 이 PC 브라우저에만 저장됩니다. 공용 PC라면 쓰지 마세요.'} 명함 사진과 사업체 정보가 AI 서비스로 전송되니 기관 개인정보 지침을 확인하세요.</p>
+          <h2 class="section-title">AI 도우미 (기초 조사 · 요약)</h2>
+          <p>Claude API 키를 넣으면 사업체 인터넷 기초 조사, 3줄 요약을 쓸 수 있습니다. 키는 <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>에서 발급하고, 쓴 만큼 요금이 나옵니다.</p>
+          <p>${S.REMOTE ? '키는 구글 서버(스크립트 속성)에만 저장되고 팀원 브라우저에는 전달되지 않습니다.' : '키는 이 PC 브라우저에만 저장됩니다. 공용 PC라면 쓰지 마세요.'} 사업체 정보·구매 사진이 AI 서비스로 전송되니 기관 개인정보 지침을 확인하세요.</p>
           <div class="inline" style="width:100%"><input class="input" id="aiKeyInput" type="password" autocomplete="off" placeholder="${AI.available() ? '저장됨 · 바꾸려면 새 키 입력' : 'sk-ant-...'}"><button class="btn" type="button" data-act="save-aikey">저장</button>${AI.available() ? '<button class="btn btn-ghost" type="button" data-act="clear-aikey">키 삭제</button>' : ''}</div>
           <p>${AI.available() ? '<span class="badge success">사용 중</span>' : '<span class="badge">꺼짐</span>'}</p>
         </section>
@@ -1329,11 +1248,27 @@ window.V = (() => {
   const callBtn = c => (tel(c) ? `<a class="btn btn-sm" href="tel:${e(tel(c).replace(/[^0-9+]/g, ''))}">${I.phone}${e(c.name)} 전화</a>` : '');
   const people = (kind, id) => {
     const cs = S.cardsOf(kind, id);
-    return `<section class="dr-sec"><h3>담당자 명함 <span class="inline" style="gap:4px">${cs.length ? `<button class="btn btn-ghost btn-sm" type="button" data-act="cards-of" data-kind="${kind}" data-id="${id}">명함 관리에서 보기</button>` : ''}<button class="btn btn-ghost btn-sm" type="button" data-act="new-card" data-link="${kind}:${id}">+ 명함 추가</button></span></h3>
+    return `<section class="dr-sec"><h3>담당자 <button class="btn btn-ghost btn-sm" type="button" data-act="new-card" data-link="${kind}:${id}">+ 담당자 추가</button></h3>
       ${cs.length ? `<div class="people">${cs.map(c => `<div class="person"><div style="min-width:0"><div class="pn" data-act="open" data-kind="card" data-id="${c.id}">${e(c.name)} <span class="pm">${e([c.dept, c.title].filter(Boolean).join(' · '))}</span></div>
         <div class="pm">${[c.mobile && `휴대 ${e(c.mobile)}`, c.phone && `사무실 ${e(c.phone)}`, c.email && e(c.email)].filter(Boolean).join(' · ')}</div></div>
         <div class="inline">${tel(c) ? `<a class="icon-btn" href="tel:${e(tel(c).replace(/[^0-9+]/g, ''))}" aria-label="전화">${I.phone}</a>` : ''}${c.email ? `<a class="icon-btn" href="mailto:${e(c.email)}" aria-label="이메일">${I.mail}</a>` : ''}</div></div>`).join('')}</div>`
-        : (() => { const x = S.find(kind, id); const sug = x ? S.get().cards.filter(c => !c.linkType && S.matchPlaces(c).some(m => m.x.id === id)) : []; return sug.length ? `<p class="sub" style="margin:0 0 6px">소속이 같은데 연결 안 된 명함이 있어요.</p><div class="people">${sug.map(c => `<div class="person"><div style="min-width:0"><div class="pn" data-act="open" data-kind="card" data-id="${c.id}">${e(c.name)} <span class="pm">${e(c.title || '')}</span></div><div class="pm">${e(c.org || '')}</div></div><button class="btn btn-sm btn-primary" type="button" data-act="card-link-to" data-id="${c.id}" data-kind="${kind}" data-target="${id}">${I.link} 연결</button></div>`).join('')}</div>` : '<p class="sub" style="margin:0">연결된 명함이 없습니다. 담당자 명함을 등록하면 여기서 바로 전화할 수 있어요.</p>'; })()}</section>`;
+        : '<p class="sub" style="margin:0">등록된 담당자가 없어요. 담당자를 넣어 두면 여기서 바로 전화할 수 있어요.</p>'}</section>`;
+  };
+  /* ---------- 후기: 사업체·기관마다 직원이 남기는 별점 + 짧은 글 ---------- */
+  const reviewsOf = (kind, id) => (S.get().reviews || []).filter(r => r.targetType === kind && r.targetId === id).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
+  const stars = (n, cls = '') => `<span class="stars ${cls}" aria-label="별점 ${n}점">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
+  const reviewAvg = (kind, id) => { const r = reviewsOf(kind, id).filter(x => Number(x.rating) > 0); return r.length ? { avg: r.reduce((t, x) => t + Number(x.rating), 0) / r.length, n: r.length } : null; };
+  const reviewBadge = (kind, id) => { const a = reviewAvg(kind, id); return a ? `<span class="badge rv-badge">★ ${a.avg.toFixed(1)} <small>후기 ${a.n}</small></span>` : ''; };
+  const reviewsSec = (kind, id) => {
+    const list = reviewsOf(kind, id), a = reviewAvg(kind, id);
+    return `<section class="dr-sec rv-sec"><h3>후기 ${a ? `<span class="rv-avg">${stars(Math.round(a.avg))}<b class="num">${a.avg.toFixed(1)}</b><span class="sub">${a.n}건</span></span>` : ''}</h3>
+      <form class="rv-form" data-rv="${kind}:${id}">
+        <div class="rv-pick" role="radiogroup" aria-label="별점">${[5, 4, 3, 2, 1].map(i => `<label><input type="radio" name="rating" value="${i}"><i>★</i></label>`).join('')}</div>
+        <textarea class="textarea" name="content" rows="2" placeholder="${kind === 'biz' ? '예: 인사팀장님이 친절하고 현장 견학을 흔쾌히 허락해 주셨어요. 포장 직무는 서서 하는 일이 많아요.' : '예: 리플릿 비치에 협조적이에요. 담당 선생님 바뀜.'}" aria-label="후기 내용"></textarea>
+        <div class="rv-foot"><span class="sub">${e(S.me() || '')} · ${U.today()}</span><button class="btn btn-sm btn-primary" type="submit">후기 남기기</button></div>
+      </form>
+      ${list.length ? `<ul class="rv-list">${list.map(r => `<li><div class="rv-top">${stars(Number(r.rating) || 0, 'sm')}<span class="sub">${e(r.date || '')}${r.staff ? ` · ${staffDot(r.staff)}${e(r.staff)}` : ''}</span><button class="icon-btn rv-del" type="button" data-act="rv-del" data-id="${r.id}" aria-label="후기 지우기">${I.close}</button></div><p>${e(r.content || '')}</p></li>`).join('')}</ul>` : '<p class="sub" style="margin:0">아직 후기가 없어요. 방문·연계해 본 느낌을 한두 줄 남겨 두면 다음 사람이 참고할 수 있어요.</p>'}
+    </section>`;
   };
   const eventsSec = (kind, id) => {
     const evs = S.eventsOf(kind, id).filter(x => !x.done);
@@ -1381,7 +1316,7 @@ window.V = (() => {
     const steps = D.STAGES.filter(s => s.key !== '보류');
     return {
       html: drHead(e(b.name),
-        `${stageBadge(b.stage)}<span class="badge outline">${e(b.industry || '업종 미입력')}</span><span class="badge outline">${e(b.area || '지역 미지정')}</span>${mand ? '<span class="badge navy">의무고용 대상</span>' : ''}${b.staff ? `<span class="badge outline">담당 ${e(b.staff)}</span>${progBadge(S.programOf(b.staff))}` : ''}`,
+        `${stageBadge(b.stage)}<span class="badge outline">${e(b.industry || '업종 미입력')}</span><span class="badge outline">${e(b.area || '지역 미지정')}</span>${mand ? '<span class="badge navy">의무고용 대상</span>' : ''}${b.staff ? `<span class="badge outline">담당 ${e(b.staff)}</span>${progBadge(S.programOf(b.staff))}` : ''}${reviewBadge('biz', b.id)}`,
         `${callBtn(pc)}<button class="btn btn-sm" type="button" data-act="focus-log">활동 기록</button><button class="btn btn-sm" type="button" data-act="new-event" data-target="biz:${b.id}">일정 추가</button>${mapBtn('biz', b)}<button class="btn btn-sm" type="button" data-act="edit" data-kind="biz" data-id="${b.id}">${I.edit}수정</button>`, canBack) +
         `<div class="dr-body">
           <section class="dr-sec"><h3>진행 단계 <button class="btn btn-ghost btn-sm" type="button" data-act="stage-set" data-id="${b.id}" data-stage="${b.stage === '보류' ? '접촉' : '보류'}">${b.stage === '보류' ? '보류 해제' : '보류로 변경'}</button></h3>
@@ -1405,6 +1340,7 @@ window.V = (() => {
           ${dupSec('biz', b)}
           ${b.memo ? `<div class="memo-box">${e(b.memo)}</div>` : ''}
           ${people('biz', b.id)}
+          ${reviewsSec('biz', b.id)}
           ${eventsSec('biz', b.id)}
           ${actsSec('biz', b.id)}
           <section class="dr-sec"><h3>기초 조사</h3>
@@ -1430,19 +1366,20 @@ window.V = (() => {
     const la = S.lastAct('net', n.id);
     const pc = primaryContact('net', n.id);
     return {
-      html: drHead(e(n.name), `<span class="badge navy">${e(n.category)}</span>${statusBadge(n.status)}<span class="badge outline">${e(n.area || '지역 미지정')}</span>${n.staff ? `<span class="badge outline">담당 ${e(n.staff)}</span>${progBadge(S.programOf(n.staff))}` : ''}`,
+      html: drHead(e(n.name), `<span class="badge navy">${e(n.category)}</span>${statusBadge(n.status)}<span class="badge outline">${e(n.area || '지역 미지정')}</span>${n.staff ? `<span class="badge outline">담당 ${e(n.staff)}</span>${progBadge(S.programOf(n.staff))}` : ''}${reviewBadge('net', n.id)}`,
         `${callBtn(pc)}<button class="btn btn-sm" type="button" data-act="focus-log">활동 기록</button><button class="btn btn-sm" type="button" data-act="new-event" data-target="net:${n.id}">일정 추가</button>${mapBtn('net', n)}<button class="btn btn-sm" type="button" data-act="edit" data-kind="net" data-id="${n.id}">${I.edit}수정</button>`, canBack) +
         `<div class="dr-body">
           <div class="summary">
             <div><div class="l">협력 시작</div><div class="v" style="font-size:16px">${n.since ? U.dateDot(n.since) : '-'}</div></div>
             <div><div class="l">최근 활동</div><div class="v" style="font-size:16px">${la ? U.ago(la.date) : '-'}</div></div>
             <div><div class="l">활동 기록</div><div class="v">${S.actsOf('net', n.id).length}<small>건</small></div></div>
-            <div><div class="l">담당자 명함</div><div class="v">${S.cardsOf('net', n.id).length}<small>장</small></div></div>
+            <div><div class="l">후기</div><div class="v">${reviewsOf('net', n.id).length}<small>건</small></div></div>
           </div>
           ${dupSec('net', n)}
           ${n.memo ? `<div class="memo-box">${e(n.memo)}</div>` : ''}
           <section class="dr-sec"><h3>협력 · 홍보</h3>${kv([['협력 내용', e(n.relation)], ['홍보 방식', e(n.promo)], ['관계 상태', e(n.status)], ['담당 직원', staffTag(n.staff)]])}</section>
           ${people('net', n.id)}
+          ${reviewsSec('net', n.id)}
           ${eventsSec('net', n.id)}
           ${actsSec('net', n.id)}
           ${locSec(n)}
@@ -1460,13 +1397,11 @@ window.V = (() => {
         `${c.linkType === 'biz' && link ? stageBadge(link.stage) : ''}${c.linkType === 'net' ? '<span class="badge navy">네트워크 기관</span>' : ''}${(c.tags || []).map(t => `<span class="badge outline">${e(t)}</span>`).join('')}`,
         `${tel(c) ? `<a class="btn btn-sm btn-primary" href="tel:${e(tel(c).replace(/[^0-9+]/g, ''))}">${I.phone}전화</a>` : ''}${c.mobile ? `<a class="btn btn-sm" href="sms:${e(c.mobile.replace(/[^0-9+]/g, ''))}">문자</a>` : ''}${c.email ? `<a class="btn btn-sm" href="mailto:${e(c.email)}">${I.mail}이메일</a>` : ''}<button class="btn btn-sm" type="button" data-act="vcard" data-id="${c.id}">연락처 파일(vcf)</button>${link ? mapBtn(c.linkType, link) : ''}<button class="btn btn-sm" type="button" data-act="edit" data-kind="card" data-id="${c.id}">${I.edit}수정</button>`, canBack) +
         `<div class="dr-body">
-          ${c.photo ? (S.photo(c) ? `<img class="card-photo" src="${S.photo(c)}" alt="${e(c.name)} 명함 사진">` : '<div class="skel" style="height:180px"></div>') : ''}
           ${dupSec('card', c)}
           <section class="dr-sec"><h3>연락처</h3>${kv([['소속', e(c.org)], ['부서', e(c.dept)], ['휴대전화', copy(c.mobile)], ['사무실 전화', copy(c.phone)], ['이메일', copy(c.email)], ['주소', e(c.address)]])}</section>
-          <section class="dr-sec"><h3>연결된 곳</h3>${link ? `<div class="people"><div class="person"><div><div class="pn" data-act="open" data-kind="${c.linkType}" data-id="${link.id}">${e(link.name)}</div><div class="pm">${c.linkType === 'biz' ? `사업체 개발 · ${e(link.stage)}` : `네트워크 · ${e(link.category)}`}</div></div><button class="btn btn-sm" type="button" data-act="open" data-kind="${c.linkType}" data-id="${link.id}">열기</button></div></div>` : `<p class="sub" style="margin:0 0 8px">연결된 사업체나 기관이 없습니다. ${S.matchPlaces(c).length ? '소속이 같은 곳이 이미 있어요. <b>' + I.link + ' 연결</b>을 누르면 그곳의 담당자 명함이 되고 지도에도 같이 나와요.' : `아래 버튼을 누르면 소속(${e(c.org || c.name)})으로 새로 등록하고 연결합니다.`}</p><div class="inline">${triageButtons(c)}</div>`}</section>
-          <section class="dr-sec"><h3>받은 정보</h3>${kv([['받은 날', U.dateDot(c.metAt)], ['받은 곳', e(c.metWhere)]])}</section>
+          <section class="dr-sec"><h3>연결된 곳</h3>${link ? `<div class="people"><div class="person"><div><div class="pn" data-act="open" data-kind="${c.linkType}" data-id="${link.id}">${e(link.name)}</div><div class="pm">${c.linkType === 'biz' ? `사업체 개발 · ${e(link.stage)}` : `네트워크 · ${e(link.category)}`}</div></div><button class="btn btn-sm" type="button" data-act="open" data-kind="${c.linkType}" data-id="${link.id}">열기</button></div></div>` : '<p class="sub" style="margin:0">연결된 사업체나 기관이 없어요. 수정에서 연결할 곳을 고를 수 있어요.</p>'}</section>
           ${c.memo ? `<section class="dr-sec"><h3>메모</h3><div class="memo-box">${e(c.memo)}</div></section>` : ''}
-          <div><button class="btn btn-ghost btn-sm" type="button" data-act="delete" data-kind="card" data-id="${c.id}" style="color:var(--danger)">이 명함 삭제</button></div>
+          <div><button class="btn btn-ghost btn-sm" type="button" data-act="delete" data-kind="card" data-id="${c.id}" style="color:var(--danger)">이 담당자 삭제</button></div>
         </div>`,
     };
   }
@@ -1489,5 +1424,5 @@ window.V = (() => {
     });
   }
 
-  return { staffColor, staffDot, accName, accNames, idLabel, I, ui, HUB, hubTabsInner, perfPage, perfResults, perfTsv, dashCal, monthLabel, linkRow, triagePanel, triageButtons, SEARCH_SITES, bizLine, inPeriod, inArea, areaOptions, progBadge, staffRow, dashboard, bizPage, bizResults, netPage, netResults, cardsPage, cardResults, mapPage, mapItems, mapList, mapFolder, routePanel, routeEnd, soloBar, accRows, schedPage, evList, calendar, dataPage, detailBiz, detailNet, detailCard, drHead, stageBadge, opts };
+  return { staffColor, staffDot, accName, accNames, idLabel, I, ui, HUB, hubTabsInner, perfPage, perfResults, perfTsv, dashCal, monthLabel, linkRow, SEARCH_SITES, bizLine, inPeriod, inArea, areaOptions, progBadge, staffRow, dashboard, bizPage, bizResults, netPage, netResults, mapPage, mapItems, mapList, mapFolder, routePanel, routeEnd, soloBar, accRows, schedPage, evList, calendar, dataPage, detailBiz, detailNet, detailCard, drHead, stageBadge, opts };
 })();

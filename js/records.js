@@ -581,7 +581,7 @@ window.R = (() => {
     const cards = v.cards.filter(c => (c.metAt || '').startsWith(month)).map(c => ({ '받은 날': c.metAt, '이름': c.name, '직함': c.title || '', '소속': c.org || '', '휴대전화': c.mobile || '', '사무실 전화': c.phone || '', '이메일': c.email || '', '받은 곳': c.metWhere || '' })).sort(byDate('받은 날'));
     return { contact, visit: contact.filter(r => r['방식'] === '방문'), perf, newBiz, ev, cards };
   }
-  const BOOK = [['contact', '연락이력'], ['visit', '방문 사업체'], ['perf', '실적'], ['newBiz', '신규 사업체'], ['ev', '일정'], ['cards', '받은 명함']];
+  const BOOK = [['contact', '연락이력'], ['visit', '방문 사업체'], ['perf', '실적'], ['newBiz', '신규 사업체'], ['ev', '일정'], ['cards', '새 담당자']];
   function sheetOf(rows, head) {
     const ws = rows.length ? XLSX.utils.json_to_sheet(rows, { header: head }) : XLSX.utils.aoa_to_sheet([head, ['(기록 없음)']]);
     ws['!cols'] = head.map(h => ({ wch: Math.min(45, Math.max(String(h).length * 2 + 2, ...rows.map(r => String(r[h] ?? '').replace(/[^\x00-\x7f]/g, 'xx').length + 2))) }));
@@ -631,7 +631,7 @@ window.R = (() => {
       { folder: '사업체 개발', name: `${ym} 사업체 개발`, has: d.newBiz.length + bizActs.length, sheets: [sheet('신규 등록 사업체', d.newBiz, ['최초 등록일', '사업체명']), sheet('사업체 활동', bizActs, ['날짜', '유형', '사업체명']), sheet('사업체 현황(만든 날 기준)', status, ['사업체명'])] },
       { folder: '연락이력', name: `${ym} 연락이력`, has: d.contact.length, sheets: [sheet('연락이력', d.contact, ['날짜', '사업체명']), sheet('방문 사업체(보고용)', d.visit, ['날짜', '사업체명'])] },
       { folder: '실적', name: `${ym} 실적`, has: d.perf.length, sheets: [sheet('실적 목록', d.perf, ['날짜', '세부사업']), sheet('구글 시트용(실적 기타)', sheetRows, ['사업날짜', '세부사업명'])] },
-      { folder: '일정·명함', name: `${ym} 일정·명함`, has: d.ev.length + d.cards.length, sheets: [sheet('일정', d.ev, ['날짜', '제목']), sheet('받은 명함', d.cards, ['받은 날', '이름'])] },
+      { folder: '일정·담당자', name: `${ym} 일정·담당자`, has: d.ev.length + d.cards.length, sheets: [sheet('일정', d.ev, ['날짜', '제목']), sheet('새 담당자', d.cards, ['받은 날', '이름'])] },
     ];
     return files.filter(f => f.has).map(({ has, ...f }) => f); // eslint-disable-line no-unused-vars
   }

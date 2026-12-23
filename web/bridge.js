@@ -335,7 +335,7 @@
       if (document.getElementById('appUpd') || !document.body) return;
       var b = document.createElement('button');
       b.id = 'appUpd'; b.type = 'button'; b.className = 'app-upd';
-      b.textContent = '✨ 새 버전이 있어요 · 눌러서 적용';
+      b.textContent = '새 버전이 있어요 · 눌러서 적용';
       b.onclick = function () {
         b.textContent = '새 버전 받는 중…';
         var go = function () { location.reload(); };

@@ -1,4 +1,4 @@
-/* 등록·수정 폼 (Desktop: 우측 Drawer, Mobile: 전체 화면) */
+/* 등록·수정 폼 (Desktop: 가운데 창, Mobile: 전체 화면) */
 window.F = (() => {
   const e = U.esc;
   const field = (label, input, opt = {}) => `<div class="field ${opt.full ? 'full' : ''}" data-f="${opt.name || ''}"><label ${opt.for ? `for="${opt.for}"` : ''}>${label}${opt.req ? ' <span class="req">*</span>' : ''}</label>${input}${opt.hint ? `<span class="hint">${opt.hint}</span>` : ''}</div>`;
@@ -64,10 +64,10 @@ window.F = (() => {
     const quick = !b;
     const srcSel = `<select class="select" id="f_source" name="source">${V.opts([...new Set([...D.SOURCES, ...(x.source ? [x.source] : [])])], x.source, '선택')}</select>`;
     const body = quick ? `
-        <div class="fsec quick-sec"><h3>간단 등록 <span class="sub">이것만 쓰면 사업체·명함·지도에 한 번에 들어가요</span></h3><div class="frow">
+        <div class="fsec quick-sec"><h3>간단 등록 <span class="sub">이것만 쓰면 사업체·담당자·지도에 한 번에 들어가요</span></h3><div class="frow">
           ${field('사업체명', inp('name', x.name, 'required autocomplete="off"'), { req: true, full: true, name: 'name', for: 'f_name' })}
           ${field('개발 사이트', srcSel, { for: 'f_source', hint: '어디서 찾은 사업체인지 (고용24, 알바몬 등)' })}
-          ${field('담당자 이름', inp('cName', preset.cName, 'autocomplete="off" placeholder="예: 홍길동"'), { for: 'f_cName', hint: '쓰면 명함에도 자동으로 들어가요' })}
+          ${field('담당자 이름', inp('cName', preset.cName, 'autocomplete="off" placeholder="예: 홍길동"'), { for: 'f_cName', hint: '쓰면 담당자로 함께 저장돼요' })}
           ${field('담당자 직함', inp('cTitle', preset.cTitle, 'placeholder="예: 인사팀장"'), { for: 'f_cTitle' })}
           ${field('담당자 연락처', inp('cPhone', preset.cPhone, 'type="tel" inputmode="tel" placeholder="010-0000-0000 또는 031-000-0000"'), { for: 'f_cPhone' })}
           ${field('비고', ta('memo', x.memo, 'rows="3" placeholder="예: 고용24 공고 보고 전화, 포장 2명 채용 중, 공고 링크"'), { full: true, for: 'f_memo' })}
@@ -169,123 +169,25 @@ window.F = (() => {
     };
   }
 
-  /* ---------- 명함 ---------- */
+  /* ---------- 담당자 (사업체·기관의 연락 담당자) ---------- */
   function card(c, preset = {}) {
-    const x = c || { metAt: U.today(), tags: [], linkType: '', linkId: '', ...preset };
+    const x = c || { linkType: '', linkId: '', ...preset };
     const linkVal = x.linkType && x.linkId ? `${x.linkType}:${x.linkId}` : '';
-    const regMode = linkVal ? 'link' : (preset.regMode || 'none');
     return {
-      html: head(c ? '명함 수정' : '명함 등록') + `<div class="dr-body"><form class="form" id="entityForm" data-form="card" data-id="${c ? c.id : ''}" novalidate>${notice(preset._notice)}
-        <div class="fsec"><h3>명함 사진</h3>
-          <div class="photo-drop" id="photoDrop">
-            <img id="photoPreview" ${S.photo(x) ? `src="${S.photo(x)}"` : 'hidden'} alt="명함 사진 미리보기">
-            <span id="photoHint">${x.photo ? '' : '명함을 찍은 사진을 올려 두면 원본을 다시 확인할 수 있어요.'}</span>
-            <div class="inline"><label class="btn btn-sm btn-primary" for="f_fillFile">${V.I.camera} 사진·파일(PDF)로 내용 채우기</label><label class="btn btn-sm" for="f_photoFile">사진만 넣기</label>${x.photo ? '<button class="btn btn-ghost btn-sm" type="button" data-act="photo-clear">사진 삭제</button>' : ''}</div>
-            <input type="file" id="f_photoFile" accept="image/*" capture="environment" hidden>
-            <input type="file" id="f_fillFile" accept="image/*,application/pdf,.pdf" hidden>
-          </div>
-          <div id="fillNote"></div>
-          <input type="hidden" name="photo" value="">
-        </div>
-        <div class="fsec"><h3>인적 정보</h3><div class="frow">
-          ${field('이름', inp('name', x.name, 'required autocomplete="off"'), { req: true, name: 'name', for: 'f_name' })}
+      html: head(c ? '담당자 수정' : '담당자 등록') + `<div class="dr-body"><form class="form" id="entityForm" data-form="card" data-id="${c ? c.id : ''}" novalidate>${notice(preset._notice)}
+        <div class="fsec"><h3>담당자</h3><div class="frow">
+          ${field('이름', inp('name', x.name, 'required autocomplete="off" placeholder="예: 홍길동"'), { req: true, name: 'name', for: 'f_name' })}
           ${field('직함', inp('title', x.title, 'placeholder="예: 인사팀장"'), { for: 'f_title' })}
-          ${field('소속', inp('org', x.org), { for: 'f_org' })}
           ${field('부서', inp('dept', x.dept), { for: 'f_dept' })}
+          ${field('연결할 사업체·기관', `<select class="select" id="f_link" name="link">${linkOptions(linkVal)}</select>`, { req: true, name: 'link', for: 'f_link' })}
         </div></div>
         <div class="fsec"><h3>연락처</h3><div class="frow">
           ${field('휴대전화', inp('mobile', x.mobile, 'type="tel" inputmode="tel" placeholder="010-0000-0000"'), { for: 'f_mobile' })}
           ${field('사무실 전화', inp('phone', x.phone, 'type="tel" inputmode="tel" placeholder="031-000-0000"'), { for: 'f_phone' })}
           ${field('이메일', inp('email', x.email, 'type="email" inputmode="email"'), { full: true, for: 'f_email' })}
-          ${field('주소', inp('address', x.address), { full: true, for: 'f_address' })}
-        </div></div>
-        <div class="fsec"><h3>어디에 둘까요?</h3>
-          <div class="reg-choice" role="radiogroup" aria-label="명함을 둘 곳">
-            ${[['none', '나중에 정하기', '분류 대기 명함으로 둡니다'], ['net', '네트워크로 새로 등록', '기관 · 지도에 검정'], ['biz', '사업체 개발로 새로 등록', '사업체 · 지도에 노랑'], ['link', '이미 있는 곳에 연결', '등록된 사업체·기관']].map(([k, l, d]) => `<label class="reg-opt reg-${k}"><input type="radio" name="regMode" value="${k}" ${regMode === k ? 'checked' : ''}><span><b>${l}</b><small>${d}</small></span></label>`).join('')}
-          </div>
-          <div class="frow" data-show="net biz">
-            ${field('등록 이름', inp('regName', x.org || '', 'autocomplete="off" placeholder="예: 향남 정신건강복지센터"'), { full: true, for: 'f_regName', hint: '지도와 목록에 이 이름으로 나와요. 비우면 소속 이름을 씁니다.' })}
-            <div class="field" data-show="net"><label for="f_regCat">기관 분류</label><input class="input" id="f_regCat" name="regCat" list="netCatList" autocomplete="off" value="${e(D.guessCategory(x.org || ''))}" placeholder="고르거나 직접 입력 (예: 정신건강복지센터)">${netCatList()}</div>
-          </div>
-          <div class="frow" data-show="link">
-            ${field('연결할 사업체·기관', `<select class="select" id="f_link" name="link">${linkOptions(linkVal)}</select>`, { full: true, for: 'f_link', hint: '연결하면 그 사업체·기관 상세 화면의 담당자로 표시됩니다.' })}
-          </div>
-        </div>
-        <div class="fsec"><h3>메모</h3><div class="frow">
-          ${field('받은 날', inp('metAt', x.metAt, 'type="date"'), { for: 'f_metAt' })}
-          ${field('받은 곳', inp('metWhere', x.metWhere, 'placeholder="예: 사업체 방문, 채용박람회"'), { for: 'f_metWhere' })}
-          ${field('태그', inp('tags', (x.tags || []).join(', '), 'placeholder="쉼표로 구분. 예: 인사 담당, 행사 명함"'), { full: true, for: 'f_tags' })}
-          ${field('메모', ta('memo', x.memo, 'rows="3"'), { full: true, for: 'f_memo' })}
+          ${field('메모', ta('memo', x.memo, 'rows="3" placeholder="예: 오후 2시 이후 통화 가능"'), { full: true, for: 'f_memo' })}
         </div></div>
       </form></div>` + foot(c ? '저장' : '등록'),
-      after: form => {
-        // 고른 곳에 맞는 칸만 보이게. 소속을 쓰면 등록 이름·분류도 따라 채운다(직접 고치기 전까지)
-        const showFor = () => { const m = form.elements.regMode.value; form.querySelectorAll('[data-show]').forEach(el => { el.hidden = !el.dataset.show.split(' ').includes(m); }); };
-        form.querySelectorAll('[name=regMode]').forEach(r => r.addEventListener('change', showFor));
-        showFor();
-        let nameTouched = false, catTouched = false;
-        form.elements.regName.addEventListener('input', () => { nameTouched = true; });
-        form.elements.regCat.addEventListener('input', () => { catTouched = true; });
-        const follow = () => { const o = form.elements.org.value.trim(); if (!nameTouched) form.elements.regName.value = o; if (!catTouched) form.elements.regCat.value = D.guessCategory(form.elements.regName.value || o); };
-        form.elements.org.addEventListener('input', follow);
-        form.elements.regName.addEventListener('input', () => { if (!catTouched) form.elements.regCat.value = D.guessCategory(form.elements.regName.value); });
-        form.elements.photo.value = !c && x.photo ? x.photo : 'keep';
-        const file = form.querySelector('#f_photoFile');
-        const prev = form.querySelector('#photoPreview');
-        file.addEventListener('change', async () => {
-          const f = file.files[0];
-          if (!f) return;
-          try {
-            const data = await resizeImage(f, 1000, .72);
-            form.elements.photo.value = data; prev.src = data; prev.hidden = false;
-            form.querySelector('#photoHint').textContent = '';
-          } catch { App.toast('사진을 읽지 못했습니다. JPG나 PNG 파일인지 확인하세요.', 'error'); }
-        });
-        // 명함 사진·PDF를 읽어 빈 칸을 채운다. 이미 쓴 칸과 다르면 바꿀지 고르게 한다
-        const FILL = [['name', '이름'], ['title', '직함'], ['org', '소속'], ['dept', '부서'], ['mobile', '휴대전화'], ['phone', '사무실 전화'], ['email', '이메일'], ['address', '주소']];
-        const note = form.querySelector('#fillNote');
-        const setPhoto = data => { if (!data) return; form.elements.photo.value = data; prev.src = data; prev.hidden = false; form.querySelector('#photoHint').textContent = ''; };
-        const fill = (r, from) => {
-          const filled = [], diff = [];
-          FILL.forEach(([k, l]) => {
-            const v = String(r[k] || '').trim(), el = form.elements[k]; if (!v || !el) return;
-            if (!el.value.trim()) { el.value = v; filled.push(l); el.classList.add('just-filled'); }
-            else if (el.value.trim() !== v) diff.push([k, l, v]);
-          });
-          const memo = [r.fax && `팩스 ${r.fax}`, r.homepage && `홈페이지 ${r.homepage}`].filter(Boolean).join('\n');
-          if (memo && !form.elements.memo.value.includes(memo)) form.elements.memo.value = [form.elements.memo.value, memo].filter(Boolean).join('\n');
-          note.innerHTML = `<div class="form-notice fill-note">${from}에서 읽었어요. ${filled.length ? `<b>${filled.join('·')}</b> 칸을 채웠어요.` : '새로 채울 빈 칸은 없었어요.'}${diff.length ? `<div class="fill-diff">이미 쓴 것과 다른 내용: ${diff.map(([, l, v]) => `${l} <b>${e(v)}</b>`).join(', ')} <button class="btn btn-sm" type="button" id="fillApply">명함 내용으로 바꾸기</button></div>` : ''} 저장을 눌러야 반영돼요.</div>`;
-          const ap = note.querySelector('#fillApply');
-          if (ap) ap.onclick = () => { diff.forEach(([k, , v]) => { form.elements[k].value = v; form.elements[k].classList.add('just-filled'); }); ap.closest('.fill-diff').innerHTML = '명함 내용으로 바꿨어요.'; };
-        };
-        form.querySelector('#f_fillFile').addEventListener('change', async ev => {
-          const f = ev.target.files[0]; ev.target.value = '';
-          if (!f) return;
-          const pdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name);
-          note.innerHTML = '<div class="form-notice">명함을 읽는 중이에요… 5~20초 걸려요.</div>';
-          try {
-            if (pdf) {
-              let pages = []; try { ({ pages } = await DT.pdfPages(f, 3)); } catch {}
-              setPhoto(pages[0] && pages[0].img);
-              let r = null;
-              if (AI.available()) { try { const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(f); }); r = (await AI.readCardsPdf(data))[0] || null; } catch {} }
-              if (!r && pages[0]) { const c = DT.parseCard(pages.map(p => p.text).join('\n')); if (DT.isCard(c)) r = c; }
-              if (r) return fill(r, `PDF(${f.name})`);
-              note.innerHTML = `<div class="form-notice">PDF에서 이름·연락처를 찾지 못했어요${pages[0] && !pages[0].text.trim() ? ' (스캔한 그림이라 글자가 없어요)' : ''}. 첫 쪽을 사진으로 넣어 두었으니 보면서 채워 주세요.</div>`;
-            } else {
-              setPhoto(await resizeImage(f, 1000, .72));
-              if (!AI.available()) { note.innerHTML = '<div class="form-notice">사진을 넣었어요. 사진 글자를 자동으로 읽으려면 데이터 관리 › AI 도우미에 키를 넣어 주세요. PDF 명함은 키 없이도 읽어요.</div>'; return; }
-              fill(await AI.readCard(await resizeImage(f, 1600, .85)), '사진');
-            }
-          } catch (err) { note.innerHTML = `<div class="form-notice">명함을 읽지 못했어요 (${e(err.message || err)}). 보면서 직접 채워 주세요.</div>`; }
-        });
-        form.elements.link.addEventListener('change', () => {
-          const [k, id] = form.elements.link.value.split(':');
-          const t = k ? S.find(k, id) : null;
-          if (t && !form.elements.org.value) form.elements.org.value = t.name;
-          if (t && !form.elements.address.value && t.address) form.elements.address.value = t.address;
-        });
-      },
     };
   }
 
@@ -349,9 +251,10 @@ window.F = (() => {
       obj = { name: fd.name.trim(), category: fd.category, status: fd.status, phone: (fd.phone || '').trim(), address: fd.address.trim(), area: fd.area, ...pos(), relation: fd.relation.trim(), promo: fd.promo.trim(), since: fd.since, staff: fd.staff, memo: fd.memo.trim(), programs: [...form.querySelectorAll('[name=programs]:checked')].map(c => c.value) };
     } else if (kind === 'card') {
       need('name', '이름을 입력하세요.');
-      const [lt, li] = fd.regMode === 'link' ? (fd.link || '').split(':') : [];
-      if (fd.regMode === 'net' || fd.regMode === 'biz') extra = { to: fd.regMode, name: (fd.regName || '').trim(), cat: (fd.regCat || '').trim() };
-      obj = { name: fd.name.trim(), title: fd.title.trim(), org: fd.org.trim(), dept: fd.dept.trim(), mobile: fd.mobile.trim(), phone: fd.phone.trim(), email: fd.email.trim(), address: fd.address.trim(), linkType: lt || '', linkId: li || '', metAt: fd.metAt, metWhere: fd.metWhere.trim(), tags: fd.tags.split(',').map(t => t.trim()).filter(Boolean), memo: fd.memo.trim(), photo: fd.photo === 'keep' ? undefined : (fd.photo || null) };
+      if (!form.dataset.id) need('link', '어느 사업체·기관의 담당자인지 골라 주세요.');
+      const [lt, li] = (fd.link || '').split(':');
+      const t = lt ? S.find(lt, li) : null;
+      obj = { name: fd.name.trim(), title: fd.title.trim(), dept: fd.dept.trim(), mobile: fd.mobile.trim(), phone: fd.phone.trim(), email: fd.email.trim(), linkType: lt || '', linkId: li || '', memo: fd.memo.trim(), ...(t ? { org: t.name } : {}) };
     } else if (kind === 'ev') {
       need('date', '날짜를 입력하세요.');
       const [lt, li] = (fd.link || '').split(':');

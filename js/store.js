@@ -25,10 +25,12 @@ window.S = (() => {
   // 이용자 관리(현장중심): 복지관 시트 '이용자입력'의 이용자번호·이름 + 우리가 적는 과정 단계·직업욕구. 생년월일·장애정보는 저장하지 않고 그때그때 불러온다
   // 구매·지출: 한 줄 = 한 번 산 것 (품목·사진은 JSON). 사진 원본은 명함사진 시트에 'pp_…' 이름으로 나눠 담는다
   SHEETS.purchases = ['구매기록', [['id', '구매ID'], ['date', '구매일'], ['store', '구매처'], ['buyer', '구매자'], ['prog', '사업(소속)'], ['purpose', '용도'], ['items', '품목(JSON)'], ['shipping', '배송비'], ['discount', '할인'], ['total', '결제금액'], ['pay', '결제수단'], ['orderNo', '주문번호'], ['memo', '메모'], ['photos', '사진(JSON)'], ['staff', '등록한 직원'], ['createdAt', '등록일'], ['updatedAt', '고친 날']]];
+  // 후기: 사업체·기관마다 직원이 남기는 짧은 후기 (별점 1~5)
+  SHEETS.reviews = ['후기', [['id', '후기ID'], ['targetType', '대상 구분(biz/net)'], ['targetId', '대상ID'], ['date', '날짜'], ['rating', '별점(1~5)'], ['content', '내용'], ['staff', '쓴 직원'], ['createdAt', '등록일'], ['updatedAt', '수정일']]];
   SHEETS.clients = ['이용자관리', [['id', '이용자관리ID'], ['no', '이용자번호'], ['name', '이름'], ['stage', '현재 단계'], ['stages', '단계별 날짜'], ['biz', '연결 사업체'], ['bizId', '연결 사업체ID'], ['log', '지난 기록'], ['job', '희망 직종'], ['area', '희망 근무지역'], ['hours', '근무 시간'], ['pay', '희망 급여'], ['move', '이동 수단'], ['cert', '자격·경력'], ['memo', '메모'], ['staff', '담당'], ['createdAt', '등록일'], ['updatedAt', '고친 날']]];
   const STAFF_SHEET = ['직원', [['name', '이름'], ['program', '소속 사업']]];
   const DATE_KEYS = new Set(['discoveredAt', 'since', 'metAt', 'date', 'createdAt', 'updatedAt', 'researchAt']);
-  const NUM_KEYS = new Set(['employees', 'placements', 'lat', 'lng', 'people', 'newPeople', 'shipping', 'discount', 'total']);
+  const NUM_KEYS = new Set(['rating', 'employees', 'placements', 'lat', 'lng', 'people', 'newPeople', 'shipping', 'discount', 'total']);
   const JSON_KEYS = new Set(['survey', 'jobAnalyses', 'fmt', 'info', 'stages', 'log', 'items', 'photos']);
   const COLS = Object.keys(SHEETS);
 
@@ -59,7 +61,7 @@ window.S = (() => {
     if (!o.id) o.id = U.uid(col[0].toUpperCase());
     return o;
   }
-  const keepRow = (col, o) => (col === 'purchases' ? o.date || o.store || o.total : col === 'activities' ? o.content || o.type : col === 'events' ? o.title || o.date : col === 'perfs' ? o.item : col === 'trips' ? o.date : col === 'attends' ? o.pid && o.month : col === 'trainPlans' ? o.date && o.slot : o.name);
+  const keepRow = (col, o) => (col === 'reviews' ? o.targetId && (o.content || o.rating) : col === 'purchases' ? o.date || o.store || o.total : col === 'activities' ? o.content || o.type : col === 'events' ? o.title || o.date : col === 'perfs' ? o.item : col === 'trips' ? o.date : col === 'attends' ? o.pid && o.month : col === 'trainPlans' ? o.date && o.slot : o.name);
   function normalize(next) {
     for (const k of COLS) next[k] ||= [];
     next.settings ||= {};
@@ -409,8 +411,8 @@ window.S = (() => {
   }
 
   /* ---------- CRUD ---------- */
-  const COL = { biz: 'businesses', net: 'networks', card: 'cards', act: 'activities', ev: 'events', perf: 'perfs', trip: 'trips', jp: 'jobPeople', att: 'attends', tp: 'trainPlans', cl: 'clients', pur: 'purchases' };
-  const PREFIX = { biz: 'B', net: 'N', card: 'C', act: 'A', ev: 'E', perf: 'P', trip: 'T', jp: 'J', att: 'W', tp: 'R', cl: 'L' };
+  const COL = { biz: 'businesses', net: 'networks', card: 'cards', act: 'activities', ev: 'events', perf: 'perfs', trip: 'trips', jp: 'jobPeople', att: 'attends', tp: 'trainPlans', cl: 'clients', pur: 'purchases', rev: 'reviews' };
+  const PREFIX = { biz: 'B', net: 'N', card: 'C', act: 'A', ev: 'E', perf: 'P', trip: 'T', jp: 'J', att: 'W', tp: 'R', cl: 'L', rev: 'V' };
   const find = (kind, id) => state[COL[kind]].find(x => x.id === id);
   const photoCache = new Map();
 
@@ -507,9 +509,11 @@ window.S = (() => {
     const i = list.findIndex(x => x.id === id);
     if (i < 0) return null;
     const [gone] = list.splice(i, 1);
-    const removed = { acts: [], evs: [], cards: [] };
+    const removed = { acts: [], evs: [], cards: [], revs: [] };
     if (kind === 'biz' || kind === 'net') {
       removed.acts = state.activities.filter(a => a.targetType === kind && a.targetId === id);
+      removed.revs = state.reviews.filter(r => r.targetType === kind && r.targetId === id);
+      state.reviews = state.reviews.filter(r => !removed.revs.includes(r));
       removed.evs = state.events.filter(e => e.targetType === kind && e.targetId === id);
       state.activities = state.activities.filter(a => !(a.targetType === kind && a.targetId === id));
       state.events = state.events.filter(e => !(e.targetType === kind && e.targetId === id));
@@ -517,18 +521,19 @@ window.S = (() => {
     }
     commit();
     if (REMOTE) {
-      queueApply([opDel(col, id), ...removed.acts.map(a => opDel('activities', a.id)), ...removed.evs.map(e => opDel('events', e.id)), ...removed.cards.map(c => opPut('cards', c))]);
+      queueApply([opDel(col, id), ...removed.acts.map(a => opDel('activities', a.id)), ...removed.evs.map(e => opDel('events', e.id)), ...removed.revs.map(r => opDel('reviews', r.id)), ...removed.cards.map(c => opPut('cards', c))]);
       if (kind === 'card' && gone.photo) send('api_delPhoto', id).catch(() => {}); // 되돌리기 시 사진은 복구되지 않음
     }
     return () => { // 되돌리기
       list.splice(Math.min(i, list.length), 0, gone);
       state.activities.push(...removed.acts);
       state.events.push(...removed.evs);
+      state.reviews.push(...removed.revs);
       removed.cards.forEach(c => { c.linkType = kind; c.linkId = id; });
       if (kind === 'card' && REMOTE && gone.photo) gone.photo = photoCache.has(id) ? gone.photo : null;
       commit();
       if (REMOTE) {
-        queueApply([opPut(col, gone), ...removed.acts.map(a => opPut('activities', a)), ...removed.evs.map(e => opPut('events', e)), ...removed.cards.map(c => opPut('cards', c))]);
+        queueApply([opPut(col, gone), ...removed.acts.map(a => opPut('activities', a)), ...removed.evs.map(e => opPut('events', e)), ...removed.revs.map(r => opPut('reviews', r)), ...removed.cards.map(c => opPut('cards', c))]);
         if (kind === 'card' && photoCache.has(id)) send('api_putPhoto', id, photoCache.get(id)).catch(() => {});
       }
     };
@@ -603,6 +608,7 @@ window.S = (() => {
     if (kind !== 'card') {
       state.activities.forEach(a => { if (a.targetType === kind && a.targetId === drop.id) { a.targetId = keep.id; moved.push(['activities', a]); } });
       state.events.forEach(v => { if (v.targetType === kind && v.targetId === drop.id) { v.targetId = keep.id; moved.push(['events', v]); } });
+      state.reviews.forEach(r => { if (r.targetType === kind && r.targetId === drop.id) { r.targetId = keep.id; moved.push(['reviews', r]); } });
       state.cards.forEach(c => { if (c.linkType === kind && c.linkId === drop.id) { c.linkId = keep.id; moved.push(['cards', c]); } });
     }
     state[col] = state[col].filter(x => x.id !== drop.id);
@@ -614,27 +620,6 @@ window.S = (() => {
     return keep.id;
   }
 
-  /** 명함 소속과 이름이 겹치는 사업체·기관 (예: '화성시정신건강복지센터 화성시자살예방센터' ↔ '화성시정신건강복지센터') */
-  function matchPlaces(c) {
-    const words = String(c.org || '').split(/[\s,/·]+/).map(orgKey).filter(w => w.length >= 2);
-    const whole = orgKey(c.org);
-    if (!whole) return [];
-    const hit = n => { const k = orgKey(n); return k.length >= 2 && (k === whole || whole.includes(k) || k.includes(whole) || words.includes(k)); };
-    const all = [...state.businesses.filter(b => hit(b.name)).map(x => ({ kind: 'biz', x })), ...state.networks.filter(n => hit(n.name)).map(x => ({ kind: 'net', x }))];
-    // 같은 종류·같은 이름이 중복 등록돼 있으면 하나(먼저 등록한 것)만 보여 준다. 나중에 합치면 명함 연결도 같이 옮겨진다
-    const seen = new Set();
-    return all.filter(m => { const k = m.kind + orgKey(m.x.name); if (seen.has(k)) return false; seen.add(k); return true; });
-  }
-  /** 명함을 사업체·기관에 연결. 그곳에 위치가 없고 명함에 있으면 명함 위치를 가져온다 */
-  function linkCard(cardId, kind, id) {
-    const c = find('card', cardId), x = find(kind, id);
-    if (!c || !x) return null;
-    upsert('card', { id: c.id, linkType: kind, linkId: x.id });
-    const hasP = o => o.lat != null && o.lng != null && o.lat !== '' && !isNaN(o.lat);
-    if (!hasP(x) && hasP(c)) upsert(kind, { id: x.id, lat: c.lat, lng: c.lng, approx: !!c.approx, area: x.area || c.area || '', address: x.address || c.address || '' });
-    else if (!x.address && c.address) upsert(kind, { id: x.id, address: c.address });
-    return x;
-  }
 
   /** 명함 사진: 로컬 모드는 data URL, 공유 모드는 필요할 때 시트에서 불러온다 */
   /** 구매·지출 사진: 이름(id)으로 저장·불러오기. 팀 공유면 서버 사진 시트에, 혼자 쓰면 기록 안에 그대로 둔다 */
@@ -749,8 +734,12 @@ window.S = (() => {
     const active = D.ACTIVE_STAGES.reduce((s, k) => s + (byStage[k] || 0), 0);
     const mandatoryBiz = b.filter(x => D.mandatoryCount(x.employees) > 0).length;
     const netActive = v.networks.filter(n => n.status === '활발').length;
-    const cardsThisMonth = v.cards.filter(c => (c.metAt || c.createdAt || '').startsWith(ym)).length;
-    return { total: b.length, byStage, placedPeople, newThisMonth, active, mandatoryBiz, netTotal: v.networks.length, netActive, cardTotal: v.cards.length, cardsThisMonth, placedBiz: byStage['채용연계'] || 0 };
+    const ids = new Set([...b.map(x => 'biz' + x.id), ...v.networks.map(x => 'net' + x.id)]);
+    const revs = (state.reviews || []).filter(r => ids.has(r.targetType + r.targetId));
+    const rated = revs.filter(r => Number(r.rating) > 0);
+    const reviewAvg = rated.length ? (rated.reduce((t, r) => t + Number(r.rating), 0) / rated.length).toFixed(1) : '';
+    const reviewsThisMonth = revs.filter(r => (r.date || '').startsWith(ym)).length;
+    return { total: b.length, byStage, placedPeople, newThisMonth, active, mandatoryBiz, netTotal: v.networks.length, netActive, reviewTotal: revs.length, reviewAvg, reviewsThisMonth, placedBiz: byStage['채용연계'] || 0 };
   }
 
   /** 직원별·소속별 실적 (전체 팀 기준) */
@@ -986,7 +975,7 @@ window.S = (() => {
   const isHome = n => /아르딤/.test(n.name || '');
 
   return { img, imgAsync, putImg, delImg,
-    REMOTE, isAdmin, level, can, accessInfo, supportOf, bizTone, isHome, dupIndex, dupesOf, merge, matchPlaces, linkCard, init, get, commit, subscribe, replace, mergeIn, splitPerfPlaces, saveSettings, reload, whenSaved, presence, find, upsert, upsertMany, putMany, removeMany, remove, photo, refine,
+    REMOTE, isAdmin, level, can, accessInfo, supportOf, bizTone, isHome, dupIndex, dupesOf, merge, init, get, commit, subscribe, replace, mergeIn, splitPerfPlaces, saveSettings, reload, whenSaved, presence, find, upsert, upsertMany, putMany, removeMany, remove, photo, refine,
     get aiServer() { return aiServer; }, call: (fn, ...a) => call(fn, ...a),
     staff, staffHere, inScope, programOf, programsOf, perfSetOf, perfOf, isPerfEntry, isPending, perfRows, pplOf, perfCount, NO_PEOPLE, perfLeft, bizFirst, perfDate, perfTable, getScope, setScope, scopeLabel, me, setMe, view,
     clearCache,

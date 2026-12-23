@@ -51,11 +51,11 @@ window.FM = (() => {
     const q = ui.q.trim(), found = search(q), rec = recent(), ag = again();
     return `<div class="fm">
       <div class="fm-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4"/></svg>
-        <input class="input" id="fmQ" type="search" value="${e(ui.q)}" placeholder="사업체·기관·명함 이름 (두세 글자)" autocomplete="off" enterkeyhint="search"></div>
+        <input class="input" id="fmQ" type="search" value="${e(ui.q)}" placeholder="사업체·기관·담당자 이름 (두세 글자)" autocomplete="off" enterkeyhint="search"></div>
       <div id="fmList">${q ? listHtml(found, q) : `
         ${ag.length ? `<section class="fm-sec"><h2>다시 연락할 곳 <span class="sub">마지막 연락 3주 넘음</span></h2>${ag.map(rowHtml).join('')}</section>` : ''}
         <section class="fm-sec"><h2>내가 최근 연락한 곳</h2>${rec.map(rowHtml).join('') || '<p class="sub fm-none">아직 없어요. 아래 "+ 연락 기록"으로 시작해 보세요.</p>'}</section>`}</div>
-      <div class="fm-dock"><button type="button" class="btn btn-primary fm-big" data-act="fm-new">＋ 연락 기록</button><button type="button" class="btn fm-big" data-act="card-photo">${V.I.camera} 명함 찍기</button></div>
+      <div class="fm-dock"><button type="button" class="btn btn-primary fm-big" data-act="fm-new">＋ 연락 기록</button></div>
     </div>`;
   }
   function listHtml(found, q) {

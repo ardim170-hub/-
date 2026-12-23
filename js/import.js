@@ -208,7 +208,7 @@ window.IMP = (() => {
         <div class="table-wrap"><table class="tbl bulk-tbl"><thead><tr><th></th><th>사업체명</th><th>개발일자</th><th>업종</th><th>직무</th><th>바뀌는 것</th></tr></thead><tbody>
         ${[...fresh, ...upd, ...same].map(p => `<tr class="${p.match && !p.changes.length && !p.contactNew ? 'dup' : ''}"><td>${p.match ? (p.changes.length || p.contactNew ? '<span class="badge">채움</span>' : '<span class="badge">같음</span>') : '<span class="badge accent">새로</span>'}</td>
           <td><b>${e(p.name)}</b>${p.cur && p.cur !== p.name ? `<div class="meta">사이트: ${e(p.cur)}</div>` : ''}<div class="meta">${e(p.region)}</div></td><td class="num nowrap">${e(p.date)}</td><td class="clip">${e(p.industry)}</td><td>${e(p.jobs.join(', '))}</td>
-          <td class="wrap">${p.match ? e([...p.changes, p.contactNew ? '담당자 명함' : ''].filter(Boolean).join(' · ') || '-') : '새로 등록' + (p.contact ? ' · 담당자 명함' : '')}</td></tr>`).join('')}
+          <td class="wrap">${p.match ? e([...p.changes, p.contactNew ? '담당자' : ''].filter(Boolean).join(' · ') || '-') : '새로 등록' + (p.contact ? ' · 담당자 명함' : '')}</td></tr>`).join('')}
         </tbody></table></div>
       </div>
       <div class="dr-foot"><button class="btn" type="button" data-act="dr-close">취소</button><button class="btn btn-primary" type="button" data-act="kead-commit" ${fresh.length + upd.length ? '' : 'disabled'}>추가 ${fresh.length}곳 · 채움 ${upd.length}곳 반영</button></div>`;

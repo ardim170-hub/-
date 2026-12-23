@@ -23,7 +23,6 @@ window.App = (() => {
     ['t-report', '월별 계획·결과보고', 'perf'],
     ['t-eval', '직업평가 기록지', 'user'],
     ['outreach', '홍보·방문처', 'map', () => S.view().networks.filter(n => OR.isTarget(n)).length || ''],
-    ['attend', '출석부', 'att', () => S.get().jobPeople.length],
     ['data', '데이터 관리', 'data'],
     ['purchase', '구매·지출', 'cart'],
     // 데이터 관리 수납함: 왼쪽 메뉴 5칸
@@ -37,13 +36,13 @@ window.App = (() => {
   const SECS = [
     { k: 'tools', label: '업무도구', prog: '', items: ['t-hub', 't-counsel', 't-records', 't-match', 't-care', 't-place', 't-import', 't-report', 't-eval'], desc: '고용지원 업무판 · 직업평가 기록지 같은 업무 도구 모음' },
     { k: 'field', label: '현장중심', prog: '장애인개발원', items: ['dashboard', 'clients', 'biz', 'contacts', 'perf', 'purchase'],
-      hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz', 'network', 'outreach', 'cards'], contacts: ['field', 'contacts'] }, desc: '현장중심직업재활센터 (한국장애인개발원) · 사업체 개발·연락·이용자·실적·홍보' },
+      hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz', 'network', 'outreach'], contacts: ['field', 'contacts'] }, desc: '현장중심직업재활센터 (한국장애인개발원) · 사업체 개발·연락·이용자·실적·홍보' },
     { k: 'emp', label: '고용공단', prog: '고용공단', items: ['dashboard', 'biz', 'contacts', 'perf'],
-      hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz', 'network', 'cards'], contacts: ['field', 'contacts'] }, desc: '고용지원사업 (한국장애인고용공단) · 사업체·연락·실적' },
+      hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz', 'network'], contacts: ['field', 'contacts'] }, desc: '고용지원사업 (한국장애인고용공단) · 사업체·연락·실적' },
     { k: 'data', label: '데이터 관리', prog: '', items: ['dpeople', 'dconnect', 'dcost', 'dbackup', 'dcheck'], desc: '사람·권한 · 연결(API) · 요금 · 백업 · 점검' },
   ];
   const SEC_HINT = {
-    dashboard: () => { const n = S.view().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7 && x.date >= U.today()).length; return n ? `오늘 할 일 · 이번 주 일정 ${n}건` : '오늘 할 일·달력·일정'; }, field: () => '휴대폰용 · 연락이력·전화·명함', biz: () => `사업체 ${S.view().businesses.length} · 기관 ${S.view().networks.length} · 명함 ${S.view().cards.length}`, map: () => '사업체·기관 위치',
+    dashboard: () => { const n = S.view().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7 && x.date >= U.today()).length; return n ? `오늘 할 일 · 이번 주 일정 ${n}건` : '오늘 할 일·달력·일정'; }, field: () => '휴대폰용 · 연락이력·전화', biz: () => `사업체 ${S.view().businesses.length} · 기관 ${S.view().networks.length}`, map: () => '사업체·기관 위치',
     schedule: () => { const n = S.view().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7 && x.date >= U.today()).length; return n ? `이번 주 ${n}건` : '업무 일정'; },
     't-hub': () => '참여자 단계·양식·이달 실적', 't-counsel': () => '메모 → 상담기록지 정리', 't-records': () => '기록 불러와 이력서 초안', 't-match': () => '구인처·참여자 맞추기', 't-care': () => '일지 정리', 't-place': () => '알선 결과 기록', 't-import': () => 'PDF·사진으로 채우기', 't-report': () => '월 보고서 만들기', 't-eval': () => '평가 기록·보고서',
     purchase: () => { const m = U.today().slice(0, 7), r = (S.get().purchases || []).filter(p => String(p.date || '').startsWith(m)); return r.length ? `이번 달 ${r.length}건 · ${Math.round(r.reduce((t, p) => t + PU.totalOf(p), 0)).toLocaleString('ko-KR')}원` : '장바구니 캡처 → 정리 → PDF'; },
@@ -57,7 +56,7 @@ window.App = (() => {
   const hubKeyIn = (sec, r) => (sec && sec.hubs ? Object.keys(sec.hubs).find(k => sec.hubs[k].includes(r)) : '') || '';
   const secHas = (sec, r) => !!sec && (sec.items.includes(r) || !!hubKeyIn(sec, r));
   function curSec() {
-    const r = route(), n = ['biz', 'network', 'cards'].includes(r) ? 'biz' : r;
+    const r = route(), n = ['biz', 'network'].includes(r) ? 'biz' : r;
     const cur = SECS.find(x => x.k === secKey);
     if (secHas(cur, r) || (cur && cur.items.includes(n))) return cur;
     const hit = SECS.find(x => secHas(x, r)) || SECS.find(x => x.items.includes(n)) || SECS[0];
@@ -66,10 +65,10 @@ window.App = (() => {
   }
   /** 휴대폰 아래 막대 4칸: 현장 모드가 있는 구역은 '현장'을 맨 앞에 (대시보드는 더보기로) */
   const mobileItems = sec => (sec.hubs && sec.hubs.contacts ? ['contacts', ...sec.items.filter(k => k !== 'contacts')] : sec.items).filter(k => canSee(k)).slice(0, 4);
-  const MOBILE = [['dashboard', '홈', 'dash'], ['biz', '사업체', 'biz'], ['map', '지도', 'map'], ['cards', '명함', 'card']];
+  const MOBILE = [['dashboard', '홈', 'dash'], ['biz', '사업체', 'biz'], ['map', '지도', 'map']];
   const route = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'dashboard');
-  // 사업체·기관·명함은 한 메뉴(사업체·네트워크)의 탭: 주소는 #/biz · #/network · #/cards 그대로
-  const HUB_R = ['biz', 'network', 'cards'];
+  // 사업체·기관은 한 메뉴(사업체·네트워크)의 탭: 주소는 #/biz · #/network 그대로
+  const HUB_R = ['biz', 'network'];
   const navOf = r => { const s = SECS.find(x => x.k === secKey); return hubKeyIn(s, r) || (HUB_R.includes(r) ? 'biz' : r); };
   /** 탭으로 묶인 메뉴의 탭 목록 (지금 구역 기준, 볼 수 있는 것만) */
   const hubTabsOf = k => { const s = SECS.find(x => x.k === secKey); return ((s && s.hubs && s.hubs[k]) || []).filter(t => !MENU_NAME[t] || S.level(t) >= 1); };
@@ -119,7 +118,7 @@ window.App = (() => {
     'new-biz': [['biz', 2]], 'biz-upload': [['biz', 2]], 'kead-commit': [['biz', 2]], 'bulk-commit': [['biz', 2]], 'stage-set': [['biz', 2]], 'sup-toggle': [['biz', 2]],
     'ai-summary': [['biz', 2]], 'ai-research': [['biz', 2]], 'edit-research': [['biz', 2]], 'sv-biz-edit': [['biz', 2]], 'sv-job-edit': [['biz', 2]], 'sv-clear': [['biz', 2]], 'sv-job-del': [['biz', 3]],
     'nopos-refind': [['biz', 2]], 'new-net': [['network', 2]], 'or-commit': [['network', 2]], 'or-visit': [['network', 2]], 'or-file': [['network', 2]], 'home-add': [['network', 2]],
-    'new-card': [['cards', 2]], 'card-link-to': [['cards', 2]], 'card-autolink': [['cards', 2]], 'card-photo': [['cards', 2]], 'card-pdf': [['cards', 2]], 'card-bulk-commit': [['cards', 2]], 'photo-clear': [['cards', 2]],
+    'new-card': [['cards', 2]], 'photo-clear': [['cards', 2]],
     'map-addmode': [['biz', 2]],
     'new-event': [['schedule', 2]], 'ev-import': [['schedule', 2]], 'edit-event': [['schedule', 2]], 'ev-toggle': [['schedule', 2]], 'ev-del': [['schedule', 3]],
     'ct-paste': [['contacts', 2]], 'ct-oc': [['contacts', 2]], 'ct-reg-form': [['contacts', 2]], 'ct-reg': [['contacts', 2]], 'ct-reg-all': [['contacts', 2]], 'ct-unreg': [['contacts', 2]], 'ct-file': [['contacts', 2]], 'ct-paste-commit': [['contacts', 2]], 'ct-url': [['contacts', 2]],
@@ -131,14 +130,14 @@ window.App = (() => {
     if (act === 'map-add-here' || act === 'place-add') return [[d.kind === 'net' ? 'network' : 'biz', 2]];
     if (act === 'delete' || act === 'merge' || act === 'dedupe-open') return [[KIND_MENU[d.kind], 3]];
     if (act === 'dedupe-commit') { const top = stack[stack.length - 1]; return [[KIND_MENU[top && top.kind] || 'biz', 3]]; }
-    if (act === 'triage') return d.to === 'personal' ? [['cards', 2]] : [['cards', 2], [KIND_MENU[d.to], 2]];
     if (act === 'act-del') { const x = S.find('act', d.id); return [[x && x.targetType === 'net' ? 'network' : 'biz', 3]]; }
     if (act === 'focus-log') { const top = stack[stack.length - 1]; return [[KIND_MENU[top && top.kind] || 'biz', 2]]; }
+    if (act === 'rv-del') { const x = S.find('rev', d.id); return [[KIND_MENU[x && x.targetType] || 'biz', 3]]; }
     if (act === 'open') return [[KIND_MENU[d.kind], 1]];
     return GATES[act] || null;
   }
   const FORM_GATES = { 'st-add': [['schedule', 2]], 'fm-add': [['contacts', 2]], 'cl-biz': [['clients', 2]], 'ct-add': [['contacts', 2]], 'perf-add': [['perf', 2]], 'sv-biz': [['biz', 2]], 'sv-job': [['biz', 2]] };
-  const CHG_GATES = { 'or-etc': [['network', 2]], 'pa-field': [['perf', 2]], 'pf-field': [['perf', 2]], 'jp-field': [['attend', 2]], 'act-field': [['contacts', 2]] };
+  const CHG_GATES = { 'or-etc': [['network', 2]], 'pa-field': [['perf', 2]], 'pf-field': [['perf', 2]], 'act-field': [['contacts', 2]] };
   const MENU_NAME = Object.fromEntries(D.PERM_MENUS);
   /** 권한이 모자라면 알리고 false */
   function allowed(gates) {
@@ -366,6 +365,7 @@ window.App = (() => {
   }
   function render() {
     const r = route();
+    if (r === 'cards') { location.replace('#/biz'); return; } // 명함 메뉴는 뺐다 (담당자는 사업체·기관 상세에)
     if (r === 'attend') { location.replace('#/dashboard'); return; } // 장애인일자리(출석부) 메뉴는 뺐다
     if (r === 'empboard' || r === 'empeval') { location.replace('#/' + (r === 'empboard' ? 't-hub' : 't-eval')); return; }
     if (r === 'data') { location.replace('#/' + (location.hash.includes('t=') ? 'd' + location.hash.split('t=')[1] : 'dpeople')); return; } // 예전 주소는 첫 칸으로
@@ -392,7 +392,6 @@ window.App = (() => {
       biz: [V.bizPage, bindBiz], // 사업체·네트워크 메뉴의 세 탭
 
       map: [V.mapPage, bindMap],
-      cards: [V.cardsPage, bindCards],
       network: [V.netPage, bindNet],
       schedule: [() => { V.ui.sched.view = 'work'; return V.schedPage(); }, bindSched],
       perf: [V.perfPage, bindPerf],
@@ -400,8 +399,7 @@ window.App = (() => {
       outreach: [OR.page, bindOutreach],
       clients: [CL.page, bindClients],
       purchase: [PU.page, () => PU.bind(render, toast, confirmBox)],
-      attend: [AT.page, bindAttend],
-      ...Object.fromEntries(['people', 'connect', 'cost', 'backup', 'check'].map(t => ['d' + t, S.isAdmin() ? [() => { V.ui.dataTab = t; return V.dataPage(); }, bindData] : [() => `<div class="panel"><div class="empty"><strong>데이터 관리는 관리자만 볼 수 있어요</strong>사업체·네트워크·명함·연락이력·일정·실적·명령부 등록과 삭제는 그대로 할 수 있어요.<br>내 계정: <b>${U.esc(S.accessInfo().me || '(확인 안 됨)')}</b> · 이 PC 사용자는 왼쪽 아래에서 바꿀 수 있어요.<div><a class="btn" href="#/dashboard">대시보드로</a></div></div></div>`]])),
+      ...Object.fromEntries(['people', 'connect', 'cost', 'backup', 'check'].map(t => ['d' + t, S.isAdmin() ? [() => { V.ui.dataTab = t; return V.dataPage(); }, bindData] : [() => `<div class="panel"><div class="empty"><strong>데이터 관리는 관리자만 볼 수 있어요</strong>사업체·네트워크·연락이력·일정·실적·명령부 등록과 삭제는 그대로 할 수 있어요.<br>내 계정: <b>${U.esc(S.accessInfo().me || '(확인 안 됨)')}</b> · 이 PC 사용자는 왼쪽 아래에서 바꿀 수 있어요.<div><a class="btn" href="#/dashboard">대시보드로</a></div></div></div>`]])),
     };
     let [html, after] = pages[r] || pages.dashboard;
     if (MENU_NAME[r] && S.level(r) < 1) [html, after] = [() => `<div class="panel"><div class="empty"><strong>${MENU_NAME[r]} 메뉴는 볼 권한이 없어요</strong>관리자에게 권한을 요청하세요.<div><a class="btn" href="#/dashboard">대시보드로</a></div></div></div>`, null];
@@ -453,12 +451,12 @@ window.App = (() => {
     bar.innerHTML = `${V.I.user} 지금 <b>${U.esc(sc.slice(2))}</b> 선생님 기록만 보고 있어요. 다른 선생님이 넣은 기록은 안 보여요.${sec.prog ? ` <button class="btn btn-sm btn-primary" type="button" data-act="scope-set" data-scope="p:${U.esc(sec.prog)}">${U.esc(sec.label)} 전체 보기</button>` : ''}`;
     view.prepend(bar);
   }
-  /** 탭으로 묶인 메뉴의 탭 줄 (대시보드·일정 / 연락이력·현장 / 사업체·네트워크·홍보·지도·명함) */
+  /** 탭으로 묶인 메뉴의 탭 줄 (대시보드·일정 / 연락이력·현장 / 사업체·네트워크·홍보·지도) */
   const GROUP_LABEL = { empboard: ['업무판', 'user'], empeval: ['직업평가 기록지', 'perf'], dashboard: ['대시보드', 'dash'], schedule: ['일정', 'cal'], field: ['현장 모드', 'phone'], contacts: ['연락이력', 'log'] };
   function groupTabs(r) {
     const k = hubKeyIn(SECS.find(x => x.k === secKey), r);
     if (!k) return '';
-    if (k === 'biz') return ['biz', 'network', 'cards'].includes(r) ? '' : `<nav class="hub-tabs" id="hubTabs" aria-label="사업체·네트워크·지도">${V.hubTabsInner(r)}</nav>`;
+    if (k === 'biz') return ['biz', 'network'].includes(r) ? '' : `<nav class="hub-tabs" id="hubTabs" aria-label="사업체·네트워크·지도">${V.hubTabsInner(r)}</nav>`;
     const tabs = hubTabsOf(k);
     if (tabs.length < 2) return '';
     return `<nav class="hub-tabs grp-tabs" aria-label="${U.esc(NAV.find(x => x[0] === k)?.[1] || '')}">${tabs.map(t => { const [l, ic] = GROUP_LABEL[t] || [t, 'dash']; return `<a href="#/${t}" class="hub-tab hub-${t} ${t === r ? 'on' : ''}" ${t === r ? 'aria-current="page"' : ''}>${V.I[ic]}<span>${l}</span></a>`; }).join('')}</nav>`;
@@ -501,7 +499,7 @@ window.App = (() => {
   }
   /** 세 탭이 같은 검색어를 쓴다: 다른 탭으로 가도 검색어가 남고, 탭 옆 숫자가 바로 바뀐다 */
   function syncQ(v) {
-    V.ui.hub.q = V.ui.biz.q = V.ui.net.q = V.ui.cards.q = v;
+    V.ui.hub.q = V.ui.biz.q = V.ui.net.q = v;
     const t = $('#hubTabs'); if (t) t.innerHTML = V.hubTabsInner(route());
   }
   function bindBiz() {
@@ -520,11 +518,6 @@ window.App = (() => {
     syncQ(V.ui.hub.q);
     const draw = bindList('#netQ', '#netResults', V.netResults, syncQ);
     $('#netStatus').onchange = ev => { V.ui.net.status = ev.target.value; draw(); };
-  }
-  function bindCards() {
-    syncQ(V.ui.hub.q);
-    const draw = bindList('#cardQ', '#cardResults', V.cardResults, syncQ);
-    $('#cardSort').onchange = ev => { V.ui.cards.sort = ev.target.value; draw(); };
   }
   function bindMap() {
     bigMap = null;
@@ -816,36 +809,10 @@ window.App = (() => {
       ${g ? `<div class="pop-meta" style="margin-top:6px">이미 등록된 <b>${U.esc(g.name)}</b>이 있어요.</div><div class="inline pop-actions"><button class="btn btn-sm btn-primary" type="button" data-act="open" data-kind="${kind}" data-id="${g.id}">상세 보기</button></div>`
         : `<div class="inline pop-actions"><button class="btn btn-sm btn-primary" type="button" data-act="place-add" data-kind="biz" ${data}>사업체로 등록</button><button class="btn btn-sm" type="button" data-act="place-add" data-kind="net" ${data}>기관으로 등록</button></div>`}</div>`;
   }
-  /** 출석부: 표를 다시 그려도 가로·세로 스크롤 자리를 지킨다 */
-  function bindAttend() {
-    const box = $('#atResults'); if (!box) return;
-    const w0 = $('#atWrap'), sx = w0 ? w0.scrollLeft : 0, sy = w0 ? w0.scrollTop : 0, y = window.scrollY;
-    box.innerHTML = AT.results();
-    AT.bindGrid(toast);
-    const w = $('#atWrap'); if (w) { w.scrollLeft = sx; w.scrollTop = sy; }
-    window.scrollTo(0, y);
-    $('#atPeople')?.addEventListener('toggle', ev => { AT.ui.showPeople = ev.target.open; });
-    $('#atSrc')?.addEventListener('toggle', ev => { AT.ui.showSrc = ev.target.open; });
-  }
-  /** 출석부 A4 가로 한 장에 맞추기 */
-  function fitAttend() {
-    const box = document.createElement('div');
-    box.style.cssText = 'position:absolute;left:-10000px;top:0;width:281mm;visibility:hidden';
-    document.body.appendChild(box);
-    const limit = 192 * 96 / 25.4;
-    let html = '';
-    for (const scale of [1, 0.92, 0.85, 0.78, 0.7, 0.62]) {
-      html = AT.doc(scale); box.innerHTML = html;
-      const art = box.querySelector('.at-doc'); art.classList.add('measure');
-      if (art.getBoundingClientRect().height <= limit) break;
-    }
-    box.remove();
-    return html;
-  }
   /* ---------- 현재 접속자 ---------- */
   const TAB_ID = Math.random().toString(36).slice(2);
   let online = [];
-  const PAGE_NAME = { purchase: '구매·지출', 't-hub': '업무판 홈', 't-counsel': '직업상담기록지', 't-records': '상담기록·이력서', 't-match': '취업 매칭', 't-care': '과정상담·사후관리', 't-place': '취업알선 결과', 't-import': '서류 파일로 입력', 't-report': '월별 계획·결과보고', 't-eval': '직업평가 기록지', empboard: '고용지원 업무판', empeval: '직업평가 기록지', field: '현장 모드', clients: '이용자', dashboard: '대시보드', biz: '사업체 개발', map: '지도', cards: '명함', network: '네트워크', schedule: '일정', contacts: '연락이력', perf: '실적', attend: '출석부', data: '데이터 관리' };
+  const PAGE_NAME = { purchase: '구매·지출', 't-hub': '업무판 홈', 't-counsel': '직업상담기록지', 't-records': '상담기록·이력서', 't-match': '취업 매칭', 't-care': '과정상담·사후관리', 't-place': '취업알선 결과', 't-import': '서류 파일로 입력', 't-report': '월별 계획·결과보고', 't-eval': '직업평가 기록지', empboard: '고용지원 업무판', empeval: '직업평가 기록지', field: '현장 모드', clients: '이용자', dashboard: '대시보드', biz: '사업체 개발', map: '지도', network: '네트워크', schedule: '일정', contacts: '연락이력', perf: '실적', attend: '출석부', data: '데이터 관리' };
   async function pingPresence() {
     if (!S.REMOTE) return;
     const r = await S.presence({ id: TAB_ID, name: S.me(), page: route() });
@@ -949,16 +916,16 @@ window.App = (() => {
       if (!file) return;
       try {
         const { next, found } = S.parseXlsx(await file.arrayBuffer());
-        if (!found.length) { toast('알맞은 시트를 찾지 못했습니다. 시트 이름이 사업체·네트워크·명함·활동기록·일정인지 확인하세요.', 'error'); return; }
+        if (!found.length) { toast('알맞은 시트를 찾지 못했습니다. 시트 이름이 사업체·네트워크·명함(담당자)·활동기록·일정인지 확인하세요.', 'error'); return; }
         if (xlsxMode === 'merge') {
-          const names = { businesses: '사업체', networks: '기관', cards: '명함', activities: '활동', events: '일정', perfs: '실적', trips: '출장·특근', jobPeople: '일자리참여자', attends: '출석부', trainPlans: '훈련일정' };
+          const names = { businesses: '사업체', networks: '기관', cards: '담당자', activities: '활동', events: '일정', perfs: '실적', trips: '출장·특근', jobPeople: '일자리참여자', attends: '출석부', trainPlans: '훈련일정' };
           if (!(await confirmBox('엑셀 내용을 합칠까요?', `${found.join(', ')} 시트를 읽었어요. 지금 데이터는 그대로 두고, 이 파일에만 있는 기록을 더해요. 이미 있는 기록(같은 ID)은 건너뛰어요.`, '합치기'))) return;
           const r = await S.mergeIn(next);
           const parts = Object.entries(r.added).map(([k, n]) => `${names[k] || k} ${n}`);
           toast(r.total || r.staff ? `합쳤어요: ${[...parts, r.staff ? `직원 ${r.staff}명` : ''].filter(Boolean).join(' · ')}` : '새로 더할 기록이 없어요. 이미 모두 들어 있어요.');
           return;
         }
-        const ok = await confirmBox('엑셀 데이터로 교체할까요?', `${found.join(', ')} 시트에서 사업체 ${next.businesses.length}곳, 기관 ${next.networks.length}곳, 명함 ${next.cards.length}장, 활동 ${next.activities.length}건, 일정 ${next.events.length}건, 실적 ${next.perfs.length}건, 출장·특근 ${next.trips.length}건, 일자리참여자 ${next.jobPeople.length}명, 출석부 ${next.attends.length}줄, 훈련일정 ${next.trainPlans.length}칸, 직원 ${(next.settings.staff || []).length}명을 읽었습니다. 지금 데이터는 모두 이 파일 내용으로 교체됩니다.`, '교체');
+        const ok = await confirmBox('엑셀 데이터로 교체할까요?', `${found.join(', ')} 시트에서 사업체 ${next.businesses.length}곳, 기관 ${next.networks.length}곳, 담당자 ${next.cards.length}명, 활동 ${next.activities.length}건, 일정 ${next.events.length}건, 실적 ${next.perfs.length}건, 출장·특근 ${next.trips.length}건, 일자리참여자 ${next.jobPeople.length}명, 출석부 ${next.attends.length}줄, 훈련일정 ${next.trainPlans.length}칸, 직원 ${(next.settings.staff || []).length}명을 읽었습니다. 지금 데이터는 모두 이 파일 내용으로 교체됩니다.`, '교체');
         if (!ok) return;
         next.isDemo = false;
         await S.replace(next);
@@ -972,7 +939,7 @@ window.App = (() => {
       try {
         const next = JSON.parse(await file.text());
         if (!next.version || !Array.isArray(next.businesses)) throw new Error('형식 오류');
-        if (!(await confirmBox('백업 파일로 복원할까요?', `사업체 ${next.businesses.length}곳, 명함 ${next.cards.length}장이 들어 있습니다. 지금 데이터는 모두 교체됩니다.`, '복원'))) return;
+        if (!(await confirmBox('백업 파일로 복원할까요?', `사업체 ${next.businesses.length}곳, 담당자 ${next.cards.length}명이 들어 있습니다. 지금 데이터는 모두 교체됩니다.`, '복원'))) return;
         next.isDemo = false;
         await S.replace(next);
         toast('백업에서 복원했습니다.');
@@ -1001,7 +968,15 @@ window.App = (() => {
     calPullAt = Date.now();
     return S.call('api_calPull').then(r => { if (r && (r.added || r.changed || r.removed)) return S.reload().then(() => r); return r; }).catch(err => { if (force) throw err; return null; });
   }
+  /** 창 밖을 누르거나 Esc: 쓰던 내용이 있으면 먼저 묻는다 */
+  let formDirty = false;
+  async function tryClose(close = closeDrawer) {
+    if (formDirty && !(await confirmBox('쓰던 내용이 있어요', '저장하지 않고 닫으면 지금 쓴 내용은 사라져요.', '닫기'))) return;
+    formDirty = false;
+    close();
+  }
   function closeDrawer() {
+    formDirty = false;
     stack = [];
     drawer.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true');
     $('#scrim').hidden = true;
@@ -1030,12 +1005,12 @@ window.App = (() => {
       const prog = n ? S.programOf(n) : '';
       return `<label class="sc-item ${st.pick.has(n) ? 'on' : ''}"><input type="checkbox" data-act="sc-pick" data-name="${U.esc(n)}" ${st.pick.has(n) ? 'checked' : ''}>
         <span class="sc-main"><span class="sc-top">${n ? V.staffDot(n) : ''}<b>${n ? U.esc(n) : '(담당 직원 없음)'}</b> <span class="sub">${n ? U.esc(prog || '소속 미지정') : '담당 칸이 빈 사업체·기관'}</span></span>
-        <span class="meta">사업체 ${r.biz.length} · 기관 ${r.net.length} · 연결 명함 ${r.cards.length} · 활동 ${r.acts.length} · 일정 ${r.evs.length} · 실적 ${r.perfs.length} · 출장·특근 ${r.trips.length}${tot ? '' : ' · 기록 없음'}</span>
+        <span class="meta">사업체 ${r.biz.length} · 기관 ${r.net.length} · 연결 담당자 ${r.cards.length} · 활동 ${r.acts.length} · 일정 ${r.evs.length} · 실적 ${r.perfs.length} · 출장·특근 ${r.trips.length}${tot ? '' : ' · 기록 없음'}</span>
         ${r.biz.length ? `<span class="meta">사업체: ${r.biz.slice(0, 6).map(b => U.esc(b.name)).join(', ')}${r.biz.length > 6 ? ` 외 ${r.biz.length - 6}곳` : ''}</span>` : ''}</span></label>`;
     }).join('');
     const n = st.pick.size;
     return `<div class="dr-head"><div class="dr-top"><h2 class="dr-title">담당자 정리</h2><button class="icon-btn" type="button" data-act="dr-close" aria-label="닫기">${V.I.close}</button></div>
-      <p class="sub" style="margin:0">고른 직원이 담당한 <b>사업체·기관과 그 활동·일정·연결 명함, 실적·출장·특근 기록</b>을 지우고, 직원 목록에서도 뺍니다.</p></div>
+      <p class="sub" style="margin:0">고른 직원이 담당한 <b>사업체·기관과 그 활동·일정·연결 담당자, 실적·출장·특근 기록</b>을 지우고, 직원 목록에서도 뺍니다.</p></div>
       <div class="dr-body"><div class="sc-list">${rows}</div>
         <div class="sc-move"><b>지우지 말고 옮기기</b><span class="sub">잘못된 이름으로 들어간 기록이면, 고른 사람의 기록을 아래 직원 이름으로 바꿔요.</span>
           <div class="inline"><select class="select" id="scMoveTo">${S.staff().filter(x => !st.pick.has(x.name)).map(x => `<option>${U.esc(x.name)}</option>`).join('')}</select><button class="btn" type="button" data-act="sc-move" ${n ? '' : 'disabled'}>고른 사람 기록을 이 직원으로 옮기기</button></div></div>
@@ -1045,8 +1020,8 @@ window.App = (() => {
   }
 
   /* ---------- 중복 한 번에 정리 ----------
-   * 이름·전화·사업자번호(명함은 휴대전화·이메일·이름+소속)가 같은 것끼리 묶고, 묶음마다 하나만 남긴다 */
-  const DEDUPE_WHAT = { biz: '사업체', net: '기관', card: '명함' };
+   * 이름·전화·사업자번호(담당자는 휴대전화·이메일·이름+소속)가 같은 것끼리 묶고, 묶음마다 하나만 남긴다 */
+  const DEDUPE_WHAT = { biz: '사업체', net: '기관', card: '담당자' };
   function dedupeGroups(kind) {
     const idx = S.dupIndex(kind), seen = new Set(), groups = [];
     const filled = x => Object.values(x).filter(v => v != null && v !== '' && !(Array.isArray(v) && !v.length)).length
@@ -1068,7 +1043,7 @@ window.App = (() => {
     const meta = x => (st.kind === 'card' ? [x.org, x.mobile, x.email] : [x.address, x.phone, x.bizNo]).filter(Boolean).map(e).join(' · ');
     const acts = x => (st.kind === 'card' ? '' : S.get().activities.filter(a => a.targetType === st.kind && a.targetId === x.id).length);
     return `<div class="dr-head"><div class="dr-top"><h2 class="dr-title">${what} 중복 한 번에 정리</h2><button class="icon-btn" type="button" data-act="dr-close" aria-label="닫기">${V.I.close}</button></div>
-      <p class="sub" style="margin:0">겹치는 묶음 <b>${st.groups.length}개</b>. 묶음마다 <b>남길 것</b>을 고르면 나머지의 빈 칸·${st.kind === 'card' ? '정보' : '활동 기록·일정·명함'}을 옮기고 지워요.</p></div>
+      <p class="sub" style="margin:0">겹치는 묶음 <b>${st.groups.length}개</b>. 묶음마다 <b>남길 것</b>을 고르면 나머지의 빈 칸·${st.kind === 'card' ? '정보' : '활동 기록·일정·담당자'}을 옮기고 지워요.</p></div>
       <div class="dr-body dd-body">${st.groups.length ? st.groups.map((g, gi) => `<section class="dd-grp ${g.on ? '' : 'off'}">
           <label class="dd-gh"><input type="checkbox" data-act="dedupe-on" data-g="${gi}" ${g.on ? 'checked' : ''}><b>묶음 ${gi + 1}</b> <span class="sub">${e(g.why.join(' · '))} · ${g.items.length}건</span>${g.on ? '' : ' <span class="badge">건너뜀</span>'}</label>
           ${g.items.map(x => `<label class="dd-item ${g.keep === x.id ? 'keep' : ''}"><input type="radio" name="dd${gi}" data-act="dedupe-keep" data-g="${gi}" data-id="${x.id}" ${g.keep === x.id ? 'checked' : ''} ${g.on ? '' : 'disabled'}>
@@ -1256,6 +1231,10 @@ window.App = (() => {
     const inner = $('#drawerInner');
     inner.dataset.tone = '';
     const oldScroll = keepScroll ? inner.querySelector('.dr-body')?.scrollTop : 0;
+    // 쓰던 후기는 팀원 저장으로 화면이 다시 그려져도 남긴다
+    const rf = keepScroll ? inner.querySelector('.rv-form') : null;
+    const rvKeep = rf && { key: rf.dataset.rv, text: rf.elements.content.value, rate: rf.elements.rating.value, focus: document.activeElement === rf.elements.content };
+    if (!rvKeep || !(rvKeep.text || rvKeep.rate)) formDirty = false;
     let v;
     if (top.type === 'kead') {
       inner.innerHTML = IMP.keadHtml(top.state);
@@ -1309,13 +1288,6 @@ window.App = (() => {
       showDrawer();
       return;
     }
-    if (top.type === 'cardbulk') {
-      inner.innerHTML = cardBulkHtml(top.state);
-      showDrawer();
-      bindCardBulk(top.state);
-      if (oldScroll) inner.querySelector('.dr-body').scrollTop = oldScroll;
-      return;
-    }
     if (top.type === 'bulk') {
       inner.innerHTML = IMP.html(top.state);
       showDrawer();
@@ -1364,7 +1336,7 @@ window.App = (() => {
       v = { biz: () => F.biz(x, top.preset, top.focus), net: () => F.net(x, top.preset), card: () => F.card(x, top.preset), ev: () => F.event(x, top.preset) }[top.kind]();
     }
     inner.innerHTML = v.html;
-    // 무엇을 보고 있는지 색으로 구분: 사업체(노랑)·지원고용(빨강)·기관(검정)·복지관(금색)·명함(청록)·일정(파랑)
+    // 무엇을 보고 있는지 색으로 구분: 사업체(노랑)·지원고용(빨강)·기관(검정)·복지관(금색)·담당자(청록)·일정(파랑)
     const cur = top.id ? S.find(top.kind, top.id) : null;
     inner.dataset.tone = top.kind === 'biz' ? S.bizTone(cur) : top.kind === 'net' ? (cur && S.isHome(cur) ? 'home' : 'net') : top.kind === 'card' ? 'card' : 'ev';
     showDrawer();
@@ -1372,6 +1344,8 @@ window.App = (() => {
     if (v.after) v.after(form);
     const body = inner.querySelector('.dr-body');
     if (body && oldScroll) body.scrollTop = oldScroll;
+    const nf = rvKeep && inner.querySelector('.rv-form');
+    if (nf && nf.dataset.rv === rvKeep.key) { nf.elements.content.value = rvKeep.text; if (rvKeep.rate) nf.elements.rating.value = rvKeep.rate; if (rvKeep.focus) nf.elements.content.focus({ preventScroll: true }); }
     const fkey = form && (form.dataset.focus || top.focus);
     const focusEl = fkey ? form.querySelector(`[name="${fkey}"]`) : null;
     if (focusEl) { focusEl.scrollIntoView({ block: 'center' }); focusEl.focus({ preventScroll: true }); }
@@ -1384,54 +1358,18 @@ window.App = (() => {
   }
   const openDetail = (kind, id, fromDrawer) => (kind === 'ev' ? push({ type: 'form', kind: 'ev', id }, fromDrawer) : push({ type: 'detail', kind, id }, fromDrawer));
 
-  /** 명함으로 네트워크 기관·사업체를 새로 만들고 명함을 연결한다. 위치를 못 정하면 바로 위치 입력 창을 연다 */
-  async function registerFromCard(c, to, name, category, fromDrawer) {
-    name = name || c.org || c.name;
-    // 같은 곳이 이미 있으면 새로 만들지 말고 연결할지 먼저 묻는다
-    const same = S.dupesOf(to, { name, phone: c.phone || '' })[0] || S.matchPlaces({ org: name }).find(m => m.kind === to);
-    const ex = same && (same.x || same);
-    if (ex && ex.id && (await confirmBox('이미 등록된 곳이 있어요', `${to === 'biz' ? '사업체 개발' : '네트워크'}에 '${ex.name}'이(가) 있어요. 새로 만들지 않고 여기에 명함을 연결할까요?`, '기존 곳에 연결'))) {
-      S.linkCard(c.id, to, ex.id);
-      toast(`명함을 '${ex.name}'에 연결했어요.`);
-      openDetail(to, ex.id, fromDrawer);
-      return ex;
-    }
-    const base = { name, address: c.address || '', area: c.area || '', lat: c.lat ?? null, lng: c.lng ?? null, approx: !!c.approx, staff: S.me() };
-    const rec = to === 'biz'
-      ? S.upsert('biz', { ...base, stage: '발굴', discoveredAt: U.isDate(c.metAt) ? c.metAt : U.today(), source: '명함', phone: c.phone || '', placements: 0 })
-      : S.upsert('net', { ...base, category: category || D.guessCategory(name), status: '보통', since: c.metAt || U.today(), relation: '', promo: '' });
-    if (to === 'biz') S.upsert('act', { targetType: 'biz', targetId: rec.id, date: rec.discoveredAt, type: '발굴', content: `명함(${c.name})으로 사업체 등록`, staff: S.me() });
-    S.upsert('card', { id: c.id, linkType: to, linkId: rec.id });
-    bigMap?.closePopup();
-    const where = to === 'biz' ? '사업체 개발' : `네트워크(${rec.category})`;
-    if (!M.hasPos(S.find(to, rec.id)) && rec.address) {
-      // 도로명 주소처럼 읍면동이 없으면 인터넷 지도에서 주소로 위치를 먼저 찾아 본다
-      push({ type: 'loading', title: '지도 위치를 찾는 중', body: `${rec.address} 의 위치를 찾고 있어요.` }, fromDrawer);
-      await Promise.race([S.refine(to, rec.id), new Promise(r => setTimeout(r, 12000))]);
-      stack.pop();
-    }
-    if (!M.hasPos(S.find(to, rec.id))) {
-      // 주소가 없거나 읍면동을 못 찾으면 지도에 못 나오므로 바로 위치를 정하게 한다
-      toast(`'${name}'을(를) ${where}에 등록했어요. ${rec.address ? '주소로 지도 위치를 찾지 못했어요' : '명함에 주소가 없어 지도 위치를 못 정했어요'}. 주소를 고치거나 지도를 눌러 위치를 정해 주세요.`, 'error');
-      push({ type: 'form', kind: to, id: rec.id, focus: 'address' }, fromDrawer);
-      return rec;
-    }
-    toast(`'${name}'을(를) ${where}에 등록하고 명함을 연결했습니다.${S.find(to, rec.id).approx ? ' (지도에는 대략적인 위치로 표시돼요)' : ''}`);
-    openDetail(to, rec.id, fromDrawer);
-    return rec;
-  }
   /** 저장 알림 + 지도 연결: 위치가 있으면 "지도에서 보기", 없으면 "위치 정하기" */
   function mapToast(kind, rec, msg) {
     if (!['biz', 'net', 'card'].includes(kind)) return toast(msg);
     if (kind === 'card' && rec.linkType) {
       const t = S.find(rec.linkType, rec.linkId);
-      return toast(`${msg} ${t ? `'${t.name}'에 연결된 명함이라 지도에서 그곳을 누르면 보여요.` : ''}`, '', t && M.hasPos(t) ? { action: { label: '지도에서 보기', run: () => A['map-show']({ dataset: { kind: rec.linkType, id: t.id } }) } } : {});
+      return toast(`${msg} ${t ? `'${t.name}'의 담당자라 지도에서 그곳을 누르면 보여요.` : ''}`, '', t && M.hasPos(t) ? { action: { label: '지도에서 보기', run: () => A['map-show']({ dataset: { kind: rec.linkType, id: t.id } }) } } : {});
     }
     const run = () => A['map-show']({ dataset: { kind, id: rec.id } });
     // 주소로 위치를 찾는 중이면 잠시 뒤 다시 확인한다
     const cur = S.find(kind, rec.id) || rec;
     if (M.hasPos(cur)) return toast(`${msg} 지도에도 ${cur.approx ? '대략적인 위치로 ' : ''}표시돼요.`, '', { action: { label: '지도에서 보기', run } });
-    if (kind === 'card') return toast(`${msg} 명함에 주소가 없어 지도에는 안 나와요. 사업체·기관에 연결하면 그곳 위치로 보여요.`);
+    if (kind === 'card') return toast(msg);
     toast(`${msg} 주소가 없어 아직 지도에 안 나와요.`, 'error', { action: { label: '위치 정하기', run: () => push({ type: 'form', kind, id: rec.id, focus: 'address' }, true) } });
   }
   async function onSubmit(form) {
@@ -1461,13 +1399,8 @@ window.App = (() => {
       const disc = S.get().activities.filter(a => a.targetType === 'biz' && a.targetId === id && a.type === '발굴');
       if (disc.length) S.putMany('act', disc.map(a => ({ id: a.id, date: saved.discoveredAt })));
     }
-    if (kind === 'card' && res.extra) {
-      stack.pop();
-      registerFromCard(saved, res.extra.to, res.extra.name, res.extra.cat, false);
-      return;
-    }
     if (!id && kind === 'biz' && !pend) S.upsert('act', { targetType: 'biz', targetId: saved.id, date: saved.discoveredAt || U.today(), type: '발굴', content: saved.source ? `${saved.source}에서 찾아 사업체 등록` : '사업체 발굴 등록', staff: saved.staff || S.me() });
-    // 간단 등록에서 담당자를 쓰면 명함도 만들어 이 사업체에 연결한다
+    // 간단 등록에서 담당자를 쓰면 담당자도 만들어 이 사업체에 연결한다
     if (!id && kind === 'biz' && res.extra && res.extra.contact) {
       const ct = res.extra.contact, mob = /^01/.test(ct.phone.replace(/\D/g, ''));
       S.upsert('card', { name: ct.name, title: ct.title, org: saved.name, mobile: mob ? ct.phone : '', phone: mob ? '' : ct.phone, email: '', address: saved.address || '', linkType: 'biz', linkId: saved.id, metAt: saved.discoveredAt || U.today(), metWhere: saved.source || '', tags: ['사업체 담당자'], memo: '' });
@@ -1496,7 +1429,7 @@ window.App = (() => {
     const contactSide = (kind, id, la) => { const c = S.cardsOf(kind, id)[0]; return `${c ? `<div class="phone">${U.esc(c.name)} ${U.esc(c.mobile || c.phone || '')}</div>` : ''}${la ? `<div>최근 ${U.esc(la.type)} ${U.dateDot(la.date)}</div>` : ''}`; };
     let html = '';
     if (r.biz.length) html += `<div class="sr-group"><h4>사업체 개발</h4>${r.biz.map(b => row('biz', b, U.hl(b.name, q), `${U.esc(b.stage)} · ${U.esc(b.industry)} · ${U.esc(b.area || '')}`, contactSide('biz', b.id, S.lastAct('biz', b.id)))).join('')}</div>`;
-    if (r.card.length) html += `<div class="sr-group"><h4>명함</h4>${r.card.map(c => row('card', c, `${U.hl(c.name, q)} <span class="meta">${U.esc(c.title || '')}</span>`, U.hl(c.org || '', q), `<div class="phone">${U.hl(c.mobile || c.phone || '', q)}</div>`)).join('')}</div>`;
+    if (r.card.length) html += `<div class="sr-group"><h4>담당자</h4>${r.card.map(c => row('card', c, `${U.hl(c.name, q)} <span class="meta">${U.esc(c.title || '')}</span>`, U.hl(c.org || '', q), `<div class="phone">${U.hl(c.mobile || c.phone || '', q)}</div>`)).join('')}</div>`;
     if (r.net.length) html += `<div class="sr-group"><h4>네트워크</h4>${r.net.map(n => row('net', n, U.hl(n.name, q), `${U.esc(n.category)} · 관계 ${U.esc(n.status)}`, contactSide('net', n.id, S.lastAct('net', n.id)))).join('')}</div>`;
     box.innerHTML = html || `<div class="empty"><strong>'${U.esc(q)}' 검색 결과가 없습니다</strong>이름 일부나 전화번호 뒷자리 4자리로 다시 찾아보세요.</div>`;
   }
@@ -1540,100 +1473,6 @@ window.App = (() => {
     }
   }
 
-  function guessLink(org) {
-    const k = U.orgKey(org);
-    if (k.length < 2) return null;
-    const hit = (list, kind) => { const x = list.find(o => { const n = U.orgKey(o.name); return n && (n === k || n.includes(k) || k.includes(n)); }); return x ? { kind, x } : null; };
-    return hit(S.get().businesses, 'biz') || hit(S.get().networks, 'net');
-  }
-
-  /* ---------- 명함 PDF로 등록: 한 장이면 등록 양식, 여러 장이면 확인 목록 ---------- */
-  const cardMemo = r => [r.fax && `팩스 ${r.fax}`, r.homepage && `홈페이지 ${r.homepage}`].filter(Boolean).join('\n');
-  async function handleCardPdf(files) {
-    push({ type: 'loading', title: '명함 PDF를 읽는 중', body: AI.available() ? 'AI가 PDF 안의 명함을 찾고 있습니다. 쪽이 많으면 30초쯤 걸립니다.' : 'PDF에서 이름·연락처를 찾고 있습니다.' }, false);
-    const found = [];
-    let scanned = null;
-    for (const f of files) {
-      if (f.size > 25 * 1024 * 1024) { toast(`${f.name}: 25MB 이하 PDF만 올릴 수 있어요.`, 'error'); continue; }
-      let pages = null, perr = null;
-      try { ({ pages } = await DT.pdfPages(f, 40)); } catch (err) { perr = err; }
-      if (AI.available()) {
-        try {
-          const list = await AI.readCardsPdf(await readDataUrl(f));
-          list.filter(c => c.name || c.mobile || c.phone || c.email).forEach(c => found.push({ ...c, photo: (pages && pages[(c.page || 1) - 1] || {}).img || '', file: f.name }));
-          continue;
-        } catch (err) { toast(`AI로 읽지 못해 PDF 글자로 읽어요: ${err.message}`, 'error'); }
-      }
-      if (!pages) { toast(`${f.name}을(를) 열지 못했어요${perr ? ` (${perr.message})` : ''}.`, 'error'); continue; }
-      pages.forEach(pg => {
-        const c = DT.parseCard(pg.text);
-        if (DT.isCard(c)) found.push({ ...c, page: pg.page, photo: pg.img, file: f.name });
-        else if (!pg.text.replace(/\s/g, '') && !scanned) scanned = { img: pg.img, file: f.name };
-      });
-    }
-    if (!found.length) {
-      if (scanned) return replaceTop({ type: 'form', kind: 'card', preset: { photo: scanned.img, _notice: `${scanned.file}은(는) 스캔한 그림 PDF라 글자를 읽을 수 없어요. 첫 쪽을 명함 사진으로 넣어 두었으니 보면서 칸을 채워 주세요. (데이터 관리 > AI 도우미에 키를 넣으면 스캔본도 자동으로 읽어요)` } });
-      closeDrawer();
-      return toast('PDF에서 명함(전화번호·이메일)을 찾지 못했어요.', 'error');
-    }
-    const rows = found.map(c => {
-      const link = guessLink(c.org);
-      const dup = S.dupesOf('card', { name: c.name || '', org: c.org || '', mobile: c.mobile || '', email: c.email || '' })[0];
-      return { ...c, on: !dup, dup: dup ? `${dup.x.name}${dup.x.org ? ' · ' + dup.x.org : ''}` : '', linkType: link ? link.kind : '', linkId: link ? link.x.id : '', linkName: link ? link.x.name : '' };
-    });
-    if (rows.length === 1 && !rows[0].dup) {
-      const r = rows[0];
-      return replaceTop({ type: 'form', kind: 'card', preset: { name: r.name, title: r.title, dept: r.dept, org: r.org, mobile: r.mobile, phone: r.phone, email: r.email, address: r.address, memo: cardMemo(r), photo: r.photo, linkType: r.linkType, linkId: r.linkId,
-        _notice: `PDF(${r.file})에서 읽은 내용입니다. 틀린 곳이 없는지 확인한 뒤 등록하세요.${r.linkName ? ` 소속이 같은 '${r.linkName}'에 연결해 두었습니다.` : ''}` } });
-    }
-    replaceTop({ type: 'cardbulk', state: { rows, metAt: U.today(), metWhere: '' } });
-  }
-  function cardBulkHtml(st) {
-    const n = st.rows.filter(r => r.on).length;
-    const inp = (i, k, w) => `<input class="input sm" style="width:${w}px" data-cbf="${i}" data-k="${k}" value="${U.esc(st.rows[i][k] || '')}">`;
-    return `<div class="dr-head"><div class="dr-top"><h2 class="dr-title">명함 PDF 등록 · ${st.rows.length}장</h2><button class="icon-btn" type="button" data-act="dr-close" aria-label="닫기">${V.I.close}</button></div>
-      <p class="sub" style="margin:0">PDF에서 찾은 명함입니다. 칸을 고칠 수 있고, 이미 있는 명함은 빼 두었어요. 소속이 같은 사업체·기관이 있으면 자동으로 연결됩니다.</p></div>
-      <div class="dr-body">
-        <div class="table-wrap"><table class="tbl bulk-tbl cb-tbl"><thead><tr><th><input type="checkbox" data-cball ${n === st.rows.length ? 'checked' : ''} aria-label="모두 선택"></th><th></th><th>이름</th><th>직함</th><th>소속</th><th>휴대전화</th><th>전화</th><th>이메일</th><th>연결</th></tr></thead><tbody>
-        ${st.rows.map((r, i) => `<tr class="${r.on ? '' : 'dup'}"><td><input type="checkbox" data-cbon="${i}" ${r.on ? 'checked' : ''} aria-label="등록"></td>
-          <td>${r.photo ? `<img class="cb-thumb" src="${r.photo}" alt="">` : ''}<div class="sub">${r.page ? r.page + '쪽' : ''}</div></td>
-          <td>${inp(i, 'name', 90)}${r.dup ? `<div class="sub" style="color:var(--danger)">이미 있음: ${U.esc(r.dup)}</div>` : ''}</td><td>${inp(i, 'title', 80)}</td><td>${inp(i, 'org', 150)}</td><td>${inp(i, 'mobile', 125)}</td><td>${inp(i, 'phone', 125)}</td><td>${inp(i, 'email', 150)}</td>
-          <td class="nowrap">${r.linkName ? `${V.I.link} ${U.esc(r.linkName)}` : '<span class="sub">분류 대기</span>'}</td></tr>`).join('')}
-        </tbody></table></div>
-        <div class="perf-form" style="margin-top:12px"><label>받은 날<input class="input" type="date" id="cbMet" value="${U.esc(st.metAt)}"></label><label class="grow">받은 곳 <span class="sub">(행사·방문처 등)</span><input class="input" id="cbWhere" value="${U.esc(st.metWhere)}" placeholder="예: 경기 서남부 채용박람회"></label></div>
-      </div>
-      <div class="dr-foot"><button class="btn" type="button" data-act="dr-close">취소</button><button class="btn btn-primary" type="button" data-act="card-bulk-commit" ${n ? '' : 'disabled'}>선택한 ${n}장 등록</button></div>`;
-  }
-  function bindCardBulk(st) {
-    const inner = $('#drawerInner');
-    inner.querySelectorAll('[data-cbf]').forEach(el => { el.oninput = () => { st.rows[+el.dataset.cbf][el.dataset.k] = el.value; }; });
-    inner.querySelectorAll('[data-cbon]').forEach(el => { el.onchange = () => { st.rows[+el.dataset.cbon].on = el.checked; renderDrawer(true); }; });
-    const all = inner.querySelector('[data-cball]'); if (all) all.onchange = () => { st.rows.forEach(r => { r.on = all.checked; }); renderDrawer(true); };
-    $('#cbMet').onchange = ev => { st.metAt = ev.target.value || U.today(); };
-    $('#cbWhere').oninput = ev => { st.metWhere = ev.target.value; };
-  }
-
-  async function handleCardPhoto(file) {
-    let photo;
-    try { photo = await F.resizeImage(file, 1000, .72); } catch { return toast('사진을 읽지 못했습니다. JPG나 PNG 파일인지 확인하세요.', 'error'); }
-    if (!AI.available()) {
-      push({ type: 'form', kind: 'card', preset: { photo, _notice: 'AI 키가 없어 내용을 직접 입력해야 합니다. 키를 넣으면 사진만 올려도 자동으로 채워집니다 (데이터 관리 > AI 도우미).' } }, false);
-      return;
-    }
-    push({ type: 'loading', title: '명함을 읽는 중', body: 'AI가 이름·연락처를 읽고 있습니다. 5~10초 걸립니다.' }, false);
-    try {
-      const r = await AI.readCard(await F.resizeImage(file, 1600, .85));
-      const link = guessLink(r.org);
-      const memo = [r.fax && `팩스 ${r.fax}`, r.homepage && `홈페이지 ${r.homepage}`].filter(Boolean).join('\n');
-      replaceTop({ type: 'form', kind: 'card', preset: {
-        name: r.name, title: r.title, dept: r.dept, org: r.org, mobile: r.mobile, phone: r.phone, email: r.email, address: r.address, memo, photo,
-        linkType: link ? link.kind : '', linkId: link ? link.x.id : '', metWhere: '',
-        _notice: `AI가 명함에서 읽은 내용입니다. 틀린 곳이 없는지 확인한 뒤 등록하세요.${link ? ` 소속이 같은 '${link.x.name}'에 연결해 두었습니다.` : ' 연결할 곳이 없으면 등록 후 분류 대기 목록에서 사업체/네트워크로 나눌 수 있습니다.'}`,
-      } });
-    } catch (err) {
-      replaceTop({ type: 'form', kind: 'card', preset: { photo, _notice: 'AI가 명함을 읽지 못했습니다 (' + err.message + '). 직접 입력해 주세요.' } });
-    }
-  }
 
   /** 앱(Firebase) 버전: 로그인한 계정 · 로그아웃 */
   const appAccount = () => (window.AppAuth ? `<div class="app-acc"><span>${U.esc(AppAuth.email() || S.accessInfo().me || '')}${AppAuth.keep() ? ' · 로그인 유지 중' : ''}</span><button type="button" class="btn btn-sm" data-act="app-logout">로그아웃</button></div>` : '');
@@ -1803,8 +1642,8 @@ window.App = (() => {
       const { kind, id } = el.dataset;
       const x = S.find(kind, id);
       if (!x) return;
-      const label = { biz: '사업체', net: '기관', card: '명함', ev: '일정' }[kind];
-      const extra = kind === 'biz' || kind === 'net' ? ' 이곳의 활동 기록과 일정도 함께 지워지고, 연결된 명함은 연결만 해제됩니다.' : '';
+      const label = { biz: '사업체', net: '기관', card: '담당자', ev: '일정' }[kind];
+      const extra = kind === 'biz' || kind === 'net' ? ' 이곳의 활동 기록과 일정도 함께 지워지고, 연결된 담당자는 연결만 해제됩니다.' : '';
       if (!(await confirmBox(`${label}을(를) 삭제할까요?`, `'${x.name || x.title}'을(를) 삭제합니다.${extra}`, '삭제'))) return;
       const undo = S.remove(kind, id);
       stack = stack.filter(s => !(s.kind === kind && s.id === id));
@@ -1849,7 +1688,6 @@ window.App = (() => {
     'biz-stage': el => { V.ui.biz.stage = el.dataset.stage; if (route() === 'biz') render(); else location.hash = '#/biz'; },
     'biz-unfilter': el => { const k = el.dataset.k; const f = V.ui.biz; if (k === 'stage') f.stage = '전체'; else if (k === 'mandatory') f.mandatory = false; else if (k === 'period') f.period = 'all'; else if (k === 'q') syncQ(''); else f[k] = ''; render(); },
     'biz-reset': () => { Object.assign(V.ui.biz, { stage: '전체', area: '', industry: '', mandatory: false, period: 'all', dup: false, prog: '' }); syncQ(''); render(); },
-    'hub-triage': () => { V.ui.hub.triage = !V.ui.hub.triage; render(); },
     'biz-prog': el => { V.ui.biz.prog = el.dataset.prog; render(); },
     'sup-toggle': el => {
       const b = S.find('biz', el.dataset.id);
@@ -1893,7 +1731,7 @@ window.App = (() => {
       const all = names.map(staffRecords);
       const sum = k => all.reduce((a, r) => a + r[k].length, 0);
       const label = names.map(n => n || '(담당 없음)').join(', ');
-      if (!(await confirmBox(`${label} 정리할까요?`, `사업체 ${sum('biz')}곳 · 기관 ${sum('net')}곳 · 연결 명함 ${sum('cards')}장 · 활동 ${sum('acts')}건 · 일정 ${sum('evs')}건 · 실적 ${sum('perfs')}건 · 출장·특근 ${sum('trips')}건을 지웁니다.${top.keepName ? '' : ' 직원 목록에서도 뺍니다.'} 되돌릴 수 없어요.`, '지우기'))) return;
+      if (!(await confirmBox(`${label} 정리할까요?`, `사업체 ${sum('biz')}곳 · 기관 ${sum('net')}곳 · 연결 담당자 ${sum('cards')}명 · 활동 ${sum('acts')}건 · 일정 ${sum('evs')}건 · 실적 ${sum('perfs')}건 · 출장·특근 ${sum('trips')}건을 지웁니다.${top.keepName ? '' : ' 직원 목록에서도 뺍니다.'} 되돌릴 수 없어요.`, '지우기'))) return;
       const ids = k => [...new Set(all.flatMap(r => r[k].map(x => x.id)))];
       S.removeMany('act', ids('acts')); S.removeMany('ev', ids('evs')); S.removeMany('card', ids('cards'));
       S.removeMany('perf', ids('perfs')); S.removeMany('trip', ids('trips'));
@@ -1919,7 +1757,7 @@ window.App = (() => {
       } else months = [el.dataset.month || ($('#mxFrom') || {}).value || U.today().slice(0, 7)];
       try {
         const r = R.monthBook(months);
-        toast(`${r.file} 파일을 만들었어요. (${r.rows}줄 · 요약·연락이력·방문·실적·신규 사업체·일정·명함 시트)`);
+        toast(`${r.file} 파일을 만들었어요. (${r.rows}줄 · 요약·연락이력·방문·실적·신규 사업체·일정·담당자 시트)`);
       } catch (err) { console.error(err); toast('엑셀 파일을 만들지 못했어요: ' + err.message, 'error'); }
     },
     'archive-now': async el => {
@@ -1960,47 +1798,26 @@ window.App = (() => {
       toast(`${what} 중복 ${done}건을 합쳐서 정리했습니다.`);
       render();
     },
-    'dup-toggle': el => { const f = V.ui[el.dataset.kind === 'card' ? 'cards' : el.dataset.kind]; f.dup = !f.dup; render(); },
-    'cards-of': el => {
-      const x = S.find(el.dataset.kind, el.dataset.id);
-      if (!x) return;
-      Object.assign(V.ui.cards, { of: { kind: el.dataset.kind, id: x.id, name: x.name }, q: '', idx: '', link: 'all', dup: false });
-      closeDrawer();
-      if (location.hash === '#/cards') render(); else location.hash = '#/cards';
-    },
-    'cards-of-clear': () => { V.ui.cards.of = null; render(); },
+    'dup-toggle': el => { const f = V.ui[el.dataset.kind]; f.dup = !f.dup; render(); },
     merge: async el => {
       const { kind, keep, drop } = el.dataset;
       const a = S.find(kind, keep), b = S.find(kind, drop);
       if (!a || !b) return;
-      const what = { biz: '사업체', net: '기관', card: '명함' }[kind];
-      if (!(await confirmBox(`${what}를 하나로 합칠까요?`, `'${b.name}'의 내용을 '${a.name}'에 합칩니다. 비어 있는 칸만 채우고${kind === 'card' ? '' : ', 활동 기록·일정·명함 연결을 옮긴'} 뒤 '${b.name}'은(는) 지웁니다.${kind === 'card' && !a.photo && b.photo ? ' (사진이 있는 쪽을 남깁니다)' : ''}`, '합치기'))) return;
+      const what = { biz: '사업체', net: '기관', card: '담당자' }[kind];
+      if (!(await confirmBox(`${what}를 하나로 합칠까요?`, `'${b.name}'의 내용을 '${a.name}'에 합칩니다. 비어 있는 칸만 채우고${kind === 'card' ? '' : ', 활동 기록·일정·담당자 연결을 옮긴'} 뒤 '${b.name}'은(는) 지웁니다.${kind === 'card' && !a.photo && b.photo ? ' (사진이 있는 쪽을 남깁니다)' : ''}`, '합치기'))) return;
       const kept = S.merge(kind, keep, drop);
       toast(`${what}를 합쳤습니다.`);
       stack = [{ type: 'detail', kind, id: kept }];
       renderDrawer();
     },
     'biz-upload': () => $('#globalBizFile').click(),
-    'card-photo': () => $('#globalCardPhoto').click(),
     'kead-commit': () => {
       const top = stack[stack.length - 1]; if (!top || top.type !== 'kead') return;
       const r = IMP.keadCommit(top.state);
       closeDrawer();
-      toast(`장애인개발원 자료 반영: 새 사업체 ${r.added}곳 추가, ${r.filled}곳 채움${r.cards ? `, 담당자 명함 ${r.cards}장` : ''}.`);
+      toast(`장애인개발원 자료 반영: 새 사업체 ${r.added}곳 추가, ${r.filled}곳 채움${r.cards ? `, 담당자 ${r.cards}명` : ''}.`);
       if (route() !== 'biz') location.hash = '#/biz'; else render();
     },
-    'card-pdf': () => pickFiles('.pdf,application/pdf', true, files => handleCardPdf(files)),
-    'card-bulk-commit': () => {
-      const top = stack[stack.length - 1]; if (!top || top.type !== 'cardbulk') return;
-      const st = top.state, list = st.rows.filter(r => r.on && (r.name || r.mobile || r.phone || r.email));
-      list.forEach(r => S.upsert('card', { name: (r.name || '').trim() || '(이름 없음)', title: r.title || '', dept: r.dept || '', org: (r.org || '').trim(), mobile: r.mobile || '', phone: r.phone || '', email: r.email || '', address: r.address || '', linkType: r.linkType || '', linkId: r.linkId || '', metAt: st.metAt || U.today(), metWhere: st.metWhere || '', tags: [], memo: cardMemo(r), photo: r.photo || '' }));
-      closeDrawer();
-      const linked = list.filter(r => r.linkId).length;
-      toast(`명함 ${list.length}장을 등록했어요.${linked ? ` ${linked}장은 사업체·기관에 연결했고,` : ''}${list.length - linked ? ` ${list.length - linked}장은 '분류 대기'에서 사업체·기관으로 나눌 수 있어요.` : ''}`);
-      if (route() !== 'cards') location.hash = '#/cards'; else render();
-    },
-    'card-idx': el => { V.ui.cards.idx = el.dataset.idx; render(); },
-    'card-link-none': () => { V.ui.cards.link = 'none'; },
     'bulk-commit': () => {
       const top = stack[stack.length - 1];
       if (!top || top.type !== 'bulk') return;
@@ -2008,29 +1825,14 @@ window.App = (() => {
       closeDrawer();
       V.ui.biz.period = 'all';
       if (route() !== 'biz') location.hash = '#/biz';
-      toast(`사업체 ${r.biz}곳을 등록했습니다${r.cards ? ` (담당자 명함 ${r.cards}장 포함)` : ''}. 주소로 지도 위치를 찾는 중입니다.`);
+      toast(`사업체 ${r.biz}곳을 등록했습니다${r.cards ? ` (담당자 ${r.cards}명 포함)` : ''}. 주소로 지도 위치를 찾는 중입니다.`);
     },
-    'card-link-to': el => {
-      const { id, kind, target } = el.dataset;
-      const x = S.linkCard(id, kind, target);
-      if (!x) return;
-      bigMap?.closePopup();
-      toast(`명함을 '${x.name}'에 연결했어요.${M.hasPos(S.find(kind, target)) ? '' : ' 그곳에 위치가 없어 지도에는 아직 안 나와요. 위치를 지정해 주세요.'}`);
+    'rv-del': async el => {
+      const r = (S.get().reviews || []).find(x => x.id === el.dataset.id); if (!r) return;
+      if (!(await confirmBox('이 후기를 지울까요?', (r.content || '').slice(0, 60), '지우기'))) return;
+      S.remove('rev', r.id);
       if (drawerOpen()) renderDrawer(true);
-    },
-    'card-autolink': async () => {
-      const list = S.get().cards.filter(c => !c.linkType && !(c.tags || []).includes('개인')).map(c => [c, S.matchPlaces(c)]).filter(([, m]) => m.length === 1);
-      if (!list.length) return;
-      if (!(await confirmBox(`명함 ${list.length}장을 연결할까요?`, list.slice(0, 6).map(([c, [m]]) => `${c.org} → ${m.x.name}(${m.kind === 'biz' ? '사업체' : '네트워크'})`).join(', ') + (list.length > 6 ? ` 외 ${list.length - 6}장` : '') + '. 그곳에 위치가 없으면 명함의 위치를 가져와요.', '연결'))) return;
-      list.forEach(([c, [m]]) => S.linkCard(c.id, m.kind, m.x.id));
-      toast(`명함 ${list.length}장을 연결했어요.`);
-    },
-    triage: (el, fd) => {
-      const c = S.find('card', el.dataset.id);
-      if (!c) return;
-      const to = el.dataset.to;
-      if (to === 'personal') { S.upsert('card', { id: c.id, tags: [...new Set([...(c.tags || []), '개인'])] }); toast('개인 연락처로 두었습니다. 분류 대기 목록에서 빠집니다.'); return; }
-      registerFromCard(c, to, c.org || c.name, D.guessCategory(c.org || c.name), fd);
+      toast('후기를 지웠어요.');
     },
     'ai-summary': async el => {
       const b = S.find('biz', el.dataset.id);
@@ -2076,11 +1878,10 @@ window.App = (() => {
       catch (err) { toast('키를 저장하지 못했습니다: ' + err.message, 'error'); }
     },
     'clear-aikey': async () => {
-      if (!(await confirmBox('AI 키를 삭제할까요?', '명함 자동 입력, 기초 조사, 요약 기능이 꺼집니다.', '삭제'))) return;
+      if (!(await confirmBox('AI 키를 삭제할까요?', '기초 조사, 요약, 구매 사진 읽기 기능이 꺼집니다.', '삭제'))) return;
       await AI.setKey(''); if (S.REMOTE) await S.refresh(); render(); toast('AI 키를 삭제했습니다.');
     },
     'net-cat': el => { V.ui.net.cat = el.dataset.cat; render(); },
-    'card-link': el => { V.ui.cards.link = el.dataset.link; render(); },
     'map-layer': el => { const k = el.dataset.layer; V.ui.map[k] = !V.ui.map[k]; render(); },
     'map-stage': el => {
       const s = V.ui.map.stages; const k = el.dataset.stage; if (el.checked) s.add(k); else s.delete(k);
@@ -2297,58 +2098,6 @@ window.App = (() => {
         toast('새로 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. (' + (err && err.message || err) + ')', 'error');
       } finally { btn.disabled = false; btn.classList.remove('spinning'); }
     },
-    'at-month': el => { const [y, m] = AT.ui.month.split('-').map(Number); const d = new Date(y, m - 1 + +el.dataset.d, 1); AT.ui.month = `${d.getFullYear()}-${U.pad(d.getMonth() + 1)}`; render(); },
-    'at-year': el => { const y = +AT.ui.month.slice(0, 4) + +el.dataset.d; AT.ui.month = `${y}-${AT.ui.month.slice(5, 7)}`; render(); },
-    'at-goto': el => { AT.ui.month = el.dataset.m; AT.ui.view = 'month'; render(); },
-    'at-view': el => { AT.ui.view = el.dataset.v; render(); },
-    'at-pastetbl': () => { AT.ui.pasteTbl = !AT.ui.pasteTbl; bindAttend(); $('#atTblText')?.focus(); },
-    'at-pastetbl-read': () => {
-      const found = AT.parsePaste($('#atTblText').value);
-      if (!found.length) return toast('표를 찾지 못했어요. "성명"과 "9월", "1일 2일 …" 머리줄까지 함께 복사해 주세요.', 'error');
-      AT.ui.pasteTbl = false; AT.ui.imp = { file: '붙여넣은 표', found }; bindAttend();
-    },
-    'at-apply': el => { AT.applyAll(el.dataset.v); },
-    'at-undo': () => AT.undo(),
-    'at-src-del': async el => {
-      const src = el.dataset.src;
-      if (!(await confirmBox('불러온 자료를 지울까요?', `'${src}'로 들어온 출석 기록과, 그때 새로 만든 참여자(다른 달 기록이 없는 사람)를 지워요. 바로 되돌릴 수 있어요.`, '지우기'))) return;
-      const r = AT.removeSrc(src); toast(`기록 ${r.recs}건${r.people ? `, 참여자 ${r.people}명` : ''}을 지웠어요.`, '', { undo: r.undo });
-    },
-    'at-month-clear': async () => {
-      if (!(await confirmBox(`${V.monthLabel(AT.ui.month)} 출석 기록을 모두 지울까요?`, '참여자 명단은 그대로 두고 이 달 칸만 비워요. 바로 되돌릴 수 있어요.', '모두 지우기'))) return;
-      const r = AT.clearMonth(); toast(`${r.n}명의 이 달 기록을 지웠어요.`, '', { undo: r.undo });
-    },
-    'at-group': el => { AT.ui.group = el.dataset.g; bindAttend(); },
-    'at-fill': async () => {
-      if (!(await confirmBox('기본 시간으로 채울까요?', `${V.monthLabel(AT.ui.month)} 평일 중 비어 있는 칸만 참여자별 요일 시간으로 채워요. 공휴일은 공가로 들어가요. 이미 적힌 칸은 그대로 둬요.`, '채우기'))) return;
-      const n = AT.fillMonth(); toast(n ? `${n}칸을 채웠어요. 휴무·병가 등은 칠하기로 바꾸세요.` : '채울 빈 칸이 없어요.');
-    },
-    'at-meta': () => { AT.saveMeta($('#atHol').value, $('#atBase').value, $('#atGoal').value); toast('공휴일·기준 일수·목표 훈련시간을 저장했어요.'); },
-    'at-fill-one': el => { const p = S.find('jp', el.dataset.id); const n = AT.fillMonth([el.dataset.id]); toast(n ? `${p ? p.name : ''}: 빈 칸 ${n}개를 기본 시간으로 채웠어요.` : `${p ? p.name : ''}: 채울 빈 칸이 없어요.`); },
-    'at-shortonly': () => { AT.ui.shortOnly = !AT.ui.shortOnly; bindAttend(); },
-    'at-find': el => { if (AT.findRow(el.dataset.id) < 0) { bindAttend(); AT.findRow(el.dataset.id); } },
-    'at-xlsx': () => AT.xlsx(),
-    'at-print': () => printHtml(fitAttend()),
-    'at-padd': () => { AT.addPerson(); toast('참여자 줄을 추가했어요. 이름과 날짜를 적어 주세요.'); setTimeout(() => { const i = [...document.querySelectorAll('#atPeople [data-field="name"]')].find(x => !x.value); i?.focus(); }, 50); },
-    'at-paste': () => { AT.ui.paste = !AT.ui.paste; AT.ui.showPeople = true; bindAttend(); $('#atPasteText')?.focus(); },
-    'at-paste-commit': () => { const r = AT.pasteCommit($('#atPasteText').value, $('#atPasteType').value, $('#atPasteSub').value); AT.ui.paste = false; toast(`${r.added}명을 추가했어요.${r.skipped ? ` (이미 있는 ${r.skipped}명은 건너뜀)` : ''}`); bindAttend(); },
-    'at-pdel': async el => { const p = S.find('jp', el.dataset.id); if (!p) return; if (!(await confirmBox('참여자를 삭제할까요?', `'${p.name || '이름 없음'}'과 이 사람의 출석 기록을 모두 지워요. 바로 되돌릴 수 있어요.`, '삭제'))) return; const undo = AT.removePerson(p.id); toast('참여자를 삭제했어요.', '', { undo }); },
-    'at-import': () => {
-      const f = document.createElement('input'); f.type = 'file'; f.accept = '.xlsx,.xls';
-      f.onchange = async () => {
-        const file = f.files[0]; if (!file) return;
-        try {
-          const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { cellStyles: true });
-          const found = AT.parseWorkbook(wb, file.name);
-          if (!found.length) return toast('출석부 표를 찾지 못했어요. "성명"과 "1일, 2일…" 머리줄이 있는 엑셀인지 확인하세요.', 'error');
-          AT.ui.imp = { file: file.name, found }; bindAttend();
-        } catch (err) { toast('엑셀을 읽지 못했어요: ' + err.message, 'error'); }
-      };
-      f.click();
-    },
-    'at-imp-toggle': el => { AT.ui.imp.found[+el.dataset.i].on = el.checked; },
-    'at-imp-cancel': () => { AT.ui.imp = null; bindAttend(); },
-    'at-imp-commit': () => { const r = AT.commitImport(); toast(`참여자 ${r.people}명 추가, 출석 기록 ${r.recs}건을 불러왔어요.`); render(); },
     'gl-mode': el => { V.ui.perf.glMode = el.dataset.mode; render(); },
     'gl-year': el => { V.ui.perf.glYear = +el.dataset.year; render(); },
     'goal-save': async () => {
@@ -2508,7 +2257,7 @@ window.App = (() => {
       // 연락만 한 곳 → 등록 화면을 열어 직접 입력 (저장하면 이 연락 기록도 그곳으로 이어진다)
       const b = S.find('biz', el.dataset.id); if (!b) return;
       const kind = el.dataset.kind === 'net' ? 'net' : 'biz';
-      // 연락이력에 적은 담당자(예: '김재윤 부장')를 이름·직함으로 나눠 채우고, 전화번호도 넘긴다 → 저장하면 명함까지 만들어져 사업체 탭에 보인다
+      // 연락이력에 적은 담당자(예: '김재윤 부장')를 이름·직함으로 나눠 채우고, 전화번호도 넘긴다 → 저장하면 담당자까지 만들어져 사업체 탭에 보인다
       const cn = (S.actsOf('biz', b.id).find(a => a.contactName) || {}).contactName || '';
       const m = cn.split(/[\/,]/)[0].trim().match(/^(\S+)\s*(.*)$/) || [];
       const preset = { name: b.name, phone: b.phone || '', address: b.address || '', cName: m[1] || '', cTitle: (m[2] || '').trim(), cPhone: b.phone || '', ...(b.programs && b.programs.length ? { programs: b.programs } : {}), ...(kind === 'net' ? { category: D.guessCategory(b.name) || '' } : { stage: b.stage, discoveredAt: b.discoveredAt, jobs: b.jobs || '' }) };
@@ -2772,7 +2521,7 @@ window.App = (() => {
       S.saveSettings({ cityMapUrl: v }); toast('화성시 대시보드 주소를 저장했습니다.');
     },
     'data-clear': async () => {
-      if (!(await confirmBox('모든 데이터를 지울까요?', '사업체, 명함, 기관, 활동 기록, 일정이 모두 삭제됩니다. 되돌릴 수 없으니 먼저 엑셀이나 백업 파일로 저장해 두세요.', '모두 지우기'))) return;
+      if (!(await confirmBox('모든 데이터를 지울까요?', '사업체, 담당자, 기관, 활동 기록, 일정이 모두 삭제됩니다. 되돌릴 수 없으니 먼저 엑셀이나 백업 파일로 저장해 두세요.', '모두 지우기'))) return;
       const next = D.empty();
       next.settings = { ...S.get().settings };
       await S.replace(next);
@@ -2826,7 +2575,7 @@ window.App = (() => {
       if (ev.key === 'Escape') {
         if (!$('#confirmLayer').hidden) return $('#confirmCancel').click();
         if (!$('#searchLayer').hidden) return closeSearch();
-        if (drawerOpen()) return (stack.length > 1 ? A['dr-back']() : closeDrawer());
+        if (drawerOpen()) return tryClose(stack.length > 1 ? A['dr-back'] : closeDrawer);
       }
       if (ev.key === 'Enter' && ev.target.matches('[data-act][tabindex]')) ev.target.click();
     });
@@ -2840,7 +2589,6 @@ window.App = (() => {
       if (reads.length) { push({ type: 'kead', state: IMP.keadPlan(reads) }, false); return; }
       handleBizFile(files[0]);
     };
-    $('#globalCardPhoto').onchange = ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) handleCardPhoto(f); };
     $('#scopeSel').onchange = ev => S.setScope(ev.target.value);
     S.onSync(renderSync);
     renderSync(S.sync);
@@ -2857,7 +2605,8 @@ window.App = (() => {
         const [k, id] = srItems[srIndex]; closeSearch(); openDetail(k, id, false);
       }
     });
-    $('#scrim').onclick = closeDrawer;
+    $('#scrim').onclick = () => tryClose();
+    drawer.addEventListener('input', ev => { if (ev.target.closest('#entityForm, .rv-form')) formDirty = true; });
     document.addEventListener('change', ev => {
       const cd = ev.target.closest('[data-cl-date]');
       if (cd) { if (!allowed([['clients', 2]])) return; const c = S.find('cl', cd.dataset.id); if (c) S.upsert('cl', { id: c.id, stages: { ...(c.stages || {}), [cd.dataset.clDate]: cd.value } }); return; }
@@ -2909,6 +2658,17 @@ window.App = (() => {
     document.addEventListener('submit', async ev => {
       const form = ev.target;
       ev.preventDefault();
+      if (form.dataset.rv) {
+        const [kind, id] = form.dataset.rv.split(':');
+        if (!allowed([[KIND_MENU[kind] || 'biz', 2]])) return;
+        const content = form.elements.content.value.trim(), rating = +((form.querySelector('[name=rating]:checked') || {}).value || 0);
+        if (!rating) return toast('별점을 골라 주세요.', 'error');
+        if (!content) { form.elements.content.focus(); return toast('후기 내용을 한두 줄 써 주세요.', 'error'); }
+        form.reset(); formDirty = false;
+        S.upsert('rev', { targetType: kind, targetId: id, date: U.today(), rating, content, staff: S.me() || '' });
+        renderDrawer(true);
+        return toast('후기를 남겼어요.');
+      }
       if (form.id === 'entityForm') { const k = KIND_MENU[form.dataset.form]; if (!allowed(k ? [[k, 2]] : null)) return; const m = form.elements.regMode?.value; if ((m === 'net' || m === 'biz') && !allowed([[KIND_MENU[m], 2]])) return; return onSubmit(form); }
       if (form.dataset.form === 'quick-log' && !allowed([[KIND_MENU[form.dataset.kind] || 'biz', 2]])) return;
       if (!allowed(FORM_GATES[form.dataset.form])) return;
@@ -3074,15 +2834,8 @@ window.App = (() => {
       if (inlineEdit) {
         inlineEdit = false;
         if (route() === 'contacts') $('#ctResults').innerHTML = R.contactsResults();
-        if (route() === 'attend') setTimeout(() => {
-          const a = document.activeElement, id = a && a.dataset && a.dataset.id, fd = a && a.dataset && a.dataset.field;
-          bindAttend();
-          if (id && fd) $(`#atPeople [data-id="${id}"][data-field="${fd}"]`)?.focus({ preventScroll: true });
-        }, 0);
-
       }
-      if (route() === 'attend' && $('#atResults')) { bindAttend(); renderNav(); }
-      else if (route() === 'map' && V.ui.map.mode !== 'city' && bigMap && $('#mapList')) softMap();
+      if (route() === 'map' && V.ui.map.mode !== 'city' && bigMap && $('#mapList')) softMap();
       else if (route() !== 'map' || !drawerOpen()) render(); else { refreshMap(false); renderNav(); }
       if (drawerOpen() && ['detail', 'client'].includes(stack[stack.length - 1]?.type)) renderDrawer(true);
     });

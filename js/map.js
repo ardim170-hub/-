@@ -142,19 +142,19 @@ window.M = (() => {
   function popupHtml(kind, x) {
     if (kind === 'card') {
       return `<div class="pop-name">${U.esc(x.org || x.name)}</div><div class="pop-meta">분류 대기 명함 · ${U.esc(x.name)} ${U.esc(x.title || '')}<br>${U.esc(x.address || '')}</div>
-        <div class="inline">${V.triageButtons(x)}</div><div class="inline pop-actions">${soloBtn(kind, x)}</div>`;
+        <div class="inline pop-actions">${soloBtn(kind, x)}</div>`;
     }
     const sup = kind === 'biz' ? S.supportOf(x).types : [];
     const meta = kind === 'biz'
       ? `${sup.map(t => `<b style="color:${t === '지원고용' ? D.MAP_COLORS.employ : D.MAP_COLORS.training}">${t}</b> · `).join('')}${U.esc(x.stage)} · ${U.esc(x.industry || '')} · ${U.esc(x.area || '')}`
       : `${U.esc(x.category)} · 관계 ${U.esc(x.status)} · ${U.esc(x.area || '')}`;
-    // 연결된 명함: 이름을 누르면 명함 상세, 전화 아이콘은 바로 걸기
+    // 연결된 담당자: 이름을 누르면 담당자 상세, 전화 아이콘은 바로 걸기
     const cards = S.cardsOf(kind, x.id);
     const telOf = c => String(c.mobile || c.phone || '').replace(/[^0-9+]/g, '');
     const tone = kind === 'biz' ? S.bizTone(x) : S.isHome(x) ? 'home' : 'net';
     const cardList = cards.length
       ? `<ul class="pop-cards">${cards.slice(0, 4).map(c => `<li><button type="button" class="linklike" data-act="open" data-kind="card" data-id="${c.id}">${U.esc(c.name)}</button> <span class="pop-meta">${U.esc([c.dept, c.title].filter(Boolean).join(' · '))}</span>${telOf(c) ? ` <a class="pop-tel" href="tel:${telOf(c)}">${U.esc(c.mobile || c.phone)}</a>` : ''}</li>`).join('')}${cards.length > 4 ? `<li class="pop-meta">외 ${cards.length - 4}장</li>` : ''}</ul>`
-      : '<div class="pop-meta pop-nocard">연결된 명함 없음</div>';
+      : '<div class="pop-meta pop-nocard">등록된 담당자 없음</div>';
     return `<div class="pop tone-${tone}"><div class="pop-kind">${{ biz: '사업체 개발', placed: '취업 연계', employ: '지원고용 진행', training: '현장훈련 진행', net: '기관', home: '우리 복지관' }[tone]}</div>
       <div class="pop-name">${U.esc(x.name)}</div><div class="pop-meta">${meta}${x.approx ? '<br>읍면동 중심의 대략적 위치' : ''}</div>
       ${x.address ? `<div class="pop-addr">${V.I.map} ${U.esc(x.address)} <button class="linklike" type="button" data-act="copy" data-v="${U.esc(x.address)}">복사</button></div>` : ''}

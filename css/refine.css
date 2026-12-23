@@ -224,3 +224,64 @@ body[data-sec="tools"] #scopeSel, body[data-sec="tools"] .topbar [data-act="togg
 .req-contact label { font-size: 13.5px; font-weight: 600; color: var(--text); }
 .req-contact .input { width: 200px; }
 .gate-acts a.btn { text-decoration: none; }
+
+/* ---------- 상세·등록 창: 오른쪽 서랍 → 화면 가운데 창 (휴대폰은 전체 화면 그대로) ---------- */
+@media (min-width: 721px) {
+  .drawer {
+    top: 50%; left: 50%; right: auto; bottom: auto;
+    width: min(920px, calc(100vw - 48px)); height: auto; max-height: calc(100vh - 56px);
+    border-radius: 16px; overflow: clip; border: 0;
+    box-shadow: 0 24px 64px rgba(16, 24, 40, .22), 0 2px 6px rgba(16, 24, 40, .06);
+    transform: translate(-50%, -47%) scale(.97); opacity: 0; visibility: hidden; pointer-events: none;
+    transition: transform var(--t-slow, 320ms) var(--ease, ease), opacity var(--t-mid, 200ms) var(--ease, ease), visibility 0s linear var(--t-slow, 320ms);
+  }
+  .drawer.open { transform: translate(-50%, -50%); opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  .drawer-inner { height: auto; max-height: calc(100vh - 56px); }
+  .dr-body { flex: 1 1 auto; min-height: 0; }
+  .scrim { background: rgba(25, 31, 40, .42); backdrop-filter: blur(2px); }
+  .dr-head { padding: 18px 26px 14px; }
+  .dr-body { padding: 20px 26px 28px; }
+  .dr-foot { padding: 12px 26px; background: var(--surface-2); }
+
+  /* 등록 양식(왼쪽 항목 이름 + 오른쪽 입력)의 줄 간격 고르게 */
+  .drawer #entityForm .field { row-gap: 0; }
+  .drawer #entityForm .field > label { gap: 4px; }
+  .drawer #entityForm .field > .hint, .drawer #entityForm .field > .errmsg { margin-top: 4px; }
+  .drawer #entityForm .field > :last-child { margin-bottom: 8px; }
+}
+
+/* 현장 모드 아래 버튼: 명함 찍기를 빼서 한 칸 */
+.fm-dock { grid-template-columns: 1fr; }
+
+/* ---------- 후기 ---------- */
+.stars { display: inline-flex; gap: 1px; color: #D0D5DD; font-style: normal; line-height: 1; }
+.stars i { font-style: normal; font-size: 15px; }
+.stars.sm i { font-size: 13px; }
+.stars i.on { color: #F5A524; }
+.rv-avg { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; }
+.rv-avg b { font-size: 15px; color: var(--navy); }
+.rv-badge { background: #FFF6E5; color: #9A5B00; border: 1px solid #FBE3B5; }
+.rv-badge small { font-weight: 500; opacity: .8; margin-left: 2px; }
+.rv-form { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); margin-bottom: 10px; }
+.rv-form .textarea { background: var(--surface); min-height: 60px; }
+.rv-pick { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: 2px; }
+.rv-pick label { cursor: pointer; }
+.rv-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.rv-pick i { font-style: normal; font-size: 24px; color: #D0D5DD; transition: color var(--t-fast, 150ms) var(--ease, ease), transform var(--t-fast, 150ms) var(--ease, ease); display: inline-block; }
+.rv-pick label:hover i, .rv-pick label:hover ~ label i, .rv-pick input:checked + i, .rv-pick label:has(input:checked) ~ label i { color: #F5A524; }
+.rv-pick label:active i { transform: scale(.88); }
+.rv-pick input:focus-visible + i { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.rv-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.rv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.rv-list li { padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.rv-list li:last-child { border-bottom: 0; }
+.rv-top { display: flex; align-items: center; gap: 8px; }
+.rv-top .rv-del { margin-left: auto; width: 28px; height: 28px; opacity: .55; }
+.rv-top .rv-del:hover { opacity: 1; color: var(--danger); }
+.rv-list p { margin: 4px 0 0; white-space: pre-wrap; line-height: 1.55; color: var(--text); }
+
+/* unslop(heydamir, CC BY 4.0) 한국어 화면 규칙: 단어 중간에서 줄이 끊기지 않게, 창 머리글은 색 번짐 없이 띠 하나로 */
+body { word-break: keep-all; overflow-wrap: break-word; }
+.field label .req { display: inline; flex: none; padding: 0; margin: 0; border: 0; background: none; }
+#drawerInner[data-tone]:not([data-tone=""]) .dr-head { background: var(--surface); border-top-width: 4px; }
+em, i { font-style: normal; }
