@@ -86,7 +86,9 @@ window.D = (() => {
 
   /** 지도 표시 색: 사업체 개발(노랑) · 취업 연계(주황) · 지원고용(빨강) · 현장훈련(보라) · 기관(검정) · 우리 복지관(금색 별) */
   /** 사용자별 메뉴 권한: 숨김 < 보기만 < 등록·수정 < 삭제까지 */
-  const PERM_MENUS = [['biz', '사업체 개발'], ['map', '지도'], ['cards', '담당자'], ['network', '네트워크'], ['schedule', '일정'], ['contacts', '연락이력'], ['clients', '이용자'], ['perf', '실적'], ['orgsync', '복지관 실적 시트 보내기'], ['purchase', '구매·지출']];
+  const PERM_MENUS = [['biz', '사업체 개발'], ['map', '지도'], ['cards', '담당자'], ['network', '네트워크'], ['schedule', '일정'], ['contacts', '연락이력'], ['clients', '이용자'], ['perf', '실적'], ['orgsync', '복지관 실적 시트 보내기'], ['purchase', '구매·지출'], ['tools', '업무도구']];
+  /** 바깥 계정(개인 구글·카카오·다른 기관)의 기본 권한: 업체 정보 보기만. 개인정보·돈이 있는 메뉴는 숨김 (Code.gs OUT_PERMS 와 같게) */
+  const OUT_PERMS = { biz: 'view', map: 'view', cards: 'view', network: 'view', schedule: 'view', contacts: 'view', clients: 'none', perf: 'none', orgsync: 'none', purchase: 'none', tools: 'none' };
   /** 이용자 과정도 (현장중심): 단계 순서대로 */
   const CLIENT_STAGES = ['대기자', '초기면접', '직업상담', '사례회의', '직업재활계획서', '훈련대기', '현장훈련', '취업대기', '취업알선', '취업'];
   /** 사업체와 연결하는 단계 (예: 문○○ - ○○병원 (취업)) */
@@ -378,5 +380,5 @@ window.D = (() => {
     };
   }
 
-  return { CLIENT_STAGES, CLIENT_BIZ_STAGES, CLIENT_NEEDS, BUILTIN_PROGRAMS, progLabel, progFull, setCustomPrograms, setCustomItems, customItems, isBuiltinItem, PERM_MENUS, PERM_LEVELS, PERM_RANK, SUPPORT_TYPES, SUPPORT_LABEL, MAP_COLORS, CONTACT_RESULTS, CONTACT_STATUS, PROCEDURES, TRIP_METHODS, TRIP_REPORTS, PERF_SETS, DEFAULT_PERF_BY_PROGRAM, suggestPerf, BOUNDS, areaAt, GUS, GU, guOf, detectArea, guessCategory, DEFAULT_LINKS, AREAS, AREA_BY_NAME, CITY_CENTER, CITY_DASHBOARD_URL, STAGES, STAGE, ACTIVE_STAGES, PROGRAMS, PROGRAM, INDUSTRIES, INDUSTRY_LIST, SOURCES, NET_CATEGORIES, NET_STATUS, ACT_TYPES, EVENT_TYPES, MANDATORY, mandatoryCount, demo, empty };
+  return { CLIENT_STAGES, CLIENT_BIZ_STAGES, CLIENT_NEEDS, BUILTIN_PROGRAMS, progLabel, progFull, setCustomPrograms, setCustomItems, customItems, isBuiltinItem, PERM_MENUS, OUT_PERMS, PERM_LEVELS, PERM_RANK, SUPPORT_TYPES, SUPPORT_LABEL, MAP_COLORS, CONTACT_RESULTS, CONTACT_STATUS, PROCEDURES, TRIP_METHODS, TRIP_REPORTS, PERF_SETS, DEFAULT_PERF_BY_PROGRAM, suggestPerf, BOUNDS, areaAt, GUS, GU, guOf, detectArea, guessCategory, DEFAULT_LINKS, AREAS, AREA_BY_NAME, CITY_CENTER, CITY_DASHBOARD_URL, STAGES, STAGE, ACTIVE_STAGES, PROGRAMS, PROGRAM, INDUSTRIES, INDUSTRY_LIST, SOURCES, NET_CATEGORIES, NET_STATUS, ACT_TYPES, EVENT_TYPES, MANDATORY, mandatoryCount, demo, empty };
 })();

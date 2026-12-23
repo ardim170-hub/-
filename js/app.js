@@ -75,7 +75,7 @@ window.App = (() => {
   /** 메뉴를 눌렀을 때 갈 곳: 사업체·네트워크는 볼 수 있는 첫 탭 */
   const narrow = () => !!(window.matchMedia && matchMedia('(max-width: 720px)').matches);
   const hrefOf = k => { const t = hubTabsOf(k); if (k === 'contacts' && t.length) return narrow() && t.includes('field') ? 'field' : (t.includes('contacts') ? 'contacts' : t[0]); return t.length ? t[0] : (k === 'biz' ? HUB_R.find(x => S.level(x) >= 1) || 'biz' : k); };
-  const canSee = k => { const t = hubTabsOf(k); if (t.length) return true; return k === 'biz' ? HUB_R.some(x => S.level(x) >= 1) : !MENU_NAME[k] || S.level(k) >= 1; };
+  const canSee = k => { if (/^t-/.test(k)) return S.level('tools') >= 1; const t = hubTabsOf(k); if (t.length) return true; return k === 'biz' ? HUB_R.some(x => S.level(x) >= 1) : !MENU_NAME[k] || S.level(k) >= 1; };
 
   /* ---------- Toast / Confirm ---------- */
   function toast(msg, type = '', opt = {}) {
@@ -408,7 +408,8 @@ window.App = (() => {
       ...Object.fromEntries(['people', 'connect', 'cost', 'backup', 'check'].map(t => ['d' + t, S.isAdmin() ? [() => { V.ui.dataTab = t; return V.dataPage(); }, bindData] : [() => `<div class="panel"><div class="empty"><strong>데이터 관리는 관리자만 볼 수 있어요</strong>사업체·네트워크·연락이력·일정·실적·명령부 등록과 삭제는 그대로 할 수 있어요.<br>내 계정: <b>${U.esc(S.accessInfo().me || '(확인 안 됨)')}</b> · 이 PC 사용자는 왼쪽 아래에서 바꿀 수 있어요.<div><a class="btn" href="#/dashboard">대시보드로</a></div></div></div>`]])),
     };
     let [html, after] = pages[r] || pages.dashboard;
-    if (MENU_NAME[r] && S.level(r) < 1) [html, after] = [() => `<div class="panel"><div class="empty"><strong>${MENU_NAME[r]} 메뉴는 볼 권한이 없어요</strong>관리자에게 권한을 요청하세요.<div><a class="btn" href="#/dashboard">대시보드로</a></div></div></div>`, null];
+    const gateKey = /^t-/.test(r) ? 'tools' : r;
+    if (MENU_NAME[gateKey] && S.level(gateKey) < 1) [html, after] = [() => `<div class="panel"><div class="empty"><strong>${MENU_NAME[gateKey]} 메뉴는 볼 권한이 없어요</strong>관리자에게 권한을 요청하세요.<div><a class="btn" href="#/dashboard">대시보드로</a></div></div></div>`, null];
     try {
       V.ui.hubAllowed = hubTabsOf('biz');
       keepDrafts(() => { view.innerHTML = groupTabs(r) + html(); after && after(); });
@@ -904,7 +905,7 @@ window.App = (() => {
   async function savePerms(email, p) {
     let all = {};
     try { all = JSON.parse(S.get().settings.perms || '{}') || {}; } catch { all = {}; }
-    const clean = Object.fromEntries(Object.entries(p || {}).filter(([k, v]) => v !== (k === 'map' ? 'view' : 'full')));
+    const clean = Object.fromEntries(Object.entries(p || {}).filter(([k, v]) => v !== V.permBase(email, k)));
     if (Object.keys(clean).length) all[email] = clean; else delete all[email];
     await S.saveSettings({ perms: JSON.stringify(all) });
   }
@@ -2429,6 +2430,7 @@ window.App = (() => {
       let why = '';
       if (what === 'reject') { why = window.prompt(`${who}의 가입 신청을 거절할까요? 신청한 사람에게 보일 메모를 적을 수 있어요 (비워도 돼요).`, ''); if (why === null) return; }
       if (what === 'block' && !(await confirmBox('이 계정을 막을까요?', `${who}은(는) 앱과 웹사이트 모두 들어올 수 없게 돼요. 나중에 '막은 계정'에서 풀 수 있어요.`, '차단'))) return;
+      if (what === 'allow' && role === 'admin' && V.isOut(email) && !(await confirmBox('바깥 계정을 관리자로 할까요?', `${who}은(는) 복지관 계정이 아니에요. 관리자가 되면 이용자 개인정보까지 모든 메뉴를 보고 고칠 수 있어요.`, '관리자로'))) return;
       el.disabled = true;
       try {
         const out = await S.call('api_decideAccess', { email, action: what, role, why });
@@ -2455,7 +2457,8 @@ window.App = (() => {
     'acc-perm-open': el => { V.ui.accOpen = V.ui.accOpen === el.dataset.email ? '' : el.dataset.email; render(); },
     'acc-preset': async el => {
       const { email, preset } = el.dataset;
-      const p = D.PERM_MENUS.reduce((o, [k]) => ({ ...o, [k]: k === 'map' ? (preset === 'none' ? 'none' : 'view') : preset }), {});
+      // 바깥 계정은 개인정보·돈이 있는 메뉴(기본 숨김)를 한 번에 열지 않는다
+      const p = D.PERM_MENUS.reduce((o, [k]) => ({ ...o, [k]: V.isOut(email) && D.OUT_PERMS[k] === 'none' ? V.permOf(email, k) : k === 'map' ? (preset === 'none' ? 'none' : 'view') : preset }), {});
       await savePerms(email, p);
       toast(`${email}: ${{ full: '전부 허용', edit: '삭제만 막기', view: '보기만' }[preset]}으로 정했어요.`);
     },

@@ -130,8 +130,10 @@ function authLogin_(b) {
  * 업무판 DB 시트는 통째로, 팀 시트는 '직업평가' 탭만 (다른 탭은 메뉴 권한을 거치는 api_load로만 본다) */
 var EMP_SHEET_DEFAULT = '1kFmBphgeNpEEyRizAqTBGyC1Xovdl_2fgdI8W12C6V4';
 function api_sheet(p) {
-  requireMember_();
+  var acc = requireMember_();
   p = p || {};
+  // 업무도구 시트에는 참여자 개인정보가 있다: 보기 권한은 읽기만, 등록·수정 권한부터 쓰기
+  if (level_(acc, 'tools') < (p.op === 'get' || p.op === 'meta' ? 1 : 2)) throw new Error('업무도구 권한이 없어요. 관리자에게 요청하세요.');
   var id = String(p.spreadsheetId || ''), team = book_().getId();
   var emp = String(readSettings_().empSheet || EMP_SHEET_DEFAULT);
   var tabOf = function (rg) { var m = String(rg || '').match(/^'?(.*?)'?!/); return m ? m[1] : String(rg || ''); };
@@ -339,7 +341,10 @@ function access_() {
   var allowed = !!me && !blocked && (admin || listed || (!approval && orgGoogle_(me)));
   var perms = {};
   if (!admin && me) { try { perms = (JSON.parse(st.perms || '{}') || {})[me] || {}; } catch (e) { perms = {}; } }
-  return { me: me, owner: owner, admin: admin, allowed: allowed, blocked: blocked, approval: approval, perms: perms };
+  // 바깥 계정(개인 구글·카카오·다른 기관)은 업체 정보 보기만 기본으로. 이용자·업무도구·실적·구매는 관리자가 따로 열어 줘야 한다
+  var outside = !admin && !!me && !orgGoogle_(me);
+  if (outside) perms = Object.assign({}, OUT_PERMS, perms);
+  return { me: me, owner: owner, outside: outside, admin: admin, allowed: allowed, blocked: blocked, approval: approval, perms: perms };
 }
 
 /* ---------- 들어오기 요청 ----------
@@ -470,7 +475,9 @@ function api_setApproval(on) {
 /* ---------- 메뉴별 권한 ----------
  * 설정 시트 'perms' = { 이메일: { biz: 'none'|'view'|'edit'|'full', ... } }. 정하지 않은 메뉴는 'full'(전부 허용). 관리자는 늘 'full'. */
 var PERM_RANK = { none: 0, view: 1, edit: 2, full: 3 };
-var SHEET_MENU = { '사업체': ['biz'], '네트워크': ['network'], '명함': ['cards'], '후기': ['biz', 'network'], '일정': ['schedule'], '실적입력': ['perf'], '출장특근': ['orders'], '활동기록': ['biz', 'network', 'contacts'], '일자리참여자': ['attend'], '출석부': ['attend'], '훈련일정': ['schedule'], '이용자관리': ['clients'] };
+var SHEET_MENU = { '사업체': ['biz'], '네트워크': ['network'], '명함': ['cards'], '후기': ['biz', 'network'], '일정': ['schedule'], '실적입력': ['perf'], '출장특근': ['orders'], '활동기록': ['biz', 'network', 'contacts'], '훈련일정': ['schedule'], '이용자관리': ['clients'], '구매기록': ['purchase'] };
+/** 바깥 계정의 기본 메뉴 권한 (화면 data.js 의 OUT_PERMS 와 같게) */
+var OUT_PERMS = { biz: 'view', map: 'view', cards: 'view', network: 'view', schedule: 'view', contacts: 'view', clients: 'none', perf: 'none', orders: 'none', orgsync: 'none', purchase: 'none', tools: 'none' };
 function level_(acc, menu) {
   if (acc.admin) return 3;
   var v = acc.perms && acc.perms[menu];
@@ -522,7 +529,13 @@ function api_load(schema) {
     if (!acc.admin) { delete settings.admins; delete settings.members; delete settings.perms; delete settings.requests; delete settings.blocked; delete settings.accInfo; }
     // 숨김 메뉴의 시트는 아예 보내지 않는다
     Object.keys(SHEET_MENU).forEach(function (name) { if (sheets[name] && name !== '활동기록' && !SHEET_MENU[name].some(function (m) { return level_(acc, m) >= 1; })) sheets[name] = []; });
-    return { sheets: sheets, settings: settings, ai: !!aiKey_(), access: { me: acc.me, owner: acc.owner, admin: acc.admin, perms: acc.perms } };
+    if (acc.outside) {
+      delete settings.accNames;
+      // 이용자 권한이 없으면 활동 기록의 참여자 이름도 지우고 보낸다
+      if (level_(acc, 'clients') < 1 && sheets['활동기록']) sheets['활동기록'].forEach(function (r) { r['참여자'] = ''; });
+      if (sheets['활동기록'] && !SHEET_MENU['활동기록'].some(function (m) { return level_(acc, m) >= 1; })) sheets['활동기록'] = [];
+    }
+    return { sheets: sheets, settings: settings, ai: !!aiKey_() && !(acc.outside && level_(acc, 'tools') < 2 && level_(acc, 'purchase') < 2), access: { me: acc.me, owner: acc.owner, admin: acc.admin, perms: acc.perms } };
   });
 }
 
@@ -539,6 +552,8 @@ function api_apply(ops) {
     }
     // 연락이력에서 처음 보는 사업체명을 쓰면 사업체도 새로 만든다 (연락이력 등록 권한으로 허용, 삭제는 안 됨)
     if (o.sheet === '사업체' && o.op !== 'del' && level_(acc, 'contacts') >= 2) return;
+    // 참여자 이름을 못 보는 바깥 계정이 활동 기록을 고쳐도 원래 적힌 참여자는 그대로 둔다
+    if (acc.outside && o.sheet === '활동기록' && o.row && level_(acc, 'clients') < 1) delete o.row['참여자'];
     requirePerm_(acc, o.sheet, o.op === 'del' ? 3 : 2);
   });
   return withLock_(function () {
@@ -775,7 +790,7 @@ function photoRow_(sh, id) {
 }
 
 function api_putPhoto(id, dataUrl) {
-  requirePerm_(requireMember_(), '명함', 2);
+  requirePerm_(requireMember_(), photoMenu_(id), 2);
   return withLock_(function () {
     var sh = ensureSheet_(PHOTO_SHEET);
     var parts = [String(id)];
@@ -789,8 +804,10 @@ function api_putPhoto(id, dataUrl) {
   });
 }
 
+/** 사진 이름으로 어느 메뉴의 사진인지: 'pp_…' = 구매·지출, 나머지 = 담당자 */
+function photoMenu_(id) { return String(id || '').indexOf('pp_') === 0 ? '구매기록' : '명함'; }
 function api_getPhoto(id) {
-  requireMember_();
+  requirePerm_(requireMember_(), photoMenu_(id), 1);
   var sh = book_().getSheetByName(PHOTO_SHEET);
   if (!sh) return null;
   var row = photoRow_(sh, id);
@@ -800,7 +817,7 @@ function api_getPhoto(id) {
 }
 
 function api_delPhoto(id) {
-  requirePerm_(requireMember_(), '명함', 2);
+  requirePerm_(requireMember_(), photoMenu_(id), 2);
   return withLock_(function () {
     var sh = book_().getSheetByName(PHOTO_SHEET);
     if (!sh) return { ok: true };
@@ -905,7 +922,8 @@ function vworldGeocode_(q, st) {
 
 /** 사이트가 만든 Messages API 요청을 그대로 전달한다 */
 function api_claude(body) {
-  requireMember_();
+  var acc = requireMember_();
+  if (acc.outside && level_(acc, 'tools') < 2 && level_(acc, 'purchase') < 2) return { error: { message: 'AI 도우미는 복지관 계정만 쓸 수 있어요.' } };
   var key = aiKey_();
   if (!key) return { error: { message: 'AI 키가 설정되지 않았습니다. 데이터 관리 화면에서 키를 저장하세요.' } };
   var res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
@@ -1340,6 +1358,7 @@ function api_orgUserAdd(p) {
 
 function api_archiveWrite(p) {
   var acc = requireMember_();
+  if (acc.outside) throw new Error('드라이브 정리는 복지관 계정만 할 수 있어요.');
   if (!p || !p.section || !p.files) throw new Error('보낼 내용이 없어요.');
   var root = archiveRoot_(), sec = subFolder_(root, String(p.section));
   var out = [];

@@ -108,7 +108,7 @@ window.V = (() => {
     const kpi = (label, value, unit, foot, href, tone = '') => `<a class="kpi ${tone ? 'tone-' + tone : ''}" href="${href}"><div class="kpi-label">${label}</div><div class="kpi-value">${U.num(value)}<small>${unit}</small></div><div class="kpi-foot">${foot}</div></a>`;
     return `
       <div class="page-head"><div><h1 class="page-title">대시보드</h1><div class="page-desc">${U.dateKo(U.today())} · ${e(org)}${scopeNote()}</div></div></div>
-      ${window.DP ? DP.panel() : ''}
+      ${window.DP && S.level('perf') >= 1 ? DP.panel() : ''}
       ${quickLinks()}
       <section class="panel kpis" aria-label="주요 현황">
         ${kpi('진행 중 사업체', st.active, '곳', `발굴 ${st.total}곳 중 · 접촉·방문상담·채용협의`, '#/biz', 'biz')}
@@ -973,11 +973,14 @@ window.V = (() => {
   /* ================= 데이터 관리 ================= */
   /** 사용자별 메뉴 권한 { 이메일: { 메뉴: 'none'|'view'|'edit'|'full' } } */
   function permsAll() { try { return JSON.parse(S.get().settings.perms || '{}') || {}; } catch { return {}; } }
-  const permOf = (email, menu) => (permsAll()[email] || {})[menu] || (menu === 'map' ? 'view' : 'full');
+  /** 바깥 계정: 복지관(시트 주인과 같은 주소) 구글 계정이 아닌 사람. 기본으로 업체 정보 보기만 */
+  const isOut = email => { const o = String(S.accessInfo().owner || '').split('@')[1]; return !!o && String(email || '').split('@')[1] !== o; };
+  const permBase = (email, menu) => (isOut(email) ? D.OUT_PERMS[menu] || 'none' : menu === 'map' ? 'view' : 'full');
+  const permOf = (email, menu) => (permsAll()[email] || {})[menu] || permBase(email, menu);
   function permSummary(email) {
     const p = permsAll()[email] || {};
-    const diff = D.PERM_MENUS.filter(([k]) => p[k] && p[k] !== (k === 'map' ? 'view' : 'full'));
-    if (!diff.length) return '전부 허용';
+    const diff = D.PERM_MENUS.filter(([k]) => p[k] && p[k] !== permBase(email, k));
+    if (!diff.length) return isOut(email) ? '바깥 계정 기본 (업체 정보 보기만)' : '전부 허용';
     const L = Object.fromEntries(D.PERM_LEVELS);
     return diff.map(([k, l]) => `${l} ${L[p[k]]}`).join(' · ');
   }
@@ -987,6 +990,7 @@ window.V = (() => {
         <button class="btn btn-sm" type="button" data-act="acc-preset" data-email="${e(email)}" data-preset="full">전부 허용</button>
         <button class="btn btn-sm" type="button" data-act="acc-preset" data-email="${e(email)}" data-preset="edit">삭제만 막기</button>
         <button class="btn btn-sm" type="button" data-act="acc-preset" data-email="${e(email)}" data-preset="view">보기만</button></div>
+      ${isOut(email) ? '<p class="notice" style="margin:8px 0">복지관 계정이 아니에요. 위 버튼은 업체 정보 메뉴에만 적용되고, <b>이용자·업무도구·실적·구매</b>처럼 개인정보나 돈이 있는 메뉴는 아래에서 하나씩 골라야 열려요.</p>' : ''}
       <div class="perm-grid">${D.PERM_MENUS.map(([k, l]) => `<label class="perm-cell lv-${k === 'map' && permOf(email, k) === 'view' ? 'full' : permOf(email, k)}"><span>${l}</span><select class="select sm" data-chg="acc-perm" data-email="${e(email)}" data-menu="${k}" aria-label="${e(l)} 권한">${(k === 'map' ? L.slice(0, 2) : L).map(([v, t]) => `<option value="${v}" ${permOf(email, k) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div>
       <p class="sub" style="margin:6px 0 0">숨김 = 메뉴가 안 보여요 · 보기만 = 볼 수만 있어요 · 등록·수정 = 삭제만 못 해요 · 삭제까지 = 전부. 구글 시트 서버에서도 같은 기준으로 막고, 그 사람 화면에는 1분 안에 반영돼요.</p></li>`;
   }
@@ -1009,7 +1013,7 @@ window.V = (() => {
     const js = v => { if (v && typeof v === 'object') return v; try { return JSON.parse(v || '{}') || {}; } catch { return {}; } };
     const all = Object.entries(js(st.requests)).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
     const reqs = all.filter(([, r]) => r.status !== 'rejected'), rejected = all.filter(([, r]) => r.status === 'rejected');
-    const blocked = String(st.blocked || '').split(/[\s,;]+/).filter(x => x.includes('@'));
+    const blocked = String(st.blocked || '').split(/[\s,;]+/).filter(x => x.includes('@') || /^kakao:/.test(x));
     const on = st.approval === 'Y';
     const when = t => { const d = new Date(t); return isNaN(d) ? '' : `${d.getMonth() + 1}.${d.getDate()} ${U.pad(d.getHours())}:${U.pad(d.getMinutes())}`; };
     const btn = (email, r, what, label, cls = '', role = '') => `<button class="btn btn-sm ${cls}" type="button" data-act="acc-decide" data-do="${what}" ${role ? `data-role="${role}"` : ''} data-email="${e(email)}" data-name="${e(r.name || '')}">${label}</button>`;
@@ -1018,7 +1022,7 @@ window.V = (() => {
         <label class="switch"><input type="checkbox" data-act="acc-approval" ${on ? 'checked' : ''}><span class="switch-ui" aria-hidden="true"></span><span>받아 준 사람만 들어오기</span></label></div>
       <p class="sub" style="margin:0 0 12px">${on ? '지금은 <b>받아 준 계정만</b> 들어올 수 있어요. 처음 온 사람은 로그인한 뒤 가입 신청서를 보내고, 여기서 받아 주면 바로 들어와요.' : '지금은 <b>복지관 계정 누구나</b> 들어올 수 있어요. 켜면 받아 준 사람만 들어오고, 나머지는 가입 신청서를 보내게 돼요. (켤 때 지금 쓰는 사람과 이름이 있는 계정은 자동으로 받아 둬요)'}</p>
       ${reqs.length ? `<ul class="req-list">${reqs.map(([email, r]) => `<li class="req">
-          <div class="req-who"><b>${e(r.name || '')}${r.org ? ` <span class="req-org">${e(r.org)}</span>` : ''}</b><span class="sub">${e(idLabel(email))}${r.phone ? ` · <a href="tel:${e(r.phone)}">${e(r.phone)}</a>` : ''}</span>${r.reason || r.note ? `<span class="req-note">${e(r.reason || r.note)}</span>` : ''}</div>
+          <div class="req-who"><b>${e(r.name || '')}${r.org ? ` <span class="req-org">${e(r.org)}</span>` : ''}</b><span class="sub">${e(idLabel(email))}${r.phone ? ` · <a href="tel:${e(r.phone)}">${e(r.phone)}</a>` : ''}</span>${r.reason || r.note ? `<span class="req-note">${e(r.reason || r.note)}</span>` : ''}${isOut(email) ? '<span class="sub">바깥 계정 · 받아 주면 업체 정보만 볼 수 있어요. 더 열려면 아래 사용 권한에서 골라 주세요.</span>' : ''}</div>
           <span class="sub num req-at">${when(r.at)}</span>
           <div class="req-acts">${btn(email, r, 'allow', '받아 주기', 'btn-primary', 'user')}${btn(email, r, 'allow', '관리자로', '', 'admin')}${btn(email, r, 'reject', '거절', 'btn-ghost')}${btn(email, r, 'block', '차단', 'btn-ghost req-block')}</div>
         </li>`).join('')}</ul>` : '<p class="req-empty">기다리는 가입 신청이 없어요.</p>'}
@@ -1036,7 +1040,7 @@ window.V = (() => {
   function connMap() {
     const st = S.get().settings, c = cfg(), web = !!c.clientId, gcp = 'ardim-jobs';
     const rows = [
-      ['구글 로그인', '앱에 들어갈 때 (복지관 계정 ardim.or.kr만)', '구글 클라우드 ' + gcp + ' · OAuth 클라이언트 (비밀값 없음)', web ? ok(true, '사용 중') : '<span class="sub">공유 사이트는 구글이 직접</span>', ext(`https://console.cloud.google.com/apis/credentials?project=${gcp}`, '설정')],
+      ['구글 로그인', '앱에 들어갈 때 (복지관 계정은 바로, 바깥 계정은 가입 신청)', '구글 클라우드 ' + gcp + ' · OAuth 클라이언트 (비밀값 없음)', web ? ok(true, '사용 중') : '<span class="sub">공유 사이트는 구글이 직접</span>', ext(`https://console.cloud.google.com/apis/credentials?project=${gcp}`, '설정')],
       ['팀 구글 시트', '모든 기록 저장 (사업체·연락·일정·실적·이용자…)', '시트 공유 권한 (복지관 계정 편집자)', ok(S.REMOTE, '연결됨', '이 브라우저에만 저장'), c.dbSheet ? ext(`https://docs.google.com/spreadsheets/d/${c.dbSheet}/edit`, '시트 열기') : ''],
       ['Apps Script 서버', '저장·불러오기, AI 대신 호출, 캘린더·메일·백업 자동 작업', 'Apps Script 프로젝트 (AI 키는 여기 "스크립트 속성"에)', ok(S.REMOTE), c.scriptId ? ext(`https://script.google.com/home/projects/${c.scriptId}/edit`, '프로젝트') : ''],
       ['Google Sheets API', '고용공단 → 고용지원 업무판 · 직업평가 기록지', '로그인한 사람 출입증 (따로 키 없음)', web ? ok(true, '사용 중') : '<span class="sub">앱에서만</span>', ext(`https://console.cloud.google.com/apis/library/sheets.googleapis.com?project=${gcp}`, 'API 상태')],
@@ -1096,7 +1100,7 @@ window.V = (() => {
             <b>목록에 한 명이라도 있으면 목록에 있는 사람만</b> 들어올 수 있어요. 비어 있으면 복지관 계정 누구나 들어와요.</p>
           <ul class="acc-list">
             ${acc.owner ? `<li class="acc-owner">${nameIn(acc.owner)}<span class="acc-mail">${e(acc.owner)}</span><span class="badge admin">관리자</span><span class="sub">시트 소유자 · 항상 관리자</span></li>` : ''}
-            ${accRows().filter(r => r.email !== acc.owner).map(r => `<li>${nameIn(r.email)}<span class="acc-mail">${e(idLabel(r.email))}${r.email === acc.me ? ' <span class="sub">(나)</span>' : ''}${(() => { let i = {}; try { i = JSON.parse(st.settings.accInfo || '{}')[r.email] || {}; } catch { i = {}; } return i.org || i.phone ? `<span class="sub acc-info">${e([i.org, i.phone].filter(Boolean).join(' · '))}</span>` : ''; })()}</span>
+            ${accRows().filter(r => r.email !== acc.owner).map(r => `<li>${nameIn(r.email)}<span class="acc-mail">${e(idLabel(r.email))}${r.email === acc.me ? ' <span class="sub">(나)</span>' : ''}${isOut(r.email) ? ' <span class="badge outline">바깥 계정</span>' : ''}${(() => { let i = {}; try { i = JSON.parse(st.settings.accInfo || '{}')[r.email] || {}; } catch { i = {}; } return i.org || i.phone ? `<span class="sub acc-info">${e([i.org, i.phone].filter(Boolean).join(' · '))}</span>` : ''; })()}</span>
               <select class="select sm" data-chg="acc-role" data-email="${e(r.email)}" aria-label="${e(r.email)} 권한"><option value="admin" ${r.admin ? 'selected' : ''}>관리자</option><option value="user" ${r.admin ? '' : 'selected'}>사용자</option></select>
               ${r.admin ? '' : `<button class="btn btn-sm perm-btn ${ui.accOpen === r.email ? 'on' : ''}" type="button" data-act="acc-perm-open" data-email="${e(r.email)}">메뉴 권한 ▾</button>`}
               <button class="icon-btn" type="button" data-act="acc-del" data-email="${e(r.email)}" aria-label="${e(r.email)} 빼기" title="목록에서 빼기">${I.close}</button>
@@ -1419,5 +1423,5 @@ window.V = (() => {
     });
   }
 
-  return { staffColor, staffDot, accName, accNames, idLabel, I, ui, HUB, hubTabsInner, perfPage, perfResults, perfTsv, dashCal, monthLabel, linkRow, SEARCH_SITES, bizLine, inPeriod, inArea, areaOptions, progBadge, staffRow, dashboard, bizPage, bizResults, netPage, netResults, mapPage, mapItems, mapList, mapFolder, routePanel, routeEnd, soloBar, accRows, schedPage, evList, calendar, dataPage, detailBiz, detailNet, detailCard, drHead, stageBadge, opts };
+  return { isOut, permBase, permOf, staffColor, staffDot, accName, accNames, idLabel, I, ui, HUB, hubTabsInner, perfPage, perfResults, perfTsv, dashCal, monthLabel, linkRow, SEARCH_SITES, bizLine, inPeriod, inArea, areaOptions, progBadge, staffRow, dashboard, bizPage, bizResults, netPage, netResults, mapPage, mapItems, mapList, mapFolder, routePanel, routeEnd, soloBar, accRows, schedPage, evList, calendar, dataPage, detailBiz, detailNet, detailCard, drHead, stageBadge, opts };
 })();
