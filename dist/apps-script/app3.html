@@ -1,4 +1,4 @@
-<script>(window.__parts = window.__parts || []).push('app3'); (window.__ver = window.__ver || {})['app3'] = "2026.12.23 15:47";</script>
+<script>(window.__parts = window.__parts || []).push('app3'); (window.__ver = window.__ver || {})['app3'] = "2026.12.23 15:56";</script>
 <script>
 /* 구매·지출 정리
  * - 한 번 산 것 = 기록 하나: 구매일·구매처·구매자·사업·용도 + 품목(이름·옵션·수량·단가·금액) + 배송비·할인·결제금액 + 사진(장바구니·영수증·물품)
@@ -334,7 +334,7 @@ window.App = (() => {
     schedule: () => { const n = S.view().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7 && x.date >= U.today()).length; return n ? `이번 주 ${n}건` : '업무 일정'; },
     't-hub': () => '참여자 단계·양식·이달 실적', 't-counsel': () => '메모 → 상담기록지 정리', 't-records': () => '기록 불러와 이력서 초안', 't-match': () => '구인처·참여자 맞추기', 't-care': () => '일지 정리', 't-place': () => '알선 결과 기록', 't-import': () => 'PDF·사진으로 채우기', 't-report': () => '월 보고서 만들기', 't-eval': () => '평가 기록·보고서',
     purchase: () => { const m = U.today().slice(0, 7), r = (S.get().purchases || []).filter(p => String(p.date || '').startsWith(m)); return r.length ? `이번 달 ${r.length}건 · ${Math.round(r.reduce((t, p) => t + PU.totalOf(p), 0)).toLocaleString('ko-KR')}원` : '장바구니 캡처 → 정리 → PDF'; },
-    contacts: () => '현장 모드 · 연락·방문 기록', empboard: () => '업무판 · 직업평가 기록지', clients: () => { const c = S.view().clients || []; return c.length ? `${c.length}명 · 과정 관리` : '이용자 과정도'; }, outreach: () => { const n = S.view().networks.filter(x => OR.isTarget(x)).length; return n ? `${n}곳 · 방문 기록` : '행정복지센터·학교·아파트'; }, perf: () => '월 목표·실적표', attend: () => `참여자 ${S.get().jobPeople.length}명`, data: () => '백업·가져오기·권한', dpeople: () => { let n = 0; try { n = Object.values(JSON.parse(S.get().settings.requests || '{}')).filter(r => r.status !== 'rejected').length; } catch { n = 0; } return n ? `가입 신청 ${n}건` : '사용 권한 · 직원과 소속'; }, dconnect: () => '어디에 무엇이 연결됐나', dcost: () => '돈이 나가는 곳 · 확인 링크', dbackup: () => '드라이브 정리 · 엑셀 · 복원', dcheck: () => '저장 점검 · 중복 정리',
+    contacts: () => '현장 모드 · 연락·방문 기록', empboard: () => '업무판 · 직업평가 기록지', clients: () => { const c = S.view().clients || []; return c.length ? `${c.length}명 · 과정 관리` : '이용자 과정도'; }, outreach: () => { const n = S.view().networks.filter(x => OR.isTarget(x)).length; return n ? `${n}곳 · 방문 기록` : '행정복지센터·학교·아파트'; }, perf: () => '월 목표·실적표', data: () => '백업·가져오기·권한', dpeople: () => { let n = 0; try { n = Object.values(JSON.parse(S.get().settings.requests || '{}')).filter(r => r.status !== 'rejected').length; } catch { n = 0; } return n ? `가입 신청 ${n}건` : '사용 권한 · 직원과 소속'; }, dconnect: () => '어디에 무엇이 연결됐나', dcost: () => '돈이 나가는 곳 · 확인 링크', dbackup: () => '드라이브 정리 · 엑셀 · 복원', dcheck: () => '저장 점검 · 중복 정리',
   };
   const lsGetSec = () => { try { return localStorage.getItem('ardim.sec') || ''; } catch { return ''; } };
   const lsSetSec = v => { try { localStorage.setItem('ardim.sec', v); } catch { /* 저장 못 해도 동작 */ } };
@@ -654,7 +654,7 @@ window.App = (() => {
   function render() {
     const r = route();
     if (r === 'cards') { location.replace('#/biz'); return; } // 명함 메뉴는 뺐다 (담당자는 사업체·기관 상세에)
-    if (r === 'attend') { location.replace('#/dashboard'); return; } // 장애인일자리(출석부) 메뉴는 뺐다
+    if (r === 'attend') { location.replace('#/dashboard'); return; } // 없어진 출석부 주소
     if (r === 'empboard' || r === 'empeval') { location.replace('#/' + (r === 'empboard' ? 't-hub' : 't-eval')); return; }
     if (r === 'data') { location.replace('#/' + (location.hash.includes('t=') ? 'd' + location.hash.split('t=')[1] : 'dpeople')); return; } // 예전 주소는 첫 칸으로
     document.body.dataset.route = r; // 화면마다 제목 색을 다르게
@@ -1206,14 +1206,14 @@ window.App = (() => {
         const { next, found } = S.parseXlsx(await file.arrayBuffer());
         if (!found.length) { toast('알맞은 시트를 찾지 못했습니다. 시트 이름이 사업체·네트워크·명함(담당자)·활동기록·일정인지 확인하세요.', 'error'); return; }
         if (xlsxMode === 'merge') {
-          const names = { businesses: '사업체', networks: '기관', cards: '담당자', activities: '활동', events: '일정', perfs: '실적', trips: '출장·특근', jobPeople: '일자리참여자', attends: '출석부', trainPlans: '훈련일정' };
+          const names = { businesses: '사업체', networks: '기관', cards: '담당자', activities: '활동', events: '일정', perfs: '실적', trips: '출장·특근', trainPlans: '훈련일정' };
           if (!(await confirmBox('엑셀 내용을 합칠까요?', `${found.join(', ')} 시트를 읽었어요. 지금 데이터는 그대로 두고, 이 파일에만 있는 기록을 더해요. 이미 있는 기록(같은 ID)은 건너뛰어요.`, '합치기'))) return;
           const r = await S.mergeIn(next);
           const parts = Object.entries(r.added).map(([k, n]) => `${names[k] || k} ${n}`);
           toast(r.total || r.staff ? `합쳤어요: ${[...parts, r.staff ? `직원 ${r.staff}명` : ''].filter(Boolean).join(' · ')}` : '새로 더할 기록이 없어요. 이미 모두 들어 있어요.');
           return;
         }
-        const ok = await confirmBox('엑셀 데이터로 교체할까요?', `${found.join(', ')} 시트에서 사업체 ${next.businesses.length}곳, 기관 ${next.networks.length}곳, 담당자 ${next.cards.length}명, 활동 ${next.activities.length}건, 일정 ${next.events.length}건, 실적 ${next.perfs.length}건, 출장·특근 ${next.trips.length}건, 일자리참여자 ${next.jobPeople.length}명, 출석부 ${next.attends.length}줄, 훈련일정 ${next.trainPlans.length}칸, 직원 ${(next.settings.staff || []).length}명을 읽었습니다. 지금 데이터는 모두 이 파일 내용으로 교체됩니다.`, '교체');
+        const ok = await confirmBox('엑셀 데이터로 교체할까요?', `${found.join(', ')} 시트에서 사업체 ${next.businesses.length}곳, 기관 ${next.networks.length}곳, 담당자 ${next.cards.length}명, 활동 ${next.activities.length}건, 일정 ${next.events.length}건, 실적 ${next.perfs.length}건, 출장·특근 ${next.trips.length}건, 훈련일정 ${next.trainPlans.length}칸, 직원 ${(next.settings.staff || []).length}명을 읽었습니다. 지금 데이터는 모두 이 파일 내용으로 교체됩니다.`, '교체');
         if (!ok) return;
         next.isDemo = false;
         await S.replace(next);
@@ -1471,7 +1471,7 @@ window.App = (() => {
     if (r && Object.keys(r.badItems || {}).length) why.push(`<li><b>분류가 없는 세부사업</b>(${Object.keys(r.badItems).map(e).join(', ')}) — 복지관 시트 실적분류설정에 없는 이름이라 못 보내요.</li>`);
     const dups = cur && org.dups ? [...org.dups.gen.map(x => `${U.dateDot(x.date)} · ${e(x.item)} · ${e(x.name)} <span class="sub">(${x.row}행)</span>`), ...org.dups.etc.map(x => `${U.dateDot(x.date)} · ${e(x.item)} · ${e(x.note || '비고 없음')} <span class="sub">(${x.row}행)</span>`)] : [];
     const dupBox = dups.length ? `<div class="os-dupbox"><b>${V.I.alert} 복지관 시트에 같은 줄이 두 번 이상 들어가 있어요 (${dups.length}줄)</b>
-      <p class="sub">이 달·이 사업의 같은 줄 중 <b>맨 위 한 줄만 남기고</b> 아래 줄을 지워요. 다른 사업(장애인일자리 등) 줄은 건드리지 않아요.</p>
+      <p class="sub">이 달·이 사업의 같은 줄 중 <b>맨 위 한 줄만 남기고</b> 아래 줄을 지워요. 다른 사업 줄은 건드리지 않아요.</p>
       <details><summary>지울 줄 보기</summary><ul class="sub">${dups.slice(0, 100).map(x => `<li>${x}</li>`).join('')}</ul></details>
       <button class="btn btn-sm btn-danger" type="button" data-act="org-dedupe" ${org.busy ? 'disabled' : ''}>중복 ${dups.length}줄 지우기</button></div>` : '';
     return `<section class="panel panel-pad os">
@@ -2645,21 +2645,6 @@ window.App = (() => {
       el.disabled = false;
     },
     'cal-pull-toggle': async el => { await S.saveSettings({ calPull: el.checked ? '' : 'N' }); toast(el.checked ? '캘린더 일정도 가져와요.' : '캘린더 일정은 가져오지 않아요.'); },
-    'jobs-purge': async el => {
-      const st = S.get(), np = st.jobPeople.length, na = st.attends.length;
-      if (!np && !na) return toast('지울 장애인일자리 데이터가 없어요.');
-      if (!(await confirmBox('장애인일자리 데이터를 지울까요?', `일자리참여자 ${np}명, 출석부 ${na}줄을 지워요. 지우기 전에 구글 시트 전체를 드라이브 백업 폴더에 먼저 복사해 둬요. 백업이 안 되면 지우지 않아요.`, '백업하고 지우기'))) return;
-      el.disabled = true; el.textContent = '백업하는 중…';
-      if (S.REMOTE) {
-        try { const r = await S.call('api_backupNow'); toast(`백업했어요: ${r.name}`); }
-        catch (err) { el.disabled = false; el.textContent = '백업하고 지우기'; return toast('백업하지 못해서 지우지 않았어요: ' + (err.message || err), 'error'); }
-      }
-      el.textContent = '지우는 중…';
-      S.removeMany('jp', st.jobPeople.map(x => x.id));
-      S.removeMany('att', st.attends.map(x => x.id));
-      toast(`장애인일자리 데이터를 지웠어요 (일자리참여자 ${np}명, 출석부 ${na}줄). 백업은 드라이브 '아르딤 취업지원 백업' 폴더에 있어요.`);
-      render();
-    },
     'backup-now': async el => {
       el.disabled = true; el.textContent = '백업 중…';
       try { const r = await S.call('api_backupNow'); toast(`백업했어요: ${r.name}`, '', { action: { label: '열기', run: () => window.open(r.url, '_blank') } }); A['backup-list'](); }
@@ -2940,7 +2925,6 @@ window.App = (() => {
         if (el.value.trim() && !R.jobLink(el.value)) { inlineEdit = false; toast('구인공고 칸에는 사이트 주소만 넣을 수 있어요. 공고 화면 위쪽 주소창의 주소(https:\/\/…)를 복사해 붙여 넣으세요.', 'error'); el.select(); return; }
         S.upsert('act', { id, jobUrl: R.jobLink(el.value) });
       } else if (el.dataset.chg === 'act-field') S.upsert('act', { id, [field]: el.value });
-      else if (el.dataset.chg === 'jp-field') S.upsert('jp', { id, [field]: el.value.trim() });
       else if (el.dataset.chg === 'or-etc') S.upsert('net', { id, etc: el.value.trim() });
     });
     document.addEventListener('submit', async ev => {

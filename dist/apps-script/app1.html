@@ -1,4 +1,4 @@
-<script>(window.__parts = window.__parts || []).push('app1'); (window.__ver = window.__ver || {})['app1'] = "2026.12.23 15:47";</script>
+<script>(window.__parts = window.__parts || []).push('app1'); (window.__ver = window.__ver || {})['app1'] = "2026.12.23 15:56";</script>
 <script>
 /* 공통 유틸: 날짜, 문자열, 포맷 */
 window.U = (() => {
@@ -235,9 +235,8 @@ window.D = (() => {
     // key = 시트에 저장되는 소속 값(바꾸지 않음), label = 화면에 쓰는 이름, full = 정식 사업명·주관 기관
     { key: '장애인개발원', label: '현장중심', short: '현장중심', full: '현장중심직업재활센터 (한국장애인개발원)', color: 'var(--prog-a)', hex: '#0F7B7B', map: '현장중심직업재활센터' },
     { key: '고용공단', label: '고용공단', short: '고용공단', full: '고용지원사업 (한국장애인고용공단)', color: 'var(--prog-b)', hex: '#6A4FB8', map: '고용공단' },
-    { key: '장애인일자리', label: '장애인일자리', short: '일자리', full: '장애인일자리사업', color: 'var(--prog-c)', hex: '#C2410C', map: '장애인일자리' },
   ];
-  /** 소속 값 → 화면 이름 (현장중심 / 고용공단 / 장애인일자리) */
+  /** 소속 값 → 화면 이름 (현장중심 / 고용공단) */
   const progLabel = k => (PROGRAM[k] && PROGRAM[k].label) || k || '';
   const progFull = k => (PROGRAM[k] && PROGRAM[k].full) || k || '';
   const BUILTIN_PROGRAMS = PROGRAMS.map(p => p.key);
@@ -524,9 +523,6 @@ window.S = (() => {
   };
   SHEETS.perfs = ['실적입력', [['id', '실적ID'], ['date', '사업날짜'], ['set', '사업'], ['item', '세부사업명'], ['people', '참여인원'], ['newPeople', '참여인원(신규)'], ['round', '회차'], ['note', '비고'], ['staff', '입력한 직원'], ['place', '사업체·기관'], ['ppl', '참여자']]];
   SHEETS.trips = ['출장특근', [['id', '명령ID'], ['kind', '구분(출장/특근)'], ['date', '일자'], ['staff', '성명'], ['place', '출장지'], ['purpose', '용무·업무내용'], ['method', '방법'], ['time', '시간'], ['report', '출장복명'], ['dept', '부서명'], ['note', '비고'], ['actId', '활동ID'], ['zone', '관내·관외'], ['km', '왕복거리(km)'], ['fuelPrice', '유가(원/L)'], ['fuelEff', '연비(km/L)'], ['toll', '통행료'], ['parking', '주차료'], ['fare', '운임'], ['lodging', '숙박비'], ['lodgeRegion', '숙박지역'], ['lodgeNights', '숙박일수'], ['meal', '식비']]];
-  // 장애인일자리 출석부: 참여자 명단 + 참여자별 월 기록(days = {"1":"3","2":"휴","3":"3|병"} 글자로 저장). pid '_'는 그 달 설정(공휴일·기준일수)
-  SHEETS.jobPeople = ['일자리참여자', [['id', '참여자ID'], ['no', '번호'], ['name', '성명'], ['type', '구분'], ['sub', '유형'], ['birth', '생년월일'], ['start', '참여시작일'], ['end', '참여종료일'], ['pattern', '요일별 시간(월~금)'], ['place', '근무처'], ['staff', '담당 직원'], ['memo', '메모'], ['src', '불러온 자료'], ['createdAt', '등록일'], ['updatedAt', '수정일']]];
-  SHEETS.attends = ['출석부', [['id', '기록ID'], ['pid', '참여자ID'], ['month', '월'], ['days', '날짜별 기록'], ['src', '불러온 자료']]];
   SHEETS.trainPlans = ['훈련일정', [['id', '칸ID'], ['date', '날짜'], ['slot', '시간대(오전/오후/종일/라벨/안내)'], ['cat', '훈련 구분'], ['content', '내용'], ['color', '칸 색'], ['fmt', '서식(글씨·체크)'], ['cls', '반'], ['src', '불러온 자료']]];
   // 이용자 관리(현장중심): 복지관 시트 '이용자입력'의 이용자번호·이름 + 우리가 적는 과정 단계·직업욕구. 생년월일·장애정보는 저장하지 않고 그때그때 불러온다
   // 구매·지출: 한 줄 = 한 번 산 것 (품목·사진은 JSON). 사진 원본은 명함사진 시트에 'pp_…' 이름으로 나눠 담는다
@@ -567,7 +563,7 @@ window.S = (() => {
     if (!o.id) o.id = U.uid(col[0].toUpperCase());
     return o;
   }
-  const keepRow = (col, o) => (col === 'reviews' ? o.targetId && (o.content || o.rating) : col === 'purchases' ? o.date || o.store || o.total : col === 'activities' ? o.content || o.type : col === 'events' ? o.title || o.date : col === 'perfs' ? o.item : col === 'trips' ? o.date : col === 'attends' ? o.pid && o.month : col === 'trainPlans' ? o.date && o.slot : o.name);
+  const keepRow = (col, o) => (col === 'reviews' ? o.targetId && (o.content || o.rating) : col === 'purchases' ? o.date || o.store || o.total : col === 'activities' ? o.content || o.type : col === 'events' ? o.title || o.date : col === 'perfs' ? o.item : col === 'trips' ? o.date  : col === 'trainPlans' ? o.date && o.slot : o.name);
   function normalize(next) {
     for (const k of COLS) next[k] ||= [];
     next.settings ||= {};
@@ -582,6 +578,8 @@ window.S = (() => {
     if (typeof next.settings.programs === 'string') { try { next.settings.programs = JSON.parse(next.settings.programs); } catch { next.settings.programs = []; } }
     if (!Array.isArray(next.settings.programs)) next.settings.programs = [];
     D.setCustomPrograms(next.settings.programs);
+    // 없어진 소속(장애인일자리)이 남은 직원은 '소속 미지정'으로 보고 다시 고르게 한다
+    next.settings.staff.forEach(x => { if (x.program === '장애인일자리' && !D.PROGRAM[x.program]) x.program = ''; });
     // 대시보드에서 더한 세부사업(실적 명목)
     if (typeof next.settings.perfItems === 'string') { try { next.settings.perfItems = JSON.parse(next.settings.perfItems); } catch { next.settings.perfItems = {}; } }
     if (!next.settings.perfItems || typeof next.settings.perfItems !== 'object') next.settings.perfItems = {};
@@ -917,8 +915,8 @@ window.S = (() => {
   }
 
   /* ---------- CRUD ---------- */
-  const COL = { biz: 'businesses', net: 'networks', card: 'cards', act: 'activities', ev: 'events', perf: 'perfs', trip: 'trips', jp: 'jobPeople', att: 'attends', tp: 'trainPlans', cl: 'clients', pur: 'purchases', rev: 'reviews' };
-  const PREFIX = { biz: 'B', net: 'N', card: 'C', act: 'A', ev: 'E', perf: 'P', trip: 'T', jp: 'J', att: 'W', tp: 'R', cl: 'L', rev: 'V' };
+  const COL = { biz: 'businesses', net: 'networks', card: 'cards', act: 'activities', ev: 'events', perf: 'perfs', trip: 'trips', tp: 'trainPlans', cl: 'clients', pur: 'purchases', rev: 'reviews' };
+  const PREFIX = { biz: 'B', net: 'N', card: 'C', act: 'A', ev: 'E', perf: 'P', trip: 'T', tp: 'R', cl: 'L', rev: 'V' };
   const find = (kind, id) => state[COL[kind]].find(x => x.id === id);
   const photoCache = new Map();
 
@@ -2851,7 +2849,7 @@ window.V = (() => {
           <label>방식<select class="select" name="type">${D.ACT_TYPES.filter(t => t !== '발굴').map(t => `<option ${t === '방문' ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
           <label class="grow">내용·비고<input class="input" name="note"></label>
           <button class="btn btn-primary" type="submit">+ 표에 추가</button>
-          <datalist id="ptPeople">${[...new Set([...S.get().perfs, ...S.get().activities].flatMap(r => S.pplOf(r)).concat((S.get().jobPeople || []).map(p => p.name), (S.get().clients || []).map(c => c.name)).filter(Boolean))].map(n => `<option value="${e(n)}">`).join('')}</datalist>
+          <datalist id="ptPeople">${[...new Set([...S.get().perfs, ...S.get().activities].flatMap(r => S.pplOf(r)).concat((S.get().clients || []).map(c => c.name)).filter(Boolean))].map(n => `<option value="${e(n)}">`).join('')}</datalist>
           <datalist id="ptNames">${[...new Set([...S.get().businesses.map(x => x.name), ...S.get().networks.map(x => x.name)])].map(n => `<option value="${e(n)}">`).join('')}</datalist>
         </form>
         <p class="sub" style="margin:8px 0 0"><b>실적은 이 화면에서 넣은 것만</b> 세요. 연락이력·사업체 개발·상세 화면에 남긴 기록은 실적에 들어가지 않아요. 사업체·기관 칸에 있는 곳 이름을 넣으면 그 곳 기록과도 이어져요.</p>
@@ -3107,11 +3105,12 @@ window.V = (() => {
         ${admin ? `
         <section data-dtab="people" class="panel panel-pad staff-editor">
           <h2 class="section-title">담당 직원과 소속 사업</h2>
-          <p>소속이 곧 화면 구역이에요. <b>현장중심</b> = 현장중심직업재활센터(한국장애인개발원), <b>고용공단</b> = 고용지원사업(한국장애인고용공단), <b>장애인일자리</b> = 장애인일자리사업. 직원마다 소속을 꼭 정해 주세요. 소속이 없으면 어느 구역에서도 담당자로 고를 수 없어요.</p>
+          <p>소속이 곧 화면 구역이에요. <b>현장중심</b> = 현장중심직업재활센터(한국장애인개발원), <b>고용공단</b> = 고용지원사업(한국장애인고용공단). 직원마다 소속을 꼭 정해 주세요. 소속이 없으면 어느 구역에서도 담당자로 고를 수 없어요.</p>
           <div class="prog-mgr"><b>소속 사업</b>
             ${D.PROGRAMS.map(p => `<span class="prog-chip" style="--c:${p.hex}" title="${e(D.progFull(p.key))}">${e(D.progLabel(p.key))}${p.custom ? `<button type="button" data-act="prog-del" data-key="${e(p.key)}" aria-label="${e(p.key)} 소속 삭제" title="소속 삭제">×</button>` : ''}</span>`).join('')}
             <span class="prog-add"><input class="input sm" id="progNew" placeholder="새 소속 이름" style="width:130px"><button class="btn btn-sm" type="button" data-act="prog-add">+ 소속 추가</button></span>
           </div>
+          ${st.settings.staff.some(s => !s.program) ? `<div class="notice">소속이 정해지지 않은 직원이 <b>${st.settings.staff.filter(s => !s.program).length}명</b> 있어요. 현장중심이나 고용공단을 고르고 저장해 주세요.</div>` : ''}
           <div class="staff-rows" id="staffRows">${st.settings.staff.map(s => staffRow(s)).join('')}</div>
           <div class="inline"><button class="btn btn-sm" type="button" data-act="staff-add">+ 직원 추가</button><button class="btn btn-sm btn-primary" type="button" data-act="save-staff">저장</button></div>
         </section>
@@ -3163,12 +3162,6 @@ window.V = (() => {
           <div class="inline" style="width:100%"><input class="input" id="cityMapInput" type="url" value="${e(st.settings.cityMapUrl || '')}" placeholder="https:\/\/total.hscity.go.kr/..."><button class="btn" type="button" data-act="save-citymap">저장</button></div>
         </section>
         ` : ''}
-        ${admin && (st.jobPeople.length || st.attends.length) ? `
-        <section data-dtab="backup" class="panel panel-pad">
-          <h2 class="section-title">장애인일자리 데이터 지우기 <span class="sub">메뉴는 이미 뺐어요</span></h2>
-          <p>남아 있는 <b>일자리참여자 ${st.jobPeople.length}명</b>, <b>출석부 ${st.attends.length}줄</b>을 지워요. 누르면 먼저 구글 시트 전체를 드라이브에 백업하고, 백업이 된 뒤에만 지워요.</p>
-          <div class="inline"><button class="btn btn-danger" type="button" data-act="jobs-purge">백업하고 지우기</button></div>
-        </section>` : ''}
         ${admin ? `
         <section data-dtab="backup" class="panel panel-pad">
           <h2 class="section-title">처음부터 시작</h2>

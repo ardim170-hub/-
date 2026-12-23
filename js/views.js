@@ -903,7 +903,7 @@ window.V = (() => {
           <label>방식<select class="select" name="type">${D.ACT_TYPES.filter(t => t !== '발굴').map(t => `<option ${t === '방문' ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
           <label class="grow">내용·비고<input class="input" name="note"></label>
           <button class="btn btn-primary" type="submit">+ 표에 추가</button>
-          <datalist id="ptPeople">${[...new Set([...S.get().perfs, ...S.get().activities].flatMap(r => S.pplOf(r)).concat((S.get().jobPeople || []).map(p => p.name), (S.get().clients || []).map(c => c.name)).filter(Boolean))].map(n => `<option value="${e(n)}">`).join('')}</datalist>
+          <datalist id="ptPeople">${[...new Set([...S.get().perfs, ...S.get().activities].flatMap(r => S.pplOf(r)).concat((S.get().clients || []).map(c => c.name)).filter(Boolean))].map(n => `<option value="${e(n)}">`).join('')}</datalist>
           <datalist id="ptNames">${[...new Set([...S.get().businesses.map(x => x.name), ...S.get().networks.map(x => x.name)])].map(n => `<option value="${e(n)}">`).join('')}</datalist>
         </form>
         <p class="sub" style="margin:8px 0 0"><b>실적은 이 화면에서 넣은 것만</b> 세요. 연락이력·사업체 개발·상세 화면에 남긴 기록은 실적에 들어가지 않아요. 사업체·기관 칸에 있는 곳 이름을 넣으면 그 곳 기록과도 이어져요.</p>
@@ -1159,11 +1159,12 @@ window.V = (() => {
         ${admin ? `
         <section data-dtab="people" class="panel panel-pad staff-editor">
           <h2 class="section-title">담당 직원과 소속 사업</h2>
-          <p>소속이 곧 화면 구역이에요. <b>현장중심</b> = 현장중심직업재활센터(한국장애인개발원), <b>고용공단</b> = 고용지원사업(한국장애인고용공단), <b>장애인일자리</b> = 장애인일자리사업. 직원마다 소속을 꼭 정해 주세요. 소속이 없으면 어느 구역에서도 담당자로 고를 수 없어요.</p>
+          <p>소속이 곧 화면 구역이에요. <b>현장중심</b> = 현장중심직업재활센터(한국장애인개발원), <b>고용공단</b> = 고용지원사업(한국장애인고용공단). 직원마다 소속을 꼭 정해 주세요. 소속이 없으면 어느 구역에서도 담당자로 고를 수 없어요.</p>
           <div class="prog-mgr"><b>소속 사업</b>
             ${D.PROGRAMS.map(p => `<span class="prog-chip" style="--c:${p.hex}" title="${e(D.progFull(p.key))}">${e(D.progLabel(p.key))}${p.custom ? `<button type="button" data-act="prog-del" data-key="${e(p.key)}" aria-label="${e(p.key)} 소속 삭제" title="소속 삭제">×</button>` : ''}</span>`).join('')}
             <span class="prog-add"><input class="input sm" id="progNew" placeholder="새 소속 이름" style="width:130px"><button class="btn btn-sm" type="button" data-act="prog-add">+ 소속 추가</button></span>
           </div>
+          ${st.settings.staff.some(s => !s.program) ? `<div class="notice">소속이 정해지지 않은 직원이 <b>${st.settings.staff.filter(s => !s.program).length}명</b> 있어요. 현장중심이나 고용공단을 고르고 저장해 주세요.</div>` : ''}
           <div class="staff-rows" id="staffRows">${st.settings.staff.map(s => staffRow(s)).join('')}</div>
           <div class="inline"><button class="btn btn-sm" type="button" data-act="staff-add">+ 직원 추가</button><button class="btn btn-sm btn-primary" type="button" data-act="save-staff">저장</button></div>
         </section>
@@ -1215,12 +1216,6 @@ window.V = (() => {
           <div class="inline" style="width:100%"><input class="input" id="cityMapInput" type="url" value="${e(st.settings.cityMapUrl || '')}" placeholder="https://total.hscity.go.kr/..."><button class="btn" type="button" data-act="save-citymap">저장</button></div>
         </section>
         ` : ''}
-        ${admin && (st.jobPeople.length || st.attends.length) ? `
-        <section data-dtab="backup" class="panel panel-pad">
-          <h2 class="section-title">장애인일자리 데이터 지우기 <span class="sub">메뉴는 이미 뺐어요</span></h2>
-          <p>남아 있는 <b>일자리참여자 ${st.jobPeople.length}명</b>, <b>출석부 ${st.attends.length}줄</b>을 지워요. 누르면 먼저 구글 시트 전체를 드라이브에 백업하고, 백업이 된 뒤에만 지워요.</p>
-          <div class="inline"><button class="btn btn-danger" type="button" data-act="jobs-purge">백업하고 지우기</button></div>
-        </section>` : ''}
         ${admin ? `
         <section data-dtab="backup" class="panel panel-pad">
           <h2 class="section-title">처음부터 시작</h2>

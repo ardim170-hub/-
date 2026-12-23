@@ -115,9 +115,8 @@ window.D = (() => {
     // key = 시트에 저장되는 소속 값(바꾸지 않음), label = 화면에 쓰는 이름, full = 정식 사업명·주관 기관
     { key: '장애인개발원', label: '현장중심', short: '현장중심', full: '현장중심직업재활센터 (한국장애인개발원)', color: 'var(--prog-a)', hex: '#0F7B7B', map: '현장중심직업재활센터' },
     { key: '고용공단', label: '고용공단', short: '고용공단', full: '고용지원사업 (한국장애인고용공단)', color: 'var(--prog-b)', hex: '#6A4FB8', map: '고용공단' },
-    { key: '장애인일자리', label: '장애인일자리', short: '일자리', full: '장애인일자리사업', color: 'var(--prog-c)', hex: '#C2410C', map: '장애인일자리' },
   ];
-  /** 소속 값 → 화면 이름 (현장중심 / 고용공단 / 장애인일자리) */
+  /** 소속 값 → 화면 이름 (현장중심 / 고용공단) */
   const progLabel = k => (PROGRAM[k] && PROGRAM[k].label) || k || '';
   const progFull = k => (PROGRAM[k] && PROGRAM[k].full) || k || '';
   const BUILTIN_PROGRAMS = PROGRAMS.map(p => p.key);
