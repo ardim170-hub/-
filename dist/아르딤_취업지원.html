@@ -3433,7 +3433,7 @@ em, i { font-style: normal; }
 <div id="printRoot"></div>
 <input type="file" id="globalBizFile" accept=".xlsx,.xls,.csv,image/*,.pdf,application/pdf" multiple hidden>
 
-<script>window.APP_VERSION = "2026.12.23 17:59";</script>
+<script>window.APP_VERSION = "2026.12.28 08:40";</script>
 <script>
 /* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -10216,6 +10216,8 @@ window.App = (() => {
     const me = (st && st.me) || '';
     const out = window.AppAuth && AppAuth.logout ? `<button class="btn btn-ghost" type="button" data-gate="logout">다른 계정으로 로그인</button>` : '<span class="sub">다른 계정으로 들어오려면 구글에서 계정을 바꾼 뒤 다시 열어 주세요.</span>';
     const meLabel = st && st.kind === 'kakao' ? `카카오 계정${st.name ? ' (' + st.name + ')' : ''}` : me;
+    const steps = n => (window.AppGate ? AppGate.steps(n) : ''); // 웹 버전: 로그인 → 신청 → 승인 → 이용
+    if (window.AppGate) AppGate.fonts();
     const card = inner => `${GLASS[0]}${inner}<p class="gate-me">${me ? `로그인한 계정 <b>${U.esc(meLabel)}</b>` : ''}</p><div class="gate-foot">${out}</div>${GLASS[1]}`;
     let html;
     if (st.error) html = card(`<h1>권한을 확인하지 못했어요</h1><p>${U.esc(st.error)}</p><div class="gate-acts"><button class="btn btn-primary" type="button" data-gate="retry">다시 확인</button></div>`);
@@ -10224,11 +10226,11 @@ window.App = (() => {
     else if (st.blocked) html = card('<h1>사용이 막힌 계정이에요</h1><p>관리자가 이 계정의 사용을 막아 두었어요. 잘못 막혔다고 생각되면 복지관에 연락해 주세요.</p>' + call);
     else if (!st.domainOk) html = card('<h1>복지관 계정으로 들어와 주세요</h1><p>지금은 화성시아르딤복지관 구글 계정(@ardim.or.kr)으로만 가입 신청을 받고 있어요.</p>');
     else if (st.request && st.request.status === 'rejected') {
-      html = card(`<span class="gate-state no">거절됨</span><h1>가입 신청이 거절됐어요</h1><p>${st.request.why ? `관리자 메모: ${U.esc(st.request.why)}` : '내용을 고쳐 다시 신청할 수 있어요.'}</p>
+      html = card(`${steps(2)}<span class="gate-state no">거절됨</span><h1>가입 신청이 거절됐어요</h1><p>${st.request.why ? `관리자 메모: ${U.esc(st.request.why)}` : '내용을 고쳐 다시 신청할 수 있어요.'}</p>
         <div class="gate-acts"><button class="btn btn-primary" type="button" data-gate="edit">다시 신청하기</button>${st.contact ? `<a class="btn" href="tel:${U.esc(st.contact)}">${V.I.phone}문의하기</a>` : ''}</div>`);
     } else if (st.request) {
       const d = new Date(st.request.at), when = isNaN(d) ? '' : `${d.getMonth() + 1}월 ${d.getDate()}일 ${U.pad(d.getHours())}:${U.pad(d.getMinutes())}`;
-      html = card(`<span class="gate-state">확인 기다리는 중</span><h1>가입 신청을 보냈어요</h1><p>관리자가 받아 주면 이 화면이 저절로 열려요. ${when ? `<span class="sub">보낸 때 ${when}</span>` : ''}</p>
+      html = card(`${steps(3)}<span class="gate-state">확인 기다리는 중</span><h1>가입 신청을 보냈어요</h1><p>관리자가 받아 주면 이 화면이 저절로 열려요. ${when ? `<span class="sub">보낸 때 ${when}</span>` : ''}</p>
         <dl class="gate-sum"><dt>이름</dt><dd>${U.esc(st.request.name || '')}</dd>${st.request.org ? `<dt>소속</dt><dd>${U.esc(st.request.org)}</dd>` : ''}${st.request.phone ? `<dt>전화번호</dt><dd>${U.esc(st.request.phone)}</dd>` : ''}${st.request.reason || st.request.note ? `<dt>신청 이유</dt><dd>${U.esc(st.request.reason || st.request.note)}</dd>` : ''}</dl>
         <div class="gate-acts"><button class="btn btn-primary" type="button" data-gate="retry">지금 다시 확인</button><button class="btn" type="button" data-gate="edit">신청서 고치기</button></div>`);
       clearInterval(accessGate.t); accessGate.t = setInterval(async () => { try { const s2 = await S.call('api_access'); if (s2 && s2.allowed) location.reload(); } catch { /* 다음에 */ } }, 30000);
@@ -10255,7 +10257,7 @@ window.App = (() => {
     const me = st && st.kind === 'kakao' ? `카카오 계정${st.name ? ' (' + st.name + ')' : ''}` : (st && st.me) || '';
     if (!prev.name && st && st.name) prev = { ...prev, name: st.name };
     return `${GLASS[0].replace('lg-card', 'lg-card wide')}
-      <h1>가입 신청</h1><p>아르딤 직업지원팀 사이트는 관리자가 받아 준 계정만 쓸 수 있어요. 아래를 적어 보내면 관리자가 확인하고 알려 드려요.</p>
+      ${window.AppGate ? AppGate.steps(2) : ''}<h1>가입 신청</h1><p>아르딤 직업지원팀 사이트는 관리자가 받아 준 계정만 쓸 수 있어요. 아래를 적어 보내면 관리자가 확인하고 알려 드려요.</p>
       <form class="gate-form" data-gate-form="1" autocomplete="off" novalidate>
         <div class="gate-row"><label><span>이름</span><input class="input" name="name" maxlength="20" required value="${U.esc(prev.name || '')}" placeholder="홍길동" autocomplete="name"></label>
         <label><span>소속</span><input class="input" name="org" maxlength="40" required value="${U.esc(prev.org || '')}" placeholder="예: 직업지원팀, ○○기관"></label></div>

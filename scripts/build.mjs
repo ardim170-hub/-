@@ -101,11 +101,14 @@ const webHead = [
   '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">',
   `<style>\n${read('web/app.css')}\n</style>`,
   `<script>\n${read('web/config.js')}\n</script>`,
+  `<script>\n${read('web/landing.js')}\n</script>`,
   `<script>\n${read('web/bridge.js')}\n</script>`,
 ].join('\n');
 const webHtml = build(true)
   .replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/png" href="icons/icon-192.png">')
-  .replace(/(<meta name="viewport"[^>]*>)/, m => `${m}\n${webHead}`);
+  .replace(/(<meta name="viewport"[^>]*>)/, m => `${m}\n${webHead}`)
+  // 첫 화면·로그인 창 모양은 공통 CSS 뒤에 와야 해서 </head> 앞에 넣는다
+  .replace('</head>', () => `<style>\n${read('web/landing.css')}\n</style>\n</head>`);
 if (!webHtml.includes('bridge.js') && !webHtml.includes('APP_CONFIG')) throw new Error('앱 버전에 통로(bridge)가 안 들어갔습니다');
 writeFileSync(join(WEB, 'index.html'), webHtml);
 writeFileSync(join(WEB, 'sw.js'), read('web/sw.js')); // 저장소 이름은 그대로 (새 화면은 sw.js가 뒤에서 받아 바꾼다)
@@ -113,5 +116,6 @@ copyFileSync(join(root, 'web', 'manifest.webmanifest'), join(WEB, 'manifest.webm
 writeFileSync(join(WEB, 'version.json'), JSON.stringify({ v: stamp }));
 // 고용지원 업무판(고용공단): web/emp 화면 8개 + 연결 파일을 그대로 복사
 cpSync(join(root, 'web', 'emp'), join(WEB, 'emp'), { recursive: true }); // 앱이 새 버전이 있는지 확인하는 데 쓴다
+cpSync(join(root, 'web', 'landing'), join(WEB, 'landing'), { recursive: true }); // 첫 화면 그림
 for (const n of ['icon-192', 'icon-512', 'maskable-512', 'apple-touch-icon']) copyFileSync(join(root, 'web', 'icons', `${n}.png`), join(WEB, 'icons', `${n}.png`));
 console.log(`앱 버전: dist/web/ (${kb(join(WEB, 'index.html'))}) → Firebase 호스팅`);

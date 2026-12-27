@@ -93,7 +93,7 @@
     Promise.resolve(window.S && S.clearCache ? S.clearCache() : null).then(function () { location.replace(location.pathname); });
   }
   window.AppAuth = { login: login, logout: logout, token: token, keep: keep, email: function () { return ls.get(HINT_KEY) || ''; }, needLogin: function () { needLogin(); } };
-  if (SESSION) window.AppAuth = { mode: 'session', login: function () { sessGate(); }, logout: sessLogout, token: function () { return ''; }, keep: keep,
+  if (SESSION) window.AppAuth = { mode: 'session', login: function () { sessGate('', true); }, logout: sessLogout, token: function () { return ''; }, keep: keep,
     email: function () { var o = sess(); return o ? o.id : ''; }, name: function () { var o = sess(); return o ? o.name : ''; }, needLogin: function () { sessGate('다시 로그인해 주세요.'); } };
 
   /* ---------- 2) 로그인 화면 (앱 첫 화면) ---------- */
@@ -186,21 +186,37 @@
     });
   }
   var K_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#191600" d="M12 3.5c-5 0-9 3.2-9 7.1 0 2.5 1.6 4.7 4.1 5.9l-1 3.7c-.1.3.3.6.6.4l4.4-2.9c.3 0 .6.1.9.1 5 0 9-3.2 9-7.2S17 3.5 12 3.5z"/></svg>';
-  function sessGate(err) {
+  /** 로그인 전: 첫 화면(숲길·디딤돌) → 버튼을 누르면 로그인 창. 오류·로그인 만료면 바로 창 */
+  function sessGate(err, card) {
     if (gateShown && document.getElementById('appLoginG')) return;
+    var msg = err || window.__loginError;
+    if (!card && !msg && window.Landing) {
+      gateShown = true;
+      Landing.show(function () { sessGate('', true); });
+      return;
+    }
+    if (window.Landing) Landing.hide();
     var last = ls.get(LAST_KEY), hint = ls.get(HINT_KEY);
     var gBtn = '<button type="button" class="app-gate-google" id="appLoginG">' + G_ICON + '<span>' + (last === 'google' && hint && hint.indexOf('@') > 0 ? esc(hint) + '(으)로 계속' : 'Google로 계속하기') + '</span></button>';
     var kBtn = C.kakaoKey ? '<button type="button" class="app-gate-kakao" id="appLoginK">' + K_ICON + '<span>카카오로 계속하기</span></button>' : '';
-    gate('<img class="app-gate-logo" src="icons/icon-192.png" alt="" width="60" height="60">' +
-      '<h1>아르딤 직업지원팀</h1><p class="app-gate-sub">화성시아르딤복지관 직원과 협력기관이 함께 쓰는 업무 사이트예요.</p>' +
-      (err || window.__loginError ? '<p class="app-gate-err">' + esc(err || window.__loginError) + '</p>' : '') +
+    gate((window.Landing ? '<button type="button" class="lg-back" id="appBack">← 돌아가기</button>' + AppGate.steps(1) : '') +
+      '<img class="app-gate-logo" src="icons/icon-192.png" alt="아르딤복지관" width="56" height="56">' +
+      '<h1>직업지원팀 업무 시스템</h1><p class="app-gate-sub">아름다운 디딤돌</p>' +
+      (msg ? '<p class="app-gate-err">' + esc(msg) + '</p>' : '') +
       (last === 'kakao' ? kBtn + gBtn : gBtn + kBtn) +
       '<label class="app-gate-keep"><input type="checkbox" id="appKeep" ' + (keep() ? 'checked' : '') + '> 로그인 상태 유지</label>' +
       (last === 'google' && hint ? '<button type="button" class="app-gate-link" id="appOtherAcc">다른 구글 계정으로</button>' : '') +
-      '<p class="app-gate-note"><b>처음이신가요?</b> 로그인한 뒤 가입 신청서를 보내면 관리자가 확인하고 받아 줘요.<br>비밀번호는 구글·카카오 화면에서만 넣고, 이 앱에는 저장되지 않아요.</p>');
+      '<p class="app-gate-note">처음이시면 로그인한 뒤 가입 신청서를 보내 주세요. 관리자가 확인하고 승인해요.<br>비밀번호는 ' + (C.kakaoKey ? '구글·카카오' : '구글') + ' 화면에서만 넣고, 여기에는 저장되지 않아요.</p>');
     if (sessGate.bound) return;
     sessGate.bound = true;
     document.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('#appBack')) { // 첫 화면으로
+        var g = document.getElementById('appGate');
+        if (g) g.remove();
+        window.__loginError = '';
+        Landing.show(function () { sessGate('', true); }, true);
+        return;
+      }
       var t = e.target && e.target.closest && e.target.closest('#appLoginG, #appLoginK, #appOtherAcc');
       if (!t) return;
       var k = document.getElementById('appKeep');
