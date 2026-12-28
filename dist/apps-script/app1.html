@@ -1,4 +1,4 @@
-<script>(window.__parts = window.__parts || []).push('app1'); (window.__ver = window.__ver || {})['app1'] = "2026.12.28 12:35";</script>
+<script>(window.__parts = window.__parts || []).push('app1'); (window.__ver = window.__ver || {})['app1'] = "2026.12.28 13:08";</script>
 <script>
 /* 공통 유틸: 날짜, 문자열, 포맷 */
 window.U = (() => {
@@ -2738,7 +2738,7 @@ window.V = (() => {
         <p class="sub">자동 작업을 켜면 <b>매일 새벽 2시</b>에 시트 전체를 드라이브 "아르딤 취업지원 백업" 폴더에 복사해요 (30개 보관). 실수로 지워도 되살릴 수 있어요.</p>
         <div class="inline"><button class="btn" type="button" data-act="backup-now">지금 백업</button><button class="btn btn-ghost" type="button" data-act="backup-list">백업 목록</button><label class="check"><input type="checkbox" data-act="backup-toggle" ${on('backupOn', 'N') ? '' : 'checked'}>매일 자동 백업</label></div><div id="gBackups"></div></div>
       <div class="lk"><h3>아침 메일 ${on('mailOn') ? '<span class="badge success">켜짐</span>' : '<span class="badge">꺼짐</span>'}</h3>
-        <p class="sub">평일 아침 8시에 각자에게 <b>오늘 일정 · 지난 미완료 · 재연락할 곳</b>을 메일로 보내요. 위 <b>사용 권한</b>에 넣은 <b>이름이 직원 이름과 같아야</b> 그 사람 일정이 들어가요.</p>
+        <p class="sub">평일 아침 8시에 각자에게 <b>오늘 일정 · 지난 미완료 · 재연락할 곳</b>을 메일로 보내요. <b>사람과 권한</b>에 넣은 <b>이름이 직원 이름과 같아야</b> 그 사람 일정이 들어가요.</p>
         <div class="inline"><label class="check"><input type="checkbox" data-act="mail-toggle" ${on('mailOn') ? 'checked' : ''}>아침 메일 보내기</label><button class="btn btn-ghost" type="button" data-act="mail-test">나에게 미리 보내기</button></div></div>
       <div class="lk lk-auto"><h3>자동 작업 <span id="gAuto">${on('autoOn') ? `<span class="badge success">켜짐</span>${st.autoBy ? ` <span class="sub">(${e(st.autoBy)} 계정으로 실행)</span>` : ''}` : '<span class="badge">꺼짐</span>'}</span></h3>
         <p class="sub">켜면 <b>15분마다 구글 캘린더 가져오기 · 새벽 2시 백업 · 평일 8시 아침 메일</b>이 사이트를 안 열어도 저절로 돌아가요. 켠 사람 계정으로 실행되니 관리자 한 명만 켜면 돼요.</p>
@@ -3057,13 +3057,12 @@ window.V = (() => {
       <div class="perm-grid">${D.PERM_MENUS.map(([k, l]) => `<label class="perm-cell lv-${k === 'map' && permOf(email, k) === 'view' ? 'full' : permOf(email, k)}"><span>${l}</span><select class="select sm" data-chg="acc-perm" data-email="${e(email)}" data-menu="${k}" aria-label="${e(l)} 권한">${(k === 'map' ? L.slice(0, 2) : L).map(([v, t]) => `<option value="${v}" ${permOf(email, k) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div>
       <p class="sub" style="margin:6px 0 0">숨김 = 메뉴가 안 보여요 · 보기만 = 볼 수만 있어요 · 등록·수정 = 삭제만 못 해요 · 삭제까지 = 전부. 구글 시트 서버에서도 같은 기준으로 막고, 그 사람 화면에는 1분 안에 반영돼요.</p></li>`;
   }
-  /** 사용 권한 목록: 관리자·사용자 이메일을 한 줄씩 */
   /** 계정 이메일 → 이름 (설정 '계정 이름') */
   function accNames() { const v = S.get().settings.accNames; if (v && typeof v === 'object') return v; try { return JSON.parse(v || '{}') || {}; } catch { return {}; } }
   const accName = email => accNames()[String(email || '').toLowerCase()] || '';
   /** 계정 보여 주기: 구글은 메일, 카카오는 '카카오 계정' */
   const idLabel = x => (/^kakao:/.test(String(x || '')) ? '카카오 계정' : String(x || ''));
-  const nameIn = email => `<input class="input sm acc-name" list="accStaffList" value="${e(accName(email))}" placeholder="이름" data-chg="acc-name" data-email="${e(email)}" aria-label="${e(email)} 이름">`;
+  const nameIn = email => `<input class="input sm acc-name" list="accStaffList" value="${e(accName(email))}" placeholder="이름 넣기" data-chg="acc-name" data-email="${e(email)}" aria-label="${e(email)} 이름">`;
   function accRows() {
     const st = S.get().settings;
     const split = v => String(v || '').toLowerCase().split(/[\s,;]+/).filter(x => x.includes('@') || /^kakao:\d+$/.test(x));
@@ -3089,14 +3088,53 @@ window.V = (() => {
             <p class="req-name"><b>${e(r.name || '')}</b>${r.org ? ` <span class="req-org">${e(r.org)}</span>` : ''}<span class="req-at num">${when(r.at)}</span></p>
             <p class="req-id">${e(idLabel(email))}${r.phone ? ` · <a href="tel:${e(r.phone)}">${e(r.phone)}</a>` : ''}</p>
             ${r.reason || r.note ? `<p class="req-note">${e(r.reason || r.note)}</p>` : ''}
-            ${isOut(email) ? '<p class="req-out">바깥 계정 · 받아 주면 업체 정보만 볼 수 있어요. 더 열려면 아래 사용 권한에서 골라 주세요.</p>' : ''}
+            ${isOut(email) ? '<p class="req-out">바깥 계정 · 받아 주면 업체 정보만 볼 수 있어요. 더 열려면 아래 사람과 권한의 메뉴 권한에서 골라 주세요.</p>' : ''}
           </div>
           <div class="req-acts">${btn(email, r, 'allow', '받아 주기', 'acc-btn primary', 'user')}${btn(email, r, 'reject', '거절', 'acc-btn')}${btn(email, r, 'block', '차단', 'acc-btn danger')}</div>
         </li>`).join('')}</ul>
-      <p class="req-after">받아 주면 일반 직원이 되고, 신청한 사람에게 메일이 가요. 관리자 권한은 아래 '사용 권한'에서 줘요.</p>` : '<p class="req-empty">기다리는 가입 신청이 없어요.</p>'}
+      <p class="req-after">받아 주면 일반 직원이 되고, 신청한 사람에게 메일이 가요. 관리자 권한은 아래 '사람과 권한'에서 최종 관리자가 줘요.</p>` : '<p class="req-empty">기다리는 가입 신청이 없어요.</p>'}
       ${rejected.length ? `<details class="req-blocked"><summary>거절한 신청 <span class="num">${rejected.length}</span></summary><ul>${rejected.map(([x, r]) => `<li><span>${e(r.name || '')}${r.org ? ` · ${e(r.org)}` : ''} · ${e(idLabel(x))}${r.why ? ` <span class="sub">(${e(r.why)})</span>` : ''}</span>${btn(x, r, 'dismiss', '목록에서 지우기', 'btn-ghost')}</li>`).join('')}</ul></details>` : ''}
       <div class="req-contact"><label for="contactPhone">문의 전화번호 <span class="sub">막힌 화면·거절 화면에 '복지관에 전화하기'로 보여요</span></label><div class="inline"><input class="input sm" id="contactPhone" type="tel" inputmode="tel" value="${e(st.contactPhone || '')}" placeholder="예: 031-000-0000"><button class="btn btn-sm" type="button" data-act="contact-save">저장</button></div></div>
       ${blocked.length ? `<details class="req-blocked"><summary>막은 계정 <span class="num">${blocked.length}</span></summary><ul>${blocked.map(x => `<li><span>${e(accName(x) ? accName(x) + ' · ' : '')}${e(idLabel(x))}</span><button class="btn btn-sm btn-ghost" type="button" data-act="acc-decide" data-do="unblock" data-email="${e(x)}">막기 풀기</button></li>`).join('')}</ul></details>` : ''}
+    </section>`;
+  }
+  /** 관리자 권한을 주고 거둘 수 있는 사람: 최종 관리자(시트 소유자). 소유자를 알 수 없으면 관리자 누구나 (서버와 같은 기준) */
+  const canGrant = () => { const a = S.accessInfo(), o = String(a.owner || '').toLowerCase(); return !o || String(a.me || '').toLowerCase() === o; };
+  /** 사람과 권한: 시안 '권한 주기'. 사람마다 카드 한 줄, 메뉴 권한은 관리자 누구나 */
+  function peoplePanel() {
+    const st = S.get().settings, acc = S.accessInfo(), top = canGrant();
+    const owner = String(acc.owner || '').toLowerCase();
+    const info = (() => { try { return JSON.parse(st.accInfo || '{}') || {}; } catch { return {}; } })();
+    const rows = accRows().filter(r => r.email !== owner);
+    const person = r => {
+      const i = info[r.email] || {}, extra = [i.org, i.phone].filter(Boolean).join(' · ');
+      return `<li class="person">
+          <div class="person-who">${nameIn(r.email)}
+            <p class="person-id">${e(idLabel(r.email))}${r.email === acc.me ? ' (나)' : ''}${isOut(r.email) ? ' <span class="badge outline">바깥 계정</span>' : ''}${extra ? ` · ${e(extra)}` : ''}</p>
+            <p class="person-sum">${r.admin ? '모든 메뉴' : e(permSummary(r.email))}</p>
+          </div>
+          <span class="role ${r.admin ? 'admin' : 'user'}">${r.admin ? '관리자' : '일반 직원'}</span>
+          <div class="person-acts">
+            ${top ? `<button type="button" class="acc-btn ${r.admin ? '' : 'primary'}" data-act="acc-role" data-email="${e(r.email)}" data-to="${r.admin ? 'user' : 'admin'}">${r.admin ? '관리자 권한 거두기' : '관리자 권한 주기'}</button>` : ''}
+            ${r.admin ? '' : `<button type="button" class="acc-btn ${ui.accOpen === r.email ? 'on' : ''}" data-act="acc-perm-open" data-email="${e(r.email)}" aria-expanded="${ui.accOpen === r.email}">메뉴 권한</button>`}
+            ${r.admin && !top ? '' : `<button type="button" class="icon-btn" data-act="acc-del" data-email="${e(r.email)}" aria-label="${e(r.email)} 빼기" title="목록에서 빼기">${I.close}</button>`}
+          </div>
+        </li>${!r.admin && ui.accOpen === r.email ? permPanel(r.email) : ''}`;
+    };
+    return `<section data-dtab="people" class="acc-req acc-people">
+      <h2 class="acc-h">사람과 권한</h2>
+      <p class="acc-mode">지금 로그인: <b>${e(acc.me || '(구글이 계정을 알려 주지 않음)')}</b> · ${top && owner ? '최종 관리자' : '관리자'}. 목록에 한 명이라도 있으면 <b>목록에 있는 사람만</b> 들어올 수 있고, 비어 있으면 복지관 계정 누구나 들어와요.</p>
+      <ul class="people-list">
+        ${owner ? `<li class="person owner">
+          <div class="person-who">${nameIn(owner)}<p class="person-id">${e(owner)} · 시트 소유자 · 항상 관리자</p></div>
+          <span class="role top">최종 관리자</span>
+        </li>` : ''}
+        ${rows.map(person).join('')}
+        ${rows.length ? '' : '<li class="person empty">아직 추가한 사람이 없어요.</li>'}
+      </ul>
+      <p class="req-after">${owner ? '최종 관리자만 권한을 주고 거둘 수 있어요.' : '시트 소유자를 알 수 없어 관리자 누구나 권한을 주고 거둘 수 있어요.'}</p>
+      <datalist id="accStaffList">${S.staff().map(x => `<option value="${e(x.name)}">`).join('')}</datalist>
+      <div class="acc-add"><input class="input acc-name" id="accNewName" list="accStaffList" autocomplete="off" placeholder="이름 (예: 김정배)" aria-label="추가할 사람 이름"><input class="input" id="accNew" type="email" inputmode="email" autocomplete="off" placeholder="추가할 구글 계정 이메일 (예: ardim169@ardim.or.kr)" aria-label="추가할 이메일"><button class="acc-btn primary" type="button" data-act="acc-add">+ 추가</button></div>
     </section>`;
   }
   /* ================= 데이터 관리 = 수납함: 사람·권한 / 연결(API) / 요금·결제 / 백업·정리 / 점검 ================= */
@@ -3161,24 +3199,7 @@ window.V = (() => {
         ${calPanel()}
         ${linkPanel()}
         ${S.REMOTE && admin ? accessRequests() : ''}
-        ${S.REMOTE && admin ? `<section data-dtab="people" class="panel panel-pad staff-editor">
-          <h2 class="section-title">사용 권한 <span class="sub">바꾸면 바로 저장돼요</span></h2>
-          <p>지금 로그인: <b>${e(acc.me || '(구글이 계정을 알려 주지 않음)')}</b> · <span class="badge success">관리자</span></p>
-          <p class="sub" style="margin:0">관리자는 설정·직원 목록·AI 키·엑셀 전체 교체·사용 권한을 바꿀 수 있고, 사용자는 등록·수정만 해요.
-            <b>목록에 한 명이라도 있으면 목록에 있는 사람만</b> 들어올 수 있어요. 비어 있으면 복지관 계정 누구나 들어와요.</p>
-          <ul class="acc-list">
-            ${acc.owner ? `<li class="acc-owner">${nameIn(acc.owner)}<span class="acc-mail">${e(acc.owner)}</span><span class="badge admin">관리자</span><span class="sub">시트 소유자 · 항상 관리자</span></li>` : ''}
-            ${accRows().filter(r => r.email !== acc.owner).map(r => `<li>${nameIn(r.email)}<span class="acc-mail">${e(idLabel(r.email))}${r.email === acc.me ? ' <span class="sub">(나)</span>' : ''}${isOut(r.email) ? ' <span class="badge outline">바깥 계정</span>' : ''}${(() => { let i = {}; try { i = JSON.parse(st.settings.accInfo || '{}')[r.email] || {}; } catch { i = {}; } return i.org || i.phone ? `<span class="sub acc-info">${e([i.org, i.phone].filter(Boolean).join(' · '))}</span>` : ''; })()}</span>
-              <select class="select sm" data-chg="acc-role" data-email="${e(r.email)}" aria-label="${e(r.email)} 권한"><option value="admin" ${r.admin ? 'selected' : ''}>관리자</option><option value="user" ${r.admin ? '' : 'selected'}>사용자</option></select>
-              ${r.admin ? '' : `<button class="btn btn-sm perm-btn ${ui.accOpen === r.email ? 'on' : ''}" type="button" data-act="acc-perm-open" data-email="${e(r.email)}">메뉴 권한 ▾</button>`}
-              <button class="icon-btn" type="button" data-act="acc-del" data-email="${e(r.email)}" aria-label="${e(r.email)} 빼기" title="목록에서 빼기">${I.close}</button>
-              <span class="sub perm-sum">${r.admin ? '모든 메뉴' : e(permSummary(r.email))}</span></li>
-              ${!r.admin && ui.accOpen === r.email ? permPanel(r.email) : ''}`).join('')}
-            ${!accRows().some(r => r.email !== acc.owner) ? '<li class="sub acc-empty">아직 추가한 사람이 없어요.</li>' : ''}
-          </ul>
-          <datalist id="accStaffList">${S.staff().map(x => `<option value="${e(x.name)}">`).join('')}</datalist>
-          <div class="acc-add"><input class="input acc-name" id="accNewName" list="accStaffList" autocomplete="off" placeholder="이름 (예: 김정배)" aria-label="추가할 사람 이름"><input class="input" id="accNew" type="email" inputmode="email" autocomplete="off" placeholder="추가할 구글 계정 이메일 (예: ardim169@ardim.or.kr)" aria-label="추가할 이메일"><select class="select" id="accNewRole" aria-label="권한"><option value="user">사용자</option><option value="admin">관리자</option></select><button class="btn btn-primary" type="button" data-act="acc-add">+ 추가</button></div>
-        </section>` : ''}
+        ${S.REMOTE && admin ? peoplePanel() : ''}
         <section data-dtab="backup" class="panel panel-pad">
           <h2 class="section-title">현재 데이터</h2>
           <div class="stat-line"><span>사업체 <b>${st.businesses.length}</b></span><span>네트워크 <b>${st.networks.length}</b></span><span>담당자 <b>${st.cards.length}</b></span><span>후기 <b>${(st.reviews || []).length}</b></span><span>활동 기록 <b>${st.activities.length}</b></span><span>일정 <b>${st.events.length}</b></span></div>
@@ -3491,7 +3512,7 @@ window.V = (() => {
     });
   }
 
-  return { isOut, permBase, permOf, staffColor, staffDot, accName, accNames, idLabel, I, ui, HUB, hubTabsInner, perfPage, perfResults, perfTsv, dashCal, monthLabel, linkRow, SEARCH_SITES, bizLine, inPeriod, inArea, areaOptions, progBadge, staffRow, dashboard, overviewPage, overviewList, ovChips, bindOverview, bizPage, bizResults, netPage, netResults, mapPage, mapItems, mapList, mapFolder, routePanel, routeEnd, soloBar, accRows, schedPage, evList, calendar, dataPage, detailBiz, detailNet, detailCard, drHead, stageBadge, opts };
+  return { isOut, canGrant, permBase, permOf, staffColor, staffDot, accName, accNames, idLabel, I, ui, HUB, hubTabsInner, perfPage, perfResults, perfTsv, dashCal, monthLabel, linkRow, SEARCH_SITES, bizLine, inPeriod, inArea, areaOptions, progBadge, staffRow, dashboard, overviewPage, overviewList, ovChips, bindOverview, bizPage, bizResults, netPage, netResults, mapPage, mapItems, mapList, mapFolder, routePanel, routeEnd, soloBar, accRows, schedPage, evList, calendar, dataPage, detailBiz, detailNet, detailCard, drHead, stageBadge, opts };
 })();
 
 </script>

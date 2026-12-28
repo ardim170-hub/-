@@ -289,6 +289,7 @@ function withLock_(fn) {
 /* ---------- 사용 권한 ----------
  * 관리자: 이 스프레드시트 소유자 + 설정 시트 'admins'에 적힌 이메일.
  *   설정·직원 목록·AI 키·전체 교체는 관리자만 할 수 있다.
+ * 최종 관리자 = 스프레드시트 소유자. 관리자 권한을 주고 거두는 것(admins 명단)은 최종 관리자만 한다.
  * 사용자 명단: 설정 시트 'members'에 이메일이 있으면 그 사람(과 관리자)만 사이트를 쓸 수 있다. 비어 있으면 제한 없음.
  */
 var DATA_LOCKED = [SETTINGS_SHEET, '직원', PHOTO_SHEET]; // api_apply로 직접 쓸 수 없는 시트
@@ -405,6 +406,10 @@ function api_decideAccess(p) {
     var st = readSettings_(), out = {};
     var reqs = jsonOf_(st.requests), names = jsonOf_(st.accNames);
     var members = ids_(st.members), admins = ids_(st.admins), blocked = ids_(st.blocked);
+    if (!isTop_(acc)) {
+      if (p.action === 'allow' && p.role === 'admin') throw new Error('관리자 권한은 최종 관리자(시트 소유자)만 줄 수 있어요.');
+      if ((p.action === 'block' || p.action === 'remove') && admins.indexOf(email) >= 0) throw new Error('관리자는 최종 관리자(시트 소유자)만 빼거나 막을 수 있어요.');
+    }
     // 승인제를 한 번도 정한 적 없으면 지금 상태를 그대로 적어 둔다 (한 사람 받아 줬다고 복지관 직원들이 갑자기 막히지 않게)
     var fixApproval = st.approval === 'Y' || st.approval === 'N' ? null : (members.length ? 'Y' : 'N');
     var drop = function (list) { return list.filter(function (x) { return x !== email; }); };
@@ -499,6 +504,8 @@ function requireAdmin_() {
   if (!a.admin) throw new Error('설정은 관리자만 바꿀 수 있습니다.');
   return a;
 }
+/** 최종 관리자(시트 소유자)인가. 소유자를 알 수 없으면(공유 드라이브 등) 관리자 모두를 최종 관리자로 본다 */
+function isTop_(acc) { return !acc.owner || acc.me === acc.owner; }
 
 /** 전체 데이터 읽기. schema = { 시트이름: [열 제목...] } */
 /** 현재 접속자: 화면이 1분마다 알려 오고, 2분 안에 알려 온 사람만 보여 준다 (구글 캐시에 잠깐 보관) */
@@ -720,9 +727,10 @@ function api_calPushAll() {
 
 /** 전체 교체 (엑셀 가져오기, 예시 데이터, 전체 삭제). payload = { sheets: { 이름: [행] }, settings: {} } */
 function api_replaceAll(payload) {
-  requireAdmin_();
+  var acc = requireAdmin_();
   return withLock_(function () {
-    Object.keys(payload.sheets || {}).forEach(function (name) {
+    // 설정 시트는 아래 writeSettings_로만 바꾼다
+    Object.keys(payload.sheets || {}).filter(function (name) { return name !== SETTINGS_SHEET; }).forEach(function (name) {
       var rows = payload.sheets[name] || [];
       var sh = book_().getSheetByName(name);
       var heads = rows.length ? Object.keys(rows[0]) : (sh ? headers_(sh) : []);
@@ -736,7 +744,9 @@ function api_replaceAll(payload) {
       range.setNumberFormat('@');
       range.setValues(data);
     });
-    writeSettings_(payload.settings || {});
+    var next = payload.settings || {};
+    if (!isTop_(acc)) delete next.admins;
+    writeSettings_(next);
     var ph = book_().getSheetByName(PHOTO_SHEET);
     if (ph) ph.clearContents();
     return { ok: true };
@@ -759,6 +769,8 @@ function api_saveSettings(settings, staffRows) {
   settings = settings || {};
   // 요청·차단·승인제는 전용 기능(api_decideAccess·api_setApproval)으로만 바꾼다 (오래된 화면 내용으로 덮어쓰지 않게)
   delete settings.requests; delete settings.blocked; delete settings.approval; delete settings.accInfo;
+  // 관리자 명단은 최종 관리자만 바꾼다. 화면은 설정을 통째로 보내므로 거절하지 않고 명단만 빼고 저장한다
+  if (!isTop_(acc)) delete settings.admins;
   // 관리자 명단을 바꿀 때 저장하는 사람은 늘 관리자로 남긴다 (소유자를 못 읽는 경우에도 잠기지 않게)
   if (Object.prototype.hasOwnProperty.call(settings, 'admins') && acc.me && acc.me !== acc.owner) {
     var list = ids_(settings.admins);

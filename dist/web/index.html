@@ -3009,6 +3009,37 @@ body { color: var(--text); letter-spacing: 0; }
   .acc-btn { flex: 1; padding: 0 10px; }
 }
 
+/* ---------- 사람과 권한: 시안 '권한 주기' ---------- */
+.data-grid .acc-people { margin-top: 0; }
+.people-list { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid #E4D9C8; border-radius: 18px; overflow: hidden; }
+.person { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 22px 30px; border-top: 1px solid #EFE7DA; }
+.person:first-child { border-top: 0; }
+.person-who { flex: 1 1 300px; min-width: 0; overflow-wrap: anywhere; }
+.data-grid .acc-people .person-who p { margin: 4px 0 0; font-size: 15px; color: #6F6255; }
+.data-grid .acc-people .person-who .person-sum { font-size: 13px; }
+.acc-people .person-who .input.acc-name { width: 240px; max-width: 100%; height: 40px; margin-left: -9px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; font-size: 20px; font-weight: 700; color: #2B2119; }
+.acc-people .person-who .input.acc-name:hover, .acc-people .person-who .input.acc-name:focus { border-color: #DDD0BD; background: #fff; }
+.acc-people .person-who .input.acc-name::placeholder { font-size: 15px; font-weight: 400; color: #9C8F80; }
+.role { padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.role.top { background: #33261B; color: #fff; }
+.role.admin { background: #6B4226; color: #fff; }
+.role.user { background: #F3E7D5; color: #5C3A1F; }
+.person-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.acc-people .acc-btn { height: 46px; padding: 0 18px; font-size: 15px; }
+.acc-people .acc-btn.on { background: #F3E7D5; border-color: #C58A4E; }
+.person.empty { justify-content: center; color: #6F6255; }
+.people-list .acc-perm { list-style: none; padding: 16px 30px; background: #FAF6EF; border-top: 1px solid #EFE7DA; }
+.acc-people .acc-add { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.acc-people .acc-add .input { flex: 1 1 220px; min-width: 0; height: 46px; border-color: #DDD0BD; border-radius: 12px; background: #fff; }
+.acc-people .acc-add .input.acc-name { flex: 0 1 170px; width: auto; }
+@media (max-width: 720px) {
+  .person { padding: 18px; }
+  .person-acts { width: 100%; }
+  .person-acts .acc-btn { flex: 1; padding: 0 8px; }
+  .people-list .acc-perm { padding: 14px 16px; }
+  .acc-people .acc-add .input, .acc-people .acc-add .input.acc-name, .acc-people .acc-add .acc-btn { flex: 1 1 100%; }
+}
+
 /* ---------- 권한 요청 화면 (권한 없는 사람) ---------- */
 /* ---------- 로그인·가입 창: 우리 로고 띠 위의 유리 창. 모서리 조각 두 개가 가운데로 모이면 '확인하는 중', 다시 펼쳐지면 다음 화면 ---------- */
 .lg { background: #F7F9FB url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 900%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%2393D3AC%22/%3E%3Cstop offset=%221%22 stop-color=%22%237CC4E0%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill=%22none%22%3E%3Cpath d=%22M432 -90C446 260 640 640 1010 1010%22 stroke=%22url%28%23g%29%22 stroke-width=%22124%22/%3E%3Cpath d=%22M-120 520C260 740 860 730 1580 300%22 stroke=%22%23FFD25E%22 stroke-width=%2298%22/%3E%3Cpath d=%22M432 -90C410 260 230 640 -90 960%22 stroke=%22%23EE5358%22 stroke-width=%22124%22/%3E%3C/g%3E%3C/svg%3E") 30% center / cover no-repeat; }
@@ -3463,7 +3494,7 @@ body[data-sec="field"] #quickMenu [data-act="new-net"], body[data-sec="emp"] #qu
 <div id="printRoot"></div>
 <input type="file" id="globalBizFile" accept=".xlsx,.xls,.csv,image/*,.pdf,application/pdf" multiple hidden>
 
-<script>window.APP_VERSION = "2026.12.28 12:35";</script>
+<script>window.APP_VERSION = "2026.12.28 13:08";</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -6205,7 +6236,7 @@ window.V = (() => {
         <p class="sub">자동 작업을 켜면 <b>매일 새벽 2시</b>에 시트 전체를 드라이브 "아르딤 취업지원 백업" 폴더에 복사해요 (30개 보관). 실수로 지워도 되살릴 수 있어요.</p>
         <div class="inline"><button class="btn" type="button" data-act="backup-now">지금 백업</button><button class="btn btn-ghost" type="button" data-act="backup-list">백업 목록</button><label class="check"><input type="checkbox" data-act="backup-toggle" ${on('backupOn', 'N') ? '' : 'checked'}>매일 자동 백업</label></div><div id="gBackups"></div></div>
       <div class="lk"><h3>아침 메일 ${on('mailOn') ? '<span class="badge success">켜짐</span>' : '<span class="badge">꺼짐</span>'}</h3>
-        <p class="sub">평일 아침 8시에 각자에게 <b>오늘 일정 · 지난 미완료 · 재연락할 곳</b>을 메일로 보내요. 위 <b>사용 권한</b>에 넣은 <b>이름이 직원 이름과 같아야</b> 그 사람 일정이 들어가요.</p>
+        <p class="sub">평일 아침 8시에 각자에게 <b>오늘 일정 · 지난 미완료 · 재연락할 곳</b>을 메일로 보내요. <b>사람과 권한</b>에 넣은 <b>이름이 직원 이름과 같아야</b> 그 사람 일정이 들어가요.</p>
         <div class="inline"><label class="check"><input type="checkbox" data-act="mail-toggle" ${on('mailOn') ? 'checked' : ''}>아침 메일 보내기</label><button class="btn btn-ghost" type="button" data-act="mail-test">나에게 미리 보내기</button></div></div>
       <div class="lk lk-auto"><h3>자동 작업 <span id="gAuto">${on('autoOn') ? `<span class="badge success">켜짐</span>${st.autoBy ? ` <span class="sub">(${e(st.autoBy)} 계정으로 실행)</span>` : ''}` : '<span class="badge">꺼짐</span>'}</span></h3>
         <p class="sub">켜면 <b>15분마다 구글 캘린더 가져오기 · 새벽 2시 백업 · 평일 8시 아침 메일</b>이 사이트를 안 열어도 저절로 돌아가요. 켠 사람 계정으로 실행되니 관리자 한 명만 켜면 돼요.</p>
@@ -6524,13 +6555,12 @@ window.V = (() => {
       <div class="perm-grid">${D.PERM_MENUS.map(([k, l]) => `<label class="perm-cell lv-${k === 'map' && permOf(email, k) === 'view' ? 'full' : permOf(email, k)}"><span>${l}</span><select class="select sm" data-chg="acc-perm" data-email="${e(email)}" data-menu="${k}" aria-label="${e(l)} 권한">${(k === 'map' ? L.slice(0, 2) : L).map(([v, t]) => `<option value="${v}" ${permOf(email, k) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div>
       <p class="sub" style="margin:6px 0 0">숨김 = 메뉴가 안 보여요 · 보기만 = 볼 수만 있어요 · 등록·수정 = 삭제만 못 해요 · 삭제까지 = 전부. 구글 시트 서버에서도 같은 기준으로 막고, 그 사람 화면에는 1분 안에 반영돼요.</p></li>`;
   }
-  /** 사용 권한 목록: 관리자·사용자 이메일을 한 줄씩 */
   /** 계정 이메일 → 이름 (설정 '계정 이름') */
   function accNames() { const v = S.get().settings.accNames; if (v && typeof v === 'object') return v; try { return JSON.parse(v || '{}') || {}; } catch { return {}; } }
   const accName = email => accNames()[String(email || '').toLowerCase()] || '';
   /** 계정 보여 주기: 구글은 메일, 카카오는 '카카오 계정' */
   const idLabel = x => (/^kakao:/.test(String(x || '')) ? '카카오 계정' : String(x || ''));
-  const nameIn = email => `<input class="input sm acc-name" list="accStaffList" value="${e(accName(email))}" placeholder="이름" data-chg="acc-name" data-email="${e(email)}" aria-label="${e(email)} 이름">`;
+  const nameIn = email => `<input class="input sm acc-name" list="accStaffList" value="${e(accName(email))}" placeholder="이름 넣기" data-chg="acc-name" data-email="${e(email)}" aria-label="${e(email)} 이름">`;
   function accRows() {
     const st = S.get().settings;
     const split = v => String(v || '').toLowerCase().split(/[\s,;]+/).filter(x => x.includes('@') || /^kakao:\d+$/.test(x));
@@ -6556,14 +6586,53 @@ window.V = (() => {
             <p class="req-name"><b>${e(r.name || '')}</b>${r.org ? ` <span class="req-org">${e(r.org)}</span>` : ''}<span class="req-at num">${when(r.at)}</span></p>
             <p class="req-id">${e(idLabel(email))}${r.phone ? ` · <a href="tel:${e(r.phone)}">${e(r.phone)}</a>` : ''}</p>
             ${r.reason || r.note ? `<p class="req-note">${e(r.reason || r.note)}</p>` : ''}
-            ${isOut(email) ? '<p class="req-out">바깥 계정 · 받아 주면 업체 정보만 볼 수 있어요. 더 열려면 아래 사용 권한에서 골라 주세요.</p>' : ''}
+            ${isOut(email) ? '<p class="req-out">바깥 계정 · 받아 주면 업체 정보만 볼 수 있어요. 더 열려면 아래 사람과 권한의 메뉴 권한에서 골라 주세요.</p>' : ''}
           </div>
           <div class="req-acts">${btn(email, r, 'allow', '받아 주기', 'acc-btn primary', 'user')}${btn(email, r, 'reject', '거절', 'acc-btn')}${btn(email, r, 'block', '차단', 'acc-btn danger')}</div>
         </li>`).join('')}</ul>
-      <p class="req-after">받아 주면 일반 직원이 되고, 신청한 사람에게 메일이 가요. 관리자 권한은 아래 '사용 권한'에서 줘요.</p>` : '<p class="req-empty">기다리는 가입 신청이 없어요.</p>'}
+      <p class="req-after">받아 주면 일반 직원이 되고, 신청한 사람에게 메일이 가요. 관리자 권한은 아래 '사람과 권한'에서 최종 관리자가 줘요.</p>` : '<p class="req-empty">기다리는 가입 신청이 없어요.</p>'}
       ${rejected.length ? `<details class="req-blocked"><summary>거절한 신청 <span class="num">${rejected.length}</span></summary><ul>${rejected.map(([x, r]) => `<li><span>${e(r.name || '')}${r.org ? ` · ${e(r.org)}` : ''} · ${e(idLabel(x))}${r.why ? ` <span class="sub">(${e(r.why)})</span>` : ''}</span>${btn(x, r, 'dismiss', '목록에서 지우기', 'btn-ghost')}</li>`).join('')}</ul></details>` : ''}
       <div class="req-contact"><label for="contactPhone">문의 전화번호 <span class="sub">막힌 화면·거절 화면에 '복지관에 전화하기'로 보여요</span></label><div class="inline"><input class="input sm" id="contactPhone" type="tel" inputmode="tel" value="${e(st.contactPhone || '')}" placeholder="예: 031-000-0000"><button class="btn btn-sm" type="button" data-act="contact-save">저장</button></div></div>
       ${blocked.length ? `<details class="req-blocked"><summary>막은 계정 <span class="num">${blocked.length}</span></summary><ul>${blocked.map(x => `<li><span>${e(accName(x) ? accName(x) + ' · ' : '')}${e(idLabel(x))}</span><button class="btn btn-sm btn-ghost" type="button" data-act="acc-decide" data-do="unblock" data-email="${e(x)}">막기 풀기</button></li>`).join('')}</ul></details>` : ''}
+    </section>`;
+  }
+  /** 관리자 권한을 주고 거둘 수 있는 사람: 최종 관리자(시트 소유자). 소유자를 알 수 없으면 관리자 누구나 (서버와 같은 기준) */
+  const canGrant = () => { const a = S.accessInfo(), o = String(a.owner || '').toLowerCase(); return !o || String(a.me || '').toLowerCase() === o; };
+  /** 사람과 권한: 시안 '권한 주기'. 사람마다 카드 한 줄, 메뉴 권한은 관리자 누구나 */
+  function peoplePanel() {
+    const st = S.get().settings, acc = S.accessInfo(), top = canGrant();
+    const owner = String(acc.owner || '').toLowerCase();
+    const info = (() => { try { return JSON.parse(st.accInfo || '{}') || {}; } catch { return {}; } })();
+    const rows = accRows().filter(r => r.email !== owner);
+    const person = r => {
+      const i = info[r.email] || {}, extra = [i.org, i.phone].filter(Boolean).join(' · ');
+      return `<li class="person">
+          <div class="person-who">${nameIn(r.email)}
+            <p class="person-id">${e(idLabel(r.email))}${r.email === acc.me ? ' (나)' : ''}${isOut(r.email) ? ' <span class="badge outline">바깥 계정</span>' : ''}${extra ? ` · ${e(extra)}` : ''}</p>
+            <p class="person-sum">${r.admin ? '모든 메뉴' : e(permSummary(r.email))}</p>
+          </div>
+          <span class="role ${r.admin ? 'admin' : 'user'}">${r.admin ? '관리자' : '일반 직원'}</span>
+          <div class="person-acts">
+            ${top ? `<button type="button" class="acc-btn ${r.admin ? '' : 'primary'}" data-act="acc-role" data-email="${e(r.email)}" data-to="${r.admin ? 'user' : 'admin'}">${r.admin ? '관리자 권한 거두기' : '관리자 권한 주기'}</button>` : ''}
+            ${r.admin ? '' : `<button type="button" class="acc-btn ${ui.accOpen === r.email ? 'on' : ''}" data-act="acc-perm-open" data-email="${e(r.email)}" aria-expanded="${ui.accOpen === r.email}">메뉴 권한</button>`}
+            ${r.admin && !top ? '' : `<button type="button" class="icon-btn" data-act="acc-del" data-email="${e(r.email)}" aria-label="${e(r.email)} 빼기" title="목록에서 빼기">${I.close}</button>`}
+          </div>
+        </li>${!r.admin && ui.accOpen === r.email ? permPanel(r.email) : ''}`;
+    };
+    return `<section data-dtab="people" class="acc-req acc-people">
+      <h2 class="acc-h">사람과 권한</h2>
+      <p class="acc-mode">지금 로그인: <b>${e(acc.me || '(구글이 계정을 알려 주지 않음)')}</b> · ${top && owner ? '최종 관리자' : '관리자'}. 목록에 한 명이라도 있으면 <b>목록에 있는 사람만</b> 들어올 수 있고, 비어 있으면 복지관 계정 누구나 들어와요.</p>
+      <ul class="people-list">
+        ${owner ? `<li class="person owner">
+          <div class="person-who">${nameIn(owner)}<p class="person-id">${e(owner)} · 시트 소유자 · 항상 관리자</p></div>
+          <span class="role top">최종 관리자</span>
+        </li>` : ''}
+        ${rows.map(person).join('')}
+        ${rows.length ? '' : '<li class="person empty">아직 추가한 사람이 없어요.</li>'}
+      </ul>
+      <p class="req-after">${owner ? '최종 관리자만 권한을 주고 거둘 수 있어요.' : '시트 소유자를 알 수 없어 관리자 누구나 권한을 주고 거둘 수 있어요.'}</p>
+      <datalist id="accStaffList">${S.staff().map(x => `<option value="${e(x.name)}">`).join('')}</datalist>
+      <div class="acc-add"><input class="input acc-name" id="accNewName" list="accStaffList" autocomplete="off" placeholder="이름 (예: 김정배)" aria-label="추가할 사람 이름"><input class="input" id="accNew" type="email" inputmode="email" autocomplete="off" placeholder="추가할 구글 계정 이메일 (예: ardim169@ardim.or.kr)" aria-label="추가할 이메일"><button class="acc-btn primary" type="button" data-act="acc-add">+ 추가</button></div>
     </section>`;
   }
   /* ================= 데이터 관리 = 수납함: 사람·권한 / 연결(API) / 요금·결제 / 백업·정리 / 점검 ================= */
@@ -6628,24 +6697,7 @@ window.V = (() => {
         ${calPanel()}
         ${linkPanel()}
         ${S.REMOTE && admin ? accessRequests() : ''}
-        ${S.REMOTE && admin ? `<section data-dtab="people" class="panel panel-pad staff-editor">
-          <h2 class="section-title">사용 권한 <span class="sub">바꾸면 바로 저장돼요</span></h2>
-          <p>지금 로그인: <b>${e(acc.me || '(구글이 계정을 알려 주지 않음)')}</b> · <span class="badge success">관리자</span></p>
-          <p class="sub" style="margin:0">관리자는 설정·직원 목록·AI 키·엑셀 전체 교체·사용 권한을 바꿀 수 있고, 사용자는 등록·수정만 해요.
-            <b>목록에 한 명이라도 있으면 목록에 있는 사람만</b> 들어올 수 있어요. 비어 있으면 복지관 계정 누구나 들어와요.</p>
-          <ul class="acc-list">
-            ${acc.owner ? `<li class="acc-owner">${nameIn(acc.owner)}<span class="acc-mail">${e(acc.owner)}</span><span class="badge admin">관리자</span><span class="sub">시트 소유자 · 항상 관리자</span></li>` : ''}
-            ${accRows().filter(r => r.email !== acc.owner).map(r => `<li>${nameIn(r.email)}<span class="acc-mail">${e(idLabel(r.email))}${r.email === acc.me ? ' <span class="sub">(나)</span>' : ''}${isOut(r.email) ? ' <span class="badge outline">바깥 계정</span>' : ''}${(() => { let i = {}; try { i = JSON.parse(st.settings.accInfo || '{}')[r.email] || {}; } catch { i = {}; } return i.org || i.phone ? `<span class="sub acc-info">${e([i.org, i.phone].filter(Boolean).join(' · '))}</span>` : ''; })()}</span>
-              <select class="select sm" data-chg="acc-role" data-email="${e(r.email)}" aria-label="${e(r.email)} 권한"><option value="admin" ${r.admin ? 'selected' : ''}>관리자</option><option value="user" ${r.admin ? '' : 'selected'}>사용자</option></select>
-              ${r.admin ? '' : `<button class="btn btn-sm perm-btn ${ui.accOpen === r.email ? 'on' : ''}" type="button" data-act="acc-perm-open" data-email="${e(r.email)}">메뉴 권한 ▾</button>`}
-              <button class="icon-btn" type="button" data-act="acc-del" data-email="${e(r.email)}" aria-label="${e(r.email)} 빼기" title="목록에서 빼기">${I.close}</button>
-              <span class="sub perm-sum">${r.admin ? '모든 메뉴' : e(permSummary(r.email))}</span></li>
-              ${!r.admin && ui.accOpen === r.email ? permPanel(r.email) : ''}`).join('')}
-            ${!accRows().some(r => r.email !== acc.owner) ? '<li class="sub acc-empty">아직 추가한 사람이 없어요.</li>' : ''}
-          </ul>
-          <datalist id="accStaffList">${S.staff().map(x => `<option value="${e(x.name)}">`).join('')}</datalist>
-          <div class="acc-add"><input class="input acc-name" id="accNewName" list="accStaffList" autocomplete="off" placeholder="이름 (예: 김정배)" aria-label="추가할 사람 이름"><input class="input" id="accNew" type="email" inputmode="email" autocomplete="off" placeholder="추가할 구글 계정 이메일 (예: ardim169@ardim.or.kr)" aria-label="추가할 이메일"><select class="select" id="accNewRole" aria-label="권한"><option value="user">사용자</option><option value="admin">관리자</option></select><button class="btn btn-primary" type="button" data-act="acc-add">+ 추가</button></div>
-        </section>` : ''}
+        ${S.REMOTE && admin ? peoplePanel() : ''}
         <section data-dtab="backup" class="panel panel-pad">
           <h2 class="section-title">현재 데이터</h2>
           <div class="stat-line"><span>사업체 <b>${st.businesses.length}</b></span><span>네트워크 <b>${st.networks.length}</b></span><span>담당자 <b>${st.cards.length}</b></span><span>후기 <b>${(st.reviews || []).length}</b></span><span>활동 기록 <b>${st.activities.length}</b></span><span>일정 <b>${st.events.length}</b></span></div>
@@ -6958,7 +7010,7 @@ window.V = (() => {
     });
   }
 
-  return { isOut, permBase, permOf, staffColor, staffDot, accName, accNames, idLabel, I, ui, HUB, hubTabsInner, perfPage, perfResults, perfTsv, dashCal, monthLabel, linkRow, SEARCH_SITES, bizLine, inPeriod, inArea, areaOptions, progBadge, staffRow, dashboard, overviewPage, overviewList, ovChips, bindOverview, bizPage, bizResults, netPage, netResults, mapPage, mapItems, mapList, mapFolder, routePanel, routeEnd, soloBar, accRows, schedPage, evList, calendar, dataPage, detailBiz, detailNet, detailCard, drHead, stageBadge, opts };
+  return { isOut, canGrant, permBase, permOf, staffColor, staffDot, accName, accNames, idLabel, I, ui, HUB, hubTabsInner, perfPage, perfResults, perfTsv, dashCal, monthLabel, linkRow, SEARCH_SITES, bizLine, inPeriod, inArea, areaOptions, progBadge, staffRow, dashboard, overviewPage, overviewList, ovChips, bindOverview, bizPage, bizResults, netPage, netResults, mapPage, mapItems, mapList, mapFolder, routePanel, routeEnd, soloBar, accRows, schedPage, evList, calendar, dataPage, detailBiz, detailNet, detailCard, drHead, stageBadge, opts };
 })();
 
 </script>
@@ -10124,7 +10176,7 @@ window.App = (() => {
     schedule: () => { const n = S.view().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7 && x.date >= U.today()).length; return n ? `이번 주 ${n}건` : '업무 일정'; },
     't-hub': () => '참여자 단계·양식·이달 실적', 't-counsel': () => '메모 → 상담기록지 정리', 't-records': () => '기록 불러와 이력서 초안', 't-match': () => '구인처·참여자 맞추기', 't-care': () => '일지 정리', 't-place': () => '알선 결과 기록', 't-import': () => 'PDF·사진으로 채우기', 't-report': () => '월 보고서 만들기', 't-eval': () => '평가 기록·보고서',
     purchase: () => { const m = U.today().slice(0, 7), r = (S.get().purchases || []).filter(p => String(p.date || '').startsWith(m)); return r.length ? `이번 달 ${r.length}건 · ${Math.round(r.reduce((t, p) => t + PU.totalOf(p), 0)).toLocaleString('ko-KR')}원` : '장바구니 캡처 → 정리 → PDF'; },
-    contacts: () => '현장 모드 · 연락·방문 기록', empboard: () => '업무판 · 직업평가 기록지', clients: () => { const c = S.view().clients || []; return c.length ? `${c.length}명 · 과정 관리` : '이용자 과정도'; }, outreach: () => { const n = OR.targets().length; return n ? `${n}곳 · 방문 기록` : '행정복지센터·학교·아파트'; }, perf: () => '월 목표·실적표', data: () => '백업·가져오기·권한', dpeople: () => { let n = 0; try { n = Object.values(JSON.parse(S.get().settings.requests || '{}')).filter(r => r.status !== 'rejected').length; } catch { n = 0; } return n ? `가입 신청 ${n}건` : '사용 권한 · 직원과 소속'; }, dconnect: () => '어디에 무엇이 연결됐나', dcost: () => '돈이 나가는 곳 · 확인 링크', dbackup: () => '드라이브 정리 · 엑셀 · 복원', dcheck: () => '저장 점검 · 중복 정리',
+    contacts: () => '현장 모드 · 연락·방문 기록', empboard: () => '업무판 · 직업평가 기록지', clients: () => { const c = S.view().clients || []; return c.length ? `${c.length}명 · 과정 관리` : '이용자 과정도'; }, outreach: () => { const n = OR.targets().length; return n ? `${n}곳 · 방문 기록` : '행정복지센터·학교·아파트'; }, perf: () => '월 목표·실적표', data: () => '백업·가져오기·권한', dpeople: () => { let n = 0; try { n = Object.values(JSON.parse(S.get().settings.requests || '{}')).filter(r => r.status !== 'rejected').length; } catch { n = 0; } return n ? `가입 신청 ${n}건` : '사람과 권한 · 직원과 소속'; }, dconnect: () => '어디에 무엇이 연결됐나', dcost: () => '돈이 나가는 곳 · 확인 링크', dbackup: () => '드라이브 정리 · 엑셀 · 복원', dcheck: () => '저장 점검 · 중복 정리',
   };
   const lsGetSec = () => { try { return localStorage.getItem('ardim.sec') || ''; } catch { return ''; } };
   const lsSetSec = v => { try { localStorage.setItem('ardim.sec', v); } catch { /* 저장 못 해도 동작 */ } };
@@ -12507,7 +12559,7 @@ window.App = (() => {
     'mail-toggle': async el => { await S.saveSettings({ mailOn: el.checked ? 'Y' : '' }); toast(el.checked ? '평일 아침 8시에 메일을 보내요 (자동 작업이 켜져 있어야 해요).' : '아침 메일을 껐어요.'); render(); },
     'mail-test': async el => {
       el.disabled = true;
-      try { const r = await S.call('api_mailTest'); toast(r.sent ? '내 메일함을 확인해 보세요. 미리보기를 보냈어요.' : '사용 권한에서 내 계정에 이름을 넣어 주세요. 그 이름으로 일정을 찾아요.', r.sent ? '' : 'error'); }
+      try { const r = await S.call('api_mailTest'); toast(r.sent ? '내 메일함을 확인해 보세요. 미리보기를 보냈어요.' : '사람과 권한에서 내 계정에 이름을 넣어 주세요. 그 이름으로 일정을 찾아요.', r.sent ? '' : 'error'); }
       catch (err) { toast('보내지 못했어요: ' + (err.message || err), 'error'); }
       el.disabled = false;
     },
@@ -12545,7 +12597,7 @@ window.App = (() => {
       const { owner } = S.accessInfo();
       const rows = V.accRows();
       if (email === owner || rows.some(r => r.email === email)) return toast('이미 목록에 있어요.', 'error');
-      rows.push({ email, admin: $('#accNewRole').value === 'admin' });
+      rows.push({ email, admin: false }); // 관리자 권한은 추가한 뒤 '관리자 권한 주기'로
       const nm = ($('#accNewName')?.value || '').trim();
       if (nm) await S.saveSettings({ accNames: JSON.stringify({ ...V.accNames(), [email]: nm }) });
       await saveAcc(rows);
@@ -12581,6 +12633,18 @@ window.App = (() => {
       try { Object.assign(S.get().settings, await S.call('api_setApproval', on)); toast(on ? '이제 허용한 사람만 들어올 수 있어요.' : '이제 복지관 계정 누구나 들어올 수 있어요.'); render(); }
       catch (e) { el.checked = !on; el.disabled = false; toast(e.message || String(e), 'error'); }
     },
+    'acc-role': async el => {
+      const { email, to } = el.dataset;
+      if (!V.canGrant()) return toast('관리자 권한은 최종 관리자(시트 소유자)만 주고 거둘 수 있어요.', 'error');
+      const who = V.accName(email) ? `${V.accName(email)} (${V.idLabel(email)})` : V.idLabel(email);
+      const ok = to === 'admin'
+        ? await confirmBox('관리자 권한을 줄까요?', `${who}은(는) ${V.isOut(email) ? '복지관 계정이 아니에요. 관리자가 되면 ' : '관리자가 되면 '}이용자 정보를 포함한 모든 메뉴를 보고 고치고, 설정·직원 목록·엑셀 전체 교체도 할 수 있어요.`, '권한 주기')
+        : await confirmBox('관리자 권한을 거둘까요?', `${who}은(는) 일반 직원이 돼요. 볼 수 있는 메뉴는 '메뉴 권한'에서 정할 수 있어요.`, '거두기');
+      if (!ok) return;
+      await saveAcc(V.accRows().map(r => (r.email === email ? { ...r, admin: to === 'admin' } : r)));
+      toast(`${who}을(를) ${to === 'admin' ? '관리자로' : '일반 직원으로'} 바꿨어요.`);
+      render();
+    },
     'acc-perm-open': el => { V.ui.accOpen = V.ui.accOpen === el.dataset.email ? '' : el.dataset.email; render(); },
     'acc-preset': async el => {
       const { email, preset } = el.dataset;
@@ -12592,6 +12656,7 @@ window.App = (() => {
     'acc-del': async el => {
       const email = el.dataset.email;
       if (email === S.accessInfo().me) return toast('자기 자신은 뺄 수 없어요. 다른 관리자가 빼 주세요.', 'error');
+      if (!V.canGrant() && V.accRows().some(r => r.email === email && r.admin)) return toast('관리자는 최종 관리자(시트 소유자)만 뺄 수 있어요.', 'error');
       if (!(await confirmBox('목록에서 뺄까요?', `${V.accName(email) ? V.accName(email) + ' (' + email + ')' : email}은(는) 이제 이 사이트에 들어올 수 없게 됩니다${V.accRows().length <= 1 ? ' (목록이 비면 복지관 계정 누구나 들어올 수 있어요)' : ''}.`, '빼기'))) return;
       await saveAcc(V.accRows().filter(r => r.email !== email));
       await savePerms(email, {});
@@ -12749,13 +12814,6 @@ window.App = (() => {
         const map = { ...V.accNames() }, email = el.dataset.email.toLowerCase(), v = el.value.trim();
         if (v) map[email] = v; else delete map[email];
         S.saveSettings({ accNames: JSON.stringify(map) }).then(() => toast(v ? `${email} → ${v}` : `${email} 이름을 지웠어요.`));
-        return;
-      }
-      if (el.dataset.chg === 'acc-role') {
-        inlineEdit = false;
-        const email = el.dataset.email;
-        if (email === S.accessInfo().me && el.value !== 'admin') { el.value = 'admin'; toast('자기 자신을 사용자로 내릴 수는 없어요. 다른 관리자가 바꿔 주세요.', 'error'); return; }
-        saveAcc(V.accRows().map(r => (r.email === email ? { ...r, admin: el.value === 'admin' } : r))).then(() => toast(`${email}을(를) ${el.value === 'admin' ? '관리자' : '사용자'}로 바꿨습니다.`));
         return;
       }
       if (field === 'date' && /^(act|pa|pf)-field$/.test(el.dataset.chg) && !U.isDate(el.value)) { inlineEdit = false; render(); return; }

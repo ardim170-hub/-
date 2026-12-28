@@ -2476,6 +2476,37 @@ body { color: var(--text); letter-spacing: 0; }
   .acc-btn { flex: 1; padding: 0 10px; }
 }
 
+/* ---------- 사람과 권한: 시안 '권한 주기' ---------- */
+.data-grid .acc-people { margin-top: 0; }
+.people-list { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid #E4D9C8; border-radius: 18px; overflow: hidden; }
+.person { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 22px 30px; border-top: 1px solid #EFE7DA; }
+.person:first-child { border-top: 0; }
+.person-who { flex: 1 1 300px; min-width: 0; overflow-wrap: anywhere; }
+.data-grid .acc-people .person-who p { margin: 4px 0 0; font-size: 15px; color: #6F6255; }
+.data-grid .acc-people .person-who .person-sum { font-size: 13px; }
+.acc-people .person-who .input.acc-name { width: 240px; max-width: 100%; height: 40px; margin-left: -9px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; font-size: 20px; font-weight: 700; color: #2B2119; }
+.acc-people .person-who .input.acc-name:hover, .acc-people .person-who .input.acc-name:focus { border-color: #DDD0BD; background: #fff; }
+.acc-people .person-who .input.acc-name::placeholder { font-size: 15px; font-weight: 400; color: #9C8F80; }
+.role { padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.role.top { background: #33261B; color: #fff; }
+.role.admin { background: #6B4226; color: #fff; }
+.role.user { background: #F3E7D5; color: #5C3A1F; }
+.person-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.acc-people .acc-btn { height: 46px; padding: 0 18px; font-size: 15px; }
+.acc-people .acc-btn.on { background: #F3E7D5; border-color: #C58A4E; }
+.person.empty { justify-content: center; color: #6F6255; }
+.people-list .acc-perm { list-style: none; padding: 16px 30px; background: #FAF6EF; border-top: 1px solid #EFE7DA; }
+.acc-people .acc-add { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.acc-people .acc-add .input { flex: 1 1 220px; min-width: 0; height: 46px; border-color: #DDD0BD; border-radius: 12px; background: #fff; }
+.acc-people .acc-add .input.acc-name { flex: 0 1 170px; width: auto; }
+@media (max-width: 720px) {
+  .person { padding: 18px; }
+  .person-acts { width: 100%; }
+  .person-acts .acc-btn { flex: 1; padding: 0 8px; }
+  .people-list .acc-perm { padding: 14px 16px; }
+  .acc-people .acc-add .input, .acc-people .acc-add .input.acc-name, .acc-people .acc-add .acc-btn { flex: 1 1 100%; }
+}
+
 /* ---------- 권한 요청 화면 (권한 없는 사람) ---------- */
 /* ---------- 로그인·가입 창: 우리 로고 띠 위의 유리 창. 모서리 조각 두 개가 가운데로 모이면 '확인하는 중', 다시 펼쳐지면 다음 화면 ---------- */
 .lg { background: #F7F9FB url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1440 900%22 preserveAspectRatio=%22xMidYMid slice%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%2393D3AC%22/%3E%3Cstop offset=%221%22 stop-color=%22%237CC4E0%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill=%22none%22%3E%3Cpath d=%22M432 -90C446 260 640 640 1010 1010%22 stroke=%22url%28%23g%29%22 stroke-width=%22124%22/%3E%3Cpath d=%22M-120 520C260 740 860 730 1580 300%22 stroke=%22%23FFD25E%22 stroke-width=%2298%22/%3E%3Cpath d=%22M432 -90C410 260 230 640 -90 960%22 stroke=%22%23EE5358%22 stroke-width=%22124%22/%3E%3C/g%3E%3C/svg%3E") 30% center / cover no-repeat; }
@@ -2741,5 +2772,5 @@ body[data-sec="all"] #quickMenu [data-act="biz-upload"], body[data-sec="data"] #
 /* 구역 화면에서는 기관 등록이 없다 (종합에서) */
 body[data-sec="field"] #quickMenu [data-act="new-net"], body[data-sec="emp"] #quickMenu [data-act="new-net"] { display: none; }
 
-:root { --css-ver: "2026.12.28 12:35"; }
+:root { --css-ver: "2026.12.28 13:08"; }
 </style>

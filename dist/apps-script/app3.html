@@ -1,4 +1,4 @@
-<script>(window.__parts = window.__parts || []).push('app3'); (window.__ver = window.__ver || {})['app3'] = "2026.12.28 12:35";</script>
+<script>(window.__parts = window.__parts || []).push('app3'); (window.__ver = window.__ver || {})['app3'] = "2026.12.28 13:08";</script>
 <script>
 /* 구매·지출 정리
  * - 한 번 산 것 = 기록 하나: 구매일·구매처·구매자·사업·용도 + 품목(이름·옵션·수량·단가·금액) + 배송비·할인·결제금액 + 사진(장바구니·영수증·물품)
@@ -338,7 +338,7 @@ window.App = (() => {
     schedule: () => { const n = S.view().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7 && x.date >= U.today()).length; return n ? `이번 주 ${n}건` : '업무 일정'; },
     't-hub': () => '참여자 단계·양식·이달 실적', 't-counsel': () => '메모 → 상담기록지 정리', 't-records': () => '기록 불러와 이력서 초안', 't-match': () => '구인처·참여자 맞추기', 't-care': () => '일지 정리', 't-place': () => '알선 결과 기록', 't-import': () => 'PDF·사진으로 채우기', 't-report': () => '월 보고서 만들기', 't-eval': () => '평가 기록·보고서',
     purchase: () => { const m = U.today().slice(0, 7), r = (S.get().purchases || []).filter(p => String(p.date || '').startsWith(m)); return r.length ? `이번 달 ${r.length}건 · ${Math.round(r.reduce((t, p) => t + PU.totalOf(p), 0)).toLocaleString('ko-KR')}원` : '장바구니 캡처 → 정리 → PDF'; },
-    contacts: () => '현장 모드 · 연락·방문 기록', empboard: () => '업무판 · 직업평가 기록지', clients: () => { const c = S.view().clients || []; return c.length ? `${c.length}명 · 과정 관리` : '이용자 과정도'; }, outreach: () => { const n = OR.targets().length; return n ? `${n}곳 · 방문 기록` : '행정복지센터·학교·아파트'; }, perf: () => '월 목표·실적표', data: () => '백업·가져오기·권한', dpeople: () => { let n = 0; try { n = Object.values(JSON.parse(S.get().settings.requests || '{}')).filter(r => r.status !== 'rejected').length; } catch { n = 0; } return n ? `가입 신청 ${n}건` : '사용 권한 · 직원과 소속'; }, dconnect: () => '어디에 무엇이 연결됐나', dcost: () => '돈이 나가는 곳 · 확인 링크', dbackup: () => '드라이브 정리 · 엑셀 · 복원', dcheck: () => '저장 점검 · 중복 정리',
+    contacts: () => '현장 모드 · 연락·방문 기록', empboard: () => '업무판 · 직업평가 기록지', clients: () => { const c = S.view().clients || []; return c.length ? `${c.length}명 · 과정 관리` : '이용자 과정도'; }, outreach: () => { const n = OR.targets().length; return n ? `${n}곳 · 방문 기록` : '행정복지센터·학교·아파트'; }, perf: () => '월 목표·실적표', data: () => '백업·가져오기·권한', dpeople: () => { let n = 0; try { n = Object.values(JSON.parse(S.get().settings.requests || '{}')).filter(r => r.status !== 'rejected').length; } catch { n = 0; } return n ? `가입 신청 ${n}건` : '사람과 권한 · 직원과 소속'; }, dconnect: () => '어디에 무엇이 연결됐나', dcost: () => '돈이 나가는 곳 · 확인 링크', dbackup: () => '드라이브 정리 · 엑셀 · 복원', dcheck: () => '저장 점검 · 중복 정리',
   };
   const lsGetSec = () => { try { return localStorage.getItem('ardim.sec') || ''; } catch { return ''; } };
   const lsSetSec = v => { try { localStorage.setItem('ardim.sec', v); } catch { /* 저장 못 해도 동작 */ } };
@@ -2721,7 +2721,7 @@ window.App = (() => {
     'mail-toggle': async el => { await S.saveSettings({ mailOn: el.checked ? 'Y' : '' }); toast(el.checked ? '평일 아침 8시에 메일을 보내요 (자동 작업이 켜져 있어야 해요).' : '아침 메일을 껐어요.'); render(); },
     'mail-test': async el => {
       el.disabled = true;
-      try { const r = await S.call('api_mailTest'); toast(r.sent ? '내 메일함을 확인해 보세요. 미리보기를 보냈어요.' : '사용 권한에서 내 계정에 이름을 넣어 주세요. 그 이름으로 일정을 찾아요.', r.sent ? '' : 'error'); }
+      try { const r = await S.call('api_mailTest'); toast(r.sent ? '내 메일함을 확인해 보세요. 미리보기를 보냈어요.' : '사람과 권한에서 내 계정에 이름을 넣어 주세요. 그 이름으로 일정을 찾아요.', r.sent ? '' : 'error'); }
       catch (err) { toast('보내지 못했어요: ' + (err.message || err), 'error'); }
       el.disabled = false;
     },
@@ -2759,7 +2759,7 @@ window.App = (() => {
       const { owner } = S.accessInfo();
       const rows = V.accRows();
       if (email === owner || rows.some(r => r.email === email)) return toast('이미 목록에 있어요.', 'error');
-      rows.push({ email, admin: $('#accNewRole').value === 'admin' });
+      rows.push({ email, admin: false }); // 관리자 권한은 추가한 뒤 '관리자 권한 주기'로
       const nm = ($('#accNewName')?.value || '').trim();
       if (nm) await S.saveSettings({ accNames: JSON.stringify({ ...V.accNames(), [email]: nm }) });
       await saveAcc(rows);
@@ -2795,6 +2795,18 @@ window.App = (() => {
       try { Object.assign(S.get().settings, await S.call('api_setApproval', on)); toast(on ? '이제 허용한 사람만 들어올 수 있어요.' : '이제 복지관 계정 누구나 들어올 수 있어요.'); render(); }
       catch (e) { el.checked = !on; el.disabled = false; toast(e.message || String(e), 'error'); }
     },
+    'acc-role': async el => {
+      const { email, to } = el.dataset;
+      if (!V.canGrant()) return toast('관리자 권한은 최종 관리자(시트 소유자)만 주고 거둘 수 있어요.', 'error');
+      const who = V.accName(email) ? `${V.accName(email)} (${V.idLabel(email)})` : V.idLabel(email);
+      const ok = to === 'admin'
+        ? await confirmBox('관리자 권한을 줄까요?', `${who}은(는) ${V.isOut(email) ? '복지관 계정이 아니에요. 관리자가 되면 ' : '관리자가 되면 '}이용자 정보를 포함한 모든 메뉴를 보고 고치고, 설정·직원 목록·엑셀 전체 교체도 할 수 있어요.`, '권한 주기')
+        : await confirmBox('관리자 권한을 거둘까요?', `${who}은(는) 일반 직원이 돼요. 볼 수 있는 메뉴는 '메뉴 권한'에서 정할 수 있어요.`, '거두기');
+      if (!ok) return;
+      await saveAcc(V.accRows().map(r => (r.email === email ? { ...r, admin: to === 'admin' } : r)));
+      toast(`${who}을(를) ${to === 'admin' ? '관리자로' : '일반 직원으로'} 바꿨어요.`);
+      render();
+    },
     'acc-perm-open': el => { V.ui.accOpen = V.ui.accOpen === el.dataset.email ? '' : el.dataset.email; render(); },
     'acc-preset': async el => {
       const { email, preset } = el.dataset;
@@ -2806,6 +2818,7 @@ window.App = (() => {
     'acc-del': async el => {
       const email = el.dataset.email;
       if (email === S.accessInfo().me) return toast('자기 자신은 뺄 수 없어요. 다른 관리자가 빼 주세요.', 'error');
+      if (!V.canGrant() && V.accRows().some(r => r.email === email && r.admin)) return toast('관리자는 최종 관리자(시트 소유자)만 뺄 수 있어요.', 'error');
       if (!(await confirmBox('목록에서 뺄까요?', `${V.accName(email) ? V.accName(email) + ' (' + email + ')' : email}은(는) 이제 이 사이트에 들어올 수 없게 됩니다${V.accRows().length <= 1 ? ' (목록이 비면 복지관 계정 누구나 들어올 수 있어요)' : ''}.`, '빼기'))) return;
       await saveAcc(V.accRows().filter(r => r.email !== email));
       await savePerms(email, {});
@@ -2963,13 +2976,6 @@ window.App = (() => {
         const map = { ...V.accNames() }, email = el.dataset.email.toLowerCase(), v = el.value.trim();
         if (v) map[email] = v; else delete map[email];
         S.saveSettings({ accNames: JSON.stringify(map) }).then(() => toast(v ? `${email} → ${v}` : `${email} 이름을 지웠어요.`));
-        return;
-      }
-      if (el.dataset.chg === 'acc-role') {
-        inlineEdit = false;
-        const email = el.dataset.email;
-        if (email === S.accessInfo().me && el.value !== 'admin') { el.value = 'admin'; toast('자기 자신을 사용자로 내릴 수는 없어요. 다른 관리자가 바꿔 주세요.', 'error'); return; }
-        saveAcc(V.accRows().map(r => (r.email === email ? { ...r, admin: el.value === 'admin' } : r))).then(() => toast(`${email}을(를) ${el.value === 'admin' ? '관리자' : '사용자'}로 바꿨습니다.`));
         return;
       }
       if (field === 'date' && /^(act|pa|pf)-field$/.test(el.dataset.chg) && !U.isDate(el.value)) { inlineEdit = false; render(); return; }
