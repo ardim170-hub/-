@@ -25,7 +25,7 @@ window.FM = (() => {
   /** 내가 최근 연락한 곳 (곳마다 한 번, 최근 순) */
   function recent(n = 10) {
     const me = S.me(), seen = new Set(), out = [];
-    [...S.get().activities].filter(a => a.staff === me && (a.targetType === 'biz' || a.targetType === 'net')).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).some(a => {
+    [...S.get().activities].filter(a => a.staff === me && (a.targetType === 'biz' || (a.targetType === 'net' && !S.getSection()))).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).some(a => {
       const k = a.targetType + a.targetId; if (seen.has(k)) return false; seen.add(k);
       const x = find(a.targetType, a.targetId); if (x) out.push({ kind: a.targetType, x, a });
       return out.length >= n;

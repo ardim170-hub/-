@@ -322,6 +322,7 @@ body[data-sec="all"][data-route] { --pc: var(--sc); --ps: var(--ss); --pi: var(-
 .sec-fixed .sub { margin-left: auto; }
 /* 종합 대시보드 */
 .kpis.ov-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.kpis.k3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ov-secs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
 .ov-sec { border-top: 3px solid var(--c); --pc: var(--c); --pi: color-mix(in srgb, var(--c) 68%, #000); }
 .ov-num { margin: 0 0 14px; font-size: 14px; color: var(--text-2); }
@@ -341,4 +342,8 @@ body[data-sec="all"] #quickMenu [data-act="biz-upload"], body[data-sec="data"] #
 @media (max-width: 720px) {
   .kpis.ov-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ov-kpis .kpi:last-child { grid-column: 1 / -1; }
+  .kpis.k3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpis.k3 .kpi:last-child { grid-column: 1 / -1; }
 }
+/* 구역 화면에서는 기관 등록이 없다 (종합에서) */
+body[data-sec="field"] #quickMenu [data-act="new-net"], body[data-sec="emp"] #quickMenu [data-act="new-net"] { display: none; }

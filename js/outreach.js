@@ -110,7 +110,7 @@ window.OR = (() => {
 
   /* ---------- 미리 보기 → 반영 ---------- */
   function plan(list) {
-    const nets = S.get().networks.filter(n => S.isHere(n) || S.isHome(n)), bizs = S.get().businesses.filter(S.isHere);
+    const nets = S.get().networks, bizs = S.get().businesses.filter(S.isHere);
     return list.map(x => {
       const k = U.orgKey(x.name);
       const ex = nets.find(n => U.orgKey(n.name) === k);
@@ -145,7 +145,6 @@ window.OR = (() => {
       return { id: r.match, category: r.category, info: { ...(n.info || {}), ...r.info }, ...(n.address ? {} : { address: r.address }), ...(n.phone ? {} : { phone: r.phone }), ...(r.note && !(n.memo || '').includes(r.note) ? { memo: [n.memo, r.note].filter(Boolean).join('\n') } : {}) };
     });
     if (patches.length) S.putMany('net', patches);
-    patches.forEach(p => S.claim('net', S.find('net', p.id)));
     // 주소로 지도 위치 찾기 (서버 부담을 줄이려고 1초에 한 곳씩)
     const queue = [...added, ...patches.map(p => S.find('net', p.id))].filter(n => n && n.address && (n.lat == null || n.approx)).map(n => n.id);
     (async () => { for (const id of queue) { await S.refine('net', id); await new Promise(r => setTimeout(r, 1100)); } })();
@@ -157,8 +156,10 @@ window.OR = (() => {
   /** 홍보·방문처로 보는 기관: 엑셀로 넣은 분류 + 세부 정보가 있는 기관 */
   const isTarget = n => CAT_ORDER.includes(n.category) || (n.info && Object.keys(n.info).length);
   const visitsOf = n => S.actsOf('net', n.id).filter(a => VISIT_TYPES.includes(a.type));
+  /** 홍보처 전부 (기관은 두 구역이 함께 쓴다) */
+  const targets = () => S.get().networks.filter(isTarget);
   function page() {
-    const nets = S.view().networks.filter(isTarget);
+    const nets = targets();
     const cats = [...new Set([...CAT_ORDER.filter(c => nets.some(n => n.category === c)), ...nets.map(n => n.category)])];
     const yr = U.today().slice(0, 4);
     const visitedThisYear = n => visitsOf(n).some(a => a.date.startsWith(yr));
@@ -169,13 +170,13 @@ window.OR = (() => {
     }).join('');
     return `
       <div class="page-head"><div><h1 class="page-title">홍보·방문처</h1><div class="page-desc">행정복지센터·직업재활시설·장애인단체·특수학교·임대아파트 등 홍보하러 갈 곳을 분류별로 모아 보고, 다녀온 날을 바로 기록해요.</div></div>
-        <div class="inline"><button class="btn btn-primary" type="button" data-act="new-net" data-kind="net" data-ncat="${e(ui.cat || '공공기관')}">＋ 홍보처 추가</button><button class="btn" type="button" data-act="or-file">기관 목록 엑셀 넣기</button><input type="file" id="orFile" accept=".xlsx,.xls" hidden><a class="btn" href="#/map">지도에서 보기</a></div></div>
+        <div class="inline"><button class="btn btn-primary" type="button" data-act="new-net" data-kind="net" data-ncat="${e(ui.cat || '공공기관')}">＋ 홍보처 추가</button><button class="btn" type="button" data-act="or-file">기관 목록 엑셀 넣기</button><input type="file" id="orFile" accept=".xlsx,.xls" hidden><button class="btn" type="button" data-act="or-map">종합 지도에서 보기</button></div></div>
       ${nets.length ? `<div class="or-cards"><button type="button" class="or-card ${!ui.cat ? 'on' : ''}" data-act="or-cat" data-cat=""><span class="or-card-t">전체</span><b class="num">${nets.length}<small>곳</small></b><span class="or-bar"><i style="width:${nets.length ? Math.round(nets.filter(visitedThisYear).length / nets.length * 100) : 0}%"></i></span><span class="or-card-s">올해 방문 <b class="num">${nets.filter(visitedThisYear).length}</b>곳</span></button>${cards}</div>
       <div class="toolbar"><input class="input" id="orQ" placeholder="이름·주소·읍면동으로 찾기" value="${e(ui.q)}" style="max-width:320px"><label class="check"><input type="checkbox" data-act="or-todo" ${ui.todo ? 'checked' : ''}>올해 아직 안 간 곳만</label></div>
       <div id="orList">${listHtml(nets)}</div>`
       : `<div class="panel"><div class="empty"><strong>아직 홍보·방문처가 없어요</strong>기관 목록 엑셀(행정복지센터·특수학급·특수학교·임대아파트 등)을 넣으면 분류별로 정리돼요.<div class="inline" style="justify-content:center"><button class="btn btn-primary" type="button" data-act="new-net" data-kind="net" data-ncat="공공기관">＋ 홍보처 하나씩 추가</button><button class="btn" type="button" data-act="or-file">기관 목록 엑셀 넣기</button></div></div></div>`}`;
   }
-  function listHtml(nets = S.view().networks.filter(isTarget)) {
+  function listHtml(nets = targets()) {
     const yr = U.today().slice(0, 4);
     let list = nets.filter(n => (!ui.cat || n.category === ui.cat) && U.match(ui.q, n.name, n.address, n.area, n.category, n.etc));
     if (ui.todo) list = list.filter(n => !visitsOf(n).some(a => a.date.startsWith(yr)));
@@ -201,5 +202,5 @@ window.OR = (() => {
     if (q) q.addEventListener('input', U.debounce(() => { ui.q = q.value.trim(); document.getElementById('orList').innerHTML = listHtml(); }, 150));
   }
 
-  return { ui, parse, plan, previewHtml, commit, page, listHtml, bind, isTarget, CAT_ORDER };
+  return { ui, parse, plan, previewHtml, commit, page, listHtml, bind, isTarget, targets, CAT_ORDER };
 })();

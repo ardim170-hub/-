@@ -6,7 +6,8 @@ window.App = (() => {
     ['overview', '한눈에 보기', 'dash'],
     ['dashboard', '대시보드·일정', 'dash'],
     ['field', '현장 모드', 'phone'],
-    ['biz', '지도·사업체·네트워크', 'biz', () => S.get().businesses.length + S.get().networks.length],
+    ['biz', '지도·사업체', 'biz', () => S.get().businesses.length],
+    ['network', '기관·네트워크', 'net', () => S.get().networks.length],
     ['map', '지도', 'map'],
     ['schedule', '일정', 'cal', () => S.get().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7).length || ''],
     ['contacts', '연락이력·현장', 'phone'],
@@ -23,7 +24,7 @@ window.App = (() => {
     ['t-import', '서류 파일로 입력', 'folder'],
     ['t-report', '월별 계획·결과보고', 'perf'],
     ['t-eval', '직업평가 기록지', 'user'],
-    ['outreach', '홍보·방문처', 'map', () => S.view().networks.filter(n => OR.isTarget(n)).length || ''],
+    ['outreach', '홍보·방문처', 'map', () => OR.targets().length || ''],
     ['data', '데이터 관리', 'data'],
     ['purchase', '구매·지출', 'cart'],
     // 데이터 관리 수납함: 왼쪽 메뉴 5칸
@@ -35,21 +36,21 @@ window.App = (() => {
   ];
   /* 상단 사업 구역: 고른 구역에 필요한 기능만 왼쪽에 보인다 */
   const SECS = [
-    { k: 'all', label: '종합 사업체 대시보드', prog: '', items: ['overview', 'map'], desc: '현장중심·고용공단 사업체를 한눈에' },
+    { k: 'all', label: '종합 사업체 대시보드', prog: '', items: ['overview', 'map', 'network'], desc: '현장중심·고용공단 사업체와 함께 쓰는 기관' },
     { k: 'field', label: '현장중심', prog: '장애인개발원', items: ['dashboard', 'clients', 'biz', 'contacts', 'perf', 'purchase'],
-      hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz', 'network', 'outreach'], contacts: ['field', 'contacts'] }, desc: '현장중심직업재활센터 (한국장애인개발원) · 사업체 개발·연락·이용자·실적·홍보' },
+      hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz', 'outreach'], contacts: ['field', 'contacts'] }, desc: '현장중심직업재활센터 (한국장애인개발원) · 사업체 개발·연락·이용자·실적·홍보' },
     { k: 'emp', label: '고용공단', prog: '고용공단', items: ['dashboard', 'biz', 'contacts', 'perf'],
-      hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz', 'network'], contacts: ['field', 'contacts'] }, desc: '고용지원사업 (한국장애인고용공단) · 사업체·연락·실적' },
+      hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz'], contacts: ['field', 'contacts'] }, desc: '고용지원사업 (한국장애인고용공단) · 사업체·연락·실적' },
     { k: 'tools', label: '업무도구', prog: '', items: ['t-hub', 't-counsel', 't-records', 't-match', 't-care', 't-place', 't-import', 't-report', 't-eval'], desc: '고용지원 업무판 · 직업평가 기록지 같은 업무 도구 모음' },
     { k: 'data', label: '데이터 관리', prog: '', items: ['dpeople', 'dconnect', 'dcost', 'dbackup', 'dcheck'], desc: '사람·권한 · 연결(API) · 요금 · 백업 · 점검' },
   ];
   const SEC_HINT = {
     overview: () => `두 구역 사업체 ${S.view('all').businesses.length}곳`,
-    dashboard: () => { const n = S.view().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7 && x.date >= U.today()).length; return n ? `오늘 할 일 · 이번 주 일정 ${n}건` : '오늘 할 일·달력·일정'; }, field: () => '휴대폰용 · 연락이력·전화', biz: () => `사업체 ${S.view().businesses.length} · 기관 ${S.view().networks.length}`, map: () => '사업체·기관 위치',
+    dashboard: () => { const n = S.view().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7 && x.date >= U.today()).length; return n ? `오늘 할 일 · 이번 주 일정 ${n}건` : '오늘 할 일·달력·일정'; }, field: () => '휴대폰용 · 연락이력·전화', biz: () => `사업체 ${S.view().businesses.length}곳`, network: () => `두 구역이 함께 쓰는 ${S.get().networks.length}곳`, map: () => '사업체·기관 위치',
     schedule: () => { const n = S.view().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7 && x.date >= U.today()).length; return n ? `이번 주 ${n}건` : '업무 일정'; },
     't-hub': () => '참여자 단계·양식·이달 실적', 't-counsel': () => '메모 → 상담기록지 정리', 't-records': () => '기록 불러와 이력서 초안', 't-match': () => '구인처·참여자 맞추기', 't-care': () => '일지 정리', 't-place': () => '알선 결과 기록', 't-import': () => 'PDF·사진으로 채우기', 't-report': () => '월 보고서 만들기', 't-eval': () => '평가 기록·보고서',
     purchase: () => { const m = U.today().slice(0, 7), r = (S.get().purchases || []).filter(p => String(p.date || '').startsWith(m)); return r.length ? `이번 달 ${r.length}건 · ${Math.round(r.reduce((t, p) => t + PU.totalOf(p), 0)).toLocaleString('ko-KR')}원` : '장바구니 캡처 → 정리 → PDF'; },
-    contacts: () => '현장 모드 · 연락·방문 기록', empboard: () => '업무판 · 직업평가 기록지', clients: () => { const c = S.view().clients || []; return c.length ? `${c.length}명 · 과정 관리` : '이용자 과정도'; }, outreach: () => { const n = S.view().networks.filter(x => OR.isTarget(x)).length; return n ? `${n}곳 · 방문 기록` : '행정복지센터·학교·아파트'; }, perf: () => '월 목표·실적표', data: () => '백업·가져오기·권한', dpeople: () => { let n = 0; try { n = Object.values(JSON.parse(S.get().settings.requests || '{}')).filter(r => r.status !== 'rejected').length; } catch { n = 0; } return n ? `가입 신청 ${n}건` : '사용 권한 · 직원과 소속'; }, dconnect: () => '어디에 무엇이 연결됐나', dcost: () => '돈이 나가는 곳 · 확인 링크', dbackup: () => '드라이브 정리 · 엑셀 · 복원', dcheck: () => '저장 점검 · 중복 정리',
+    contacts: () => '현장 모드 · 연락·방문 기록', empboard: () => '업무판 · 직업평가 기록지', clients: () => { const c = S.view().clients || []; return c.length ? `${c.length}명 · 과정 관리` : '이용자 과정도'; }, outreach: () => { const n = OR.targets().length; return n ? `${n}곳 · 방문 기록` : '행정복지센터·학교·아파트'; }, perf: () => '월 목표·실적표', data: () => '백업·가져오기·권한', dpeople: () => { let n = 0; try { n = Object.values(JSON.parse(S.get().settings.requests || '{}')).filter(r => r.status !== 'rejected').length; } catch { n = 0; } return n ? `가입 신청 ${n}건` : '사용 권한 · 직원과 소속'; }, dconnect: () => '어디에 무엇이 연결됐나', dcost: () => '돈이 나가는 곳 · 확인 링크', dbackup: () => '드라이브 정리 · 엑셀 · 복원', dcheck: () => '저장 점검 · 중복 정리',
   };
   const lsGetSec = () => { try { return localStorage.getItem('ardim.sec') || ''; } catch { return ''; } };
   const lsSetSec = v => { try { localStorage.setItem('ardim.sec', v); } catch { /* 저장 못 해도 동작 */ } };
@@ -59,10 +60,10 @@ window.App = (() => {
   const hubKeyIn = (sec, r) => (sec && sec.hubs ? Object.keys(sec.hubs).find(k => sec.hubs[k].includes(r)) : '') || '';
   const secHas = (sec, r) => !!sec && (sec.items.includes(r) || !!hubKeyIn(sec, r));
   function curSec() {
-    const r = route(), n = ['biz', 'network'].includes(r) ? 'biz' : r;
+    const r = route();
     const cur = SECS.find(x => x.k === secKey);
-    if (secHas(cur, r) || (cur && cur.items.includes(n))) return cur;
-    const hit = SECS.find(x => secHas(x, r)) || SECS.find(x => x.items.includes(n)) || SECS[0];
+    if (secHas(cur, r)) return cur;
+    const hit = SECS.find(x => secHas(x, r)) || SECS[0];
     secKey = hit.k; lsSetSec(hit.k);
     return hit;
   }
@@ -72,7 +73,7 @@ window.App = (() => {
   const route = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || (secKey === 'all' ? 'overview' : 'dashboard'));
   // 사업체·기관은 한 메뉴(사업체·네트워크)의 탭: 주소는 #/biz · #/network 그대로
   const HUB_R = ['biz', 'network'];
-  const navOf = r => { const s = SECS.find(x => x.k === secKey); return hubKeyIn(s, r) || (HUB_R.includes(r) ? 'biz' : r); };
+  const navOf = r => { const s = SECS.find(x => x.k === secKey); return hubKeyIn(s, r) || (s && s.items.includes(r) ? r : HUB_R.includes(r) ? 'biz' : r); };
   /** 탭으로 묶인 메뉴의 탭 목록 (지금 구역 기준, 볼 수 있는 것만) */
   const hubTabsOf = k => { const s = SECS.find(x => x.k === secKey); return ((s && s.hubs && s.hubs[k]) || []).filter(t => !MENU_NAME[t] || S.level(t) >= 1); };
   /** 메뉴를 눌렀을 때 갈 곳: 사업체·네트워크는 볼 수 있는 첫 탭 */
@@ -189,11 +190,14 @@ window.App = (() => {
     $('#sideNav').innerHTML = sec.items.filter(k => canSee(k)).map(k => { const [, l, ic] = byKey[k]; const hint = SEC_HINT[k] ? SEC_HINT[k]() : ''; return `<a href="#/${hrefOf(k)}" data-nav="${k}" data-tip="${U.esc(l)}" class="${n === k ? 'active' : ''}" ${n === k ? 'aria-current="page"' : ''}>${V.I[ic]}<span class="sn-t"><b>${l}</b>${hint ? `<small>${U.esc(hint)}</small>` : ''}</span></a>`; }).join('');
     const mItems = mobileItems(sec);
     const moreActive = !mItems.includes(n);
-    const SHORT = { overview: '종합', purchase: '구매', 't-hub': '업무판', 't-counsel': '상담', 't-records': '기록', 't-match': '매칭', empboard: '업무판', field: '현장', contacts: '현장', clients: '이용자', dashboard: '홈', biz: '사업체', map: '지도', schedule: '일정', perf: '실적', attend: '출석부', data: '데이터' };
+    const SHORT = { overview: '종합', network: '기관', purchase: '구매', 't-hub': '업무판', 't-counsel': '상담', 't-records': '기록', 't-match': '매칭', empboard: '업무판', field: '현장', contacts: '현장', clients: '이용자', dashboard: '홈', biz: '사업체', map: '지도', schedule: '일정', perf: '실적', attend: '출석부', data: '데이터' };
     $('#bottomNav').innerHTML = mItems.map(k => `<a href="#/${hrefOf(k)}" class="${n === k ? 'active' : ''}">${V.I[byKey[k][2]]}${SHORT[k] || byKey[k][1]}</a>`).join('') +
       `<button type="button" class="${moreActive ? 'active' : ''}" data-act="more">${V.I.more}더보기</button>`;
     $('#sideFoot').innerHTML = `${U.esc(S.get().settings.orgName)}<br>${S.REMOTE ? '팀 공유 모드 · 구글 시트에 저장' : '이 브라우저에만 저장됩니다.'}<br><label class="me-quick">사용자 <select id="meQuick" aria-label="이 PC를 쓰는 사람">${S.staff().map(s => `<option ${s.name === S.me() ? 'selected' : ''}>${U.esc(s.name)}</option>`).join('')}</select></label><br><span class="num">버전 ${U.esc(window.APP_VERSION || '개발용')}</span>${appAccount()}`;
     $('#demoBanner').hidden = !S.get().isDemo;
+    // 구역 화면에서는 기관이 검색되지 않는다
+    const searchHint = `사업체명, 담당자, 연락처${sec.prog ? '' : ', 기관명'} 검색`;
+    $('#searchTrigger span').textContent = searchHint; $('#searchInput').placeholder = searchHint;
     $('#meQuick').onchange = ev => { S.setMe(ev.target.value); toast(`이 PC 사용자를 ${ev.target.value}(으)로 정했습니다. 활동 기록의 기록자로 남아요.`); render(); };
     renderScope();
   }
@@ -392,7 +396,7 @@ window.App = (() => {
     document.body.dataset.sec = curSec().k; // 구역 색
     S.setSection(curSec().prog); // 새로 등록하는 사업체·기관은 지금 구역의 것
     // 지도는 지금 구역의 사업만 (현장중심이면 현장중심 지도만)
-    { const sp = curSec().prog, P = sp && D.PROGRAM[sp]; if (P && P.map) { V.ui.map.prog = sp; V.ui.map.lock = true; } else V.ui.map.lock = false; }
+    { const sp = curSec().prog, P = sp && D.PROGRAM[sp]; if (P && P.map) { Object.assign(V.ui.map, { prog: sp, lock: true, biz: true }); if (['net', 'or'].includes(V.ui.map.tab)) V.ui.map.tab = 'all'; } else V.ui.map.lock = false; }
     if (r === 'schedule' || r === 'dashboard') maybeCalPull(false);
     // 예전 실적 줄의 사업체 이름을 비고에서 '사업체·기관' 칸으로 한 번 옮긴다
     if (r === 'perf' && !perfSplitDone && S.can('perf', 2)) { perfSplitDone = true; setTimeout(() => { const n = S.splitPerfPlaces(); if (n) toast(`예전 실적 ${n}줄의 사업체 이름을 굵은 칸으로 옮겼어요.`); }, 300); }
@@ -795,7 +799,7 @@ window.App = (() => {
     const prog = V.ui.map.prog && D.PROGRAM[V.ui.map.prog];
     L.popup({ className: 'add-pop' }).setLatLng(latlng).setContent(`<div class="pop"><div class="pop-kind">여기에 추가</div><div class="pop-name">${area ? U.esc(area) : '화성시 밖'}</div>${prog ? `<div class="pop-meta">${U.esc(prog.map)} 지도에 넣어요</div>` : ''}
       <div class="pop-addr" id="addHereAddr">${V.I.map} 주소 찾는 중…</div>
-      <div class="inline pop-actions"><button class="btn btn-sm btn-primary" type="button" data-act="map-add-here" data-kind="biz" data-lat="${lat}" data-lng="${lng}">사업체 개발 등록</button><button class="btn btn-sm" type="button" data-act="map-add-here" data-kind="net" data-lat="${lat}" data-lng="${lng}">기관 등록</button></div></div>`).openOn(bigMap);
+      <div class="inline pop-actions"><button class="btn btn-sm btn-primary" type="button" data-act="map-add-here" data-kind="biz" data-lat="${lat}" data-lng="${lng}">사업체 개발 등록</button>${curSec().prog ? '' : `<button class="btn btn-sm" type="button" data-act="map-add-here" data-kind="net" data-lat="${lat}" data-lng="${lng}">기관 등록</button>`}</div></div>`).openOn(bigMap);
     M.revGeo(lat, lng).then(r => {
       const box = $('#addHereAddr'); if (!box) return;
       const addr = r && (r.road || r.addr);
@@ -813,7 +817,7 @@ window.App = (() => {
     const r = S.search(q);
     const mine = [...r.biz.map(x => ['biz', x]), ...r.net.map(x => ['net', x])].slice(0, 4);
     placeList = await M.placeSearch(q);
-    const reg = p => { const k = U.orgKey(p.name); return S.pickHere(S.get().businesses, b => U.orgKey(b.name) === k) || S.get().networks.find(n => U.orgKey(n.name) === k && (S.isHere(n) || S.isHome(n))); };
+    const reg = p => { const k = U.orgKey(p.name); return S.pickHere(S.get().businesses, b => U.orgKey(b.name) === k) || (!curSec().prog && S.get().networks.find(n => U.orgKey(n.name) === k)); };
     box.innerHTML = `<div class="ps-head"><b>'${U.esc(q)}' 검색 결과</b><button class="icon-btn" type="button" data-act="place-close" aria-label="닫기">${V.I.close}</button></div>
       ${mine.length ? `<div class="ps-sec">등록된 곳</div>${mine.map(([k, x]) => `<button type="button" class="ps-item mine" data-act="map-focus" data-kind="${k}" data-id="${x.id}"><b>${U.esc(x.name)}</b><span>${U.esc(k === 'biz' ? (x.industry || '사업체') : (x.category || '기관'))} · ${U.esc(x.address || x.area || '')}</span><em>등록됨</em></button>`).join('')}` : ''}
       <div class="ps-sec">새로 찾은 곳 ${placeList.length ? `<span class="sub">${placeList.length}곳</span>` : ''}</div>
@@ -822,15 +826,16 @@ window.App = (() => {
   }
   function placeCard(p) {
     const k = U.orgKey(p.name);
-    // 등록됨 표시는 지금 구역 안에서만 (다른 구역에 있는 곳은 이 구역에 따로 등록할 수 있다)
-    const g = S.pickHere(S.get().businesses, b => U.orgKey(b.name) === k) || S.get().networks.find(n => U.orgKey(n.name) === k && (S.isHere(n) || S.isHome(n))) || (p.phone && S.pickHere(S.get().businesses, b => b.phone && b.phone.replace(/\D/g, '') === p.phone.replace(/\D/g, '')));
+    // 등록됨 표시는 지금 구역의 사업체만 (기관은 종합에서만)
+    const inAll = !curSec().prog;
+    const g = S.pickHere(S.get().businesses, b => U.orgKey(b.name) === k) || (inAll && S.get().networks.find(n => U.orgKey(n.name) === k)) || (p.phone && S.pickHere(S.get().businesses, b => b.phone && b.phone.replace(/\D/g, '') === p.phone.replace(/\D/g, '')));
     const kind = g ? (S.get().businesses.includes(g) ? 'biz' : 'net') : '';
     const data = `data-lat="${p.lat}" data-lng="${p.lng}" data-pname="${U.esc(p.name)}" data-address="${U.esc(p.road || p.addr || '')}" data-phone="${U.esc(p.phone || '')}" data-cat="${U.esc(p.cat === '주소' ? '' : p.cat || '')}"`;
     return `<div class="pop place-pop"><div class="pop-kind">${U.esc(p.cat || '장소')}</div><div class="pop-name">${U.esc(p.name)}</div>
       ${p.road ? `<div class="pop-addr">${V.I.map} ${U.esc(p.road)}</div>` : ''}${p.addr && p.addr !== p.road ? `<div class="pop-meta">지번 ${U.esc(p.addr)}</div>` : ''}
       ${p.phone ? `<div class="pop-addr">${V.I.phone} <a href="tel:${U.esc(p.phone.replace(/[^0-9+]/g, ''))}">${U.esc(p.phone)}</a></div>` : ''}
       ${g ? `<div class="pop-meta" style="margin-top:6px">이미 등록된 <b>${U.esc(g.name)}</b>이 있어요.</div><div class="inline pop-actions"><button class="btn btn-sm btn-primary" type="button" data-act="open" data-kind="${kind}" data-id="${g.id}">상세 보기</button></div>`
-        : `<div class="inline pop-actions"><button class="btn btn-sm btn-primary" type="button" data-act="place-add" data-kind="biz" ${data}>사업체로 등록</button><button class="btn btn-sm" type="button" data-act="place-add" data-kind="net" ${data}>기관으로 등록</button></div>`}</div>`;
+        : `<div class="inline pop-actions"><button class="btn btn-sm btn-primary" type="button" data-act="place-add" data-kind="biz" ${data}>사업체로 등록</button>${inAll ? `<button class="btn btn-sm" type="button" data-act="place-add" data-kind="net" ${data}>기관으로 등록</button>` : ''}</div>`}</div>`;
   }
   /* ---------- 현재 접속자 ---------- */
   const TAB_ID = Math.random().toString(36).slice(2);
@@ -1409,7 +1414,7 @@ window.App = (() => {
     // 연락이력에만 있던 같은 이름의 곳(미등록)이 있으면 그 기록을 이어받는다
     const top0 = stack[stack.length - 1] || {};
     const adopt = top0.adopt && S.find('biz', top0.adopt);
-    const pend = !id && (kind === 'biz' || kind === 'net') ? (adopt && S.isPending(adopt) ? adopt : S.get().businesses.find(b => S.isPending(b) && U.orgKey(b.name) === U.orgKey(obj.name) && S.sameSection(b, obj))) : null;
+    const pend = !id && (kind === 'biz' || kind === 'net') ? (adopt && S.isPending(adopt) ? adopt : S.get().businesses.find(b => S.isPending(b) && U.orgKey(b.name) === U.orgKey(obj.name) && (kind === 'net' || S.sameSection(b, obj)))) : null;
     if (pend && kind === 'biz') { obj.id = pend.id; obj.pending = ''; }
     const before = id && kind === 'biz' ? (S.find('biz', id) || {}).discoveredAt : null;
     const saved = S.upsert(kind, obj);
@@ -1530,6 +1535,15 @@ window.App = (() => {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
+  /** 종합 구역의 지도로 넘어간다 (기관은 종합에서만 보이므로) */
+  function toAllMap() {
+    if (curSec().k === 'all') return;
+    closeDrawer();
+    secKey = 'all'; lsSetSec('all');
+    if (location.hash !== '#/map') history.pushState(null, '', '#/map'); // 주소를 먼저 바꿔야 범위를 바꿀 때 옛 구역으로 되돌아가지 않는다
+    S.setScope('all');
+  }
+
   /* ---------- Actions ---------- */
   const A = {
     'toggle-quick': () => { $('#quickMenu').hidden = !$('#quickMenu').hidden; },
@@ -1626,7 +1640,7 @@ window.App = (() => {
       if (moved) history.pushState(null, '', target0);
       if (x.k === 'all') {
         S.setScope('all');
-        Object.assign(V.ui.map, { mode: 'ours', prog: '', solo: null });
+        Object.assign(V.ui.map, { mode: 'ours', prog: '', solo: null, biz: true, net: true, tab: 'all' });
       }
       if (x.prog) {
         // 구역마다 그 구역 기록만 (담당자가 아직 없어도 다른 구역 기록을 보여 주지 않는다)
@@ -1740,10 +1754,16 @@ window.App = (() => {
       toast(`${b.name}: ${D.SUPPORT_LABEL[t]} ${cur.has(t) ? '진행으로 표시했어요' : '표시를 뺐어요'}.`);
     },
     'map-show': el => {
-      // 지도로 가서 그곳을 바로 보여 준다 (필터는 풀어서 반드시 보이게)
+      // 지도로 가서 그곳을 바로 보여 준다 (필터는 풀어서 반드시 보이게). 기관은 종합 지도에서 (우리 복지관은 모든 지도에 있다)
+      if (el.dataset.kind === 'net') { const n = S.find('net', el.dataset.id); if (n && !S.isHome(n)) toAllMap(); }
       Object.assign(V.ui.map, { mode: 'ours', gu: '', q: '', prog: '', biz: true, net: true, card: el.dataset.kind === 'card' ? true : V.ui.map.card, noPos: false, stages: new Set(D.STAGES.map(s => s.key)), solo: { kind: el.dataset.kind, id: el.dataset.id }, focus: { kind: el.dataset.kind, id: el.dataset.id } });
       closeDrawer();
       if (location.hash === '#/map') render(); else location.hash = '#/map';
+    },
+    'or-map': () => {
+      toAllMap();
+      Object.assign(V.ui.map, { mode: 'ours', prog: '', gu: '', q: '', solo: null, biz: true, net: true, tab: 'or' });
+      render(); window.scrollTo(0, 0);
     },
     'staff-clean': () => {
       // 현장중심(장애인개발원) 소속이 아닌 직원을 미리 골라 둔다
@@ -2292,7 +2312,7 @@ window.App = (() => {
     },
     'ct-month': el => { const f = R.ui.contacts; const [y, m] = f.month.split('-').map(Number); const d = new Date(y, m - 1 + +el.dataset.d, 1); f.month = `${d.getFullYear()}-${U.pad(d.getMonth() + 1)}`; render(); },
     'ct-tab': el => { R.ui.contacts.tab = el.dataset.tab; render(); },
-    'ct-reg': el => { const r = R.registerBiz(el.dataset.id, el.dataset.kind); if (r) toast(r.kind === 'net' ? `${r.x.name} 기관(네트워크)에 연락 기록을 옮겼어요. 기관 상세·홍보·방문처에서 볼 수 있어요.` : `${r.x.name}을(를) 사업체로 등록했어요. 사업체 개발·지도에 나와요.`); },
+    'ct-reg': el => { const r = R.registerBiz(el.dataset.id, el.dataset.kind); if (r) toast(r.kind === 'net' ? `${r.x.name} 기관(네트워크)에 연락 기록을 옮겼어요. 종합 대시보드의 기관·네트워크에서 볼 수 있어요.` : `${r.x.name}을(를) 사업체로 등록했어요. 사업체 개발·지도에 나와요.`); },
     'ct-shot': () => pickFiles('image/*,.pdf', false, files => files[0] && fillContactFromShot(files[0])),
     'ct-reg-form': el => {
       // 연락만 한 곳 → 등록 화면을 열어 직접 입력 (저장하면 이 연락 기록도 그곳으로 이어진다)
@@ -2747,10 +2767,10 @@ window.App = (() => {
         if (!fd.staff || S.perfSetOf(fd.staff) !== V.ui.perf.set) return toast('이 구역 담당자가 없어요. 위 담당자 칸에서 이름을 추가한 뒤 입력하세요.', 'error');
         const item = fd.item, name = (fd.name || '').trim(), note = (fd.note || '').trim();
         const k = U.orgKey(name);
-        let b = name && S.claim('biz', S.pickHere(S.get().businesses, x => U.orgKey(x.name) === k));
+        let b = name && S.claim(S.pickHere(S.get().businesses, x => U.orgKey(x.name) === k));
         // 실적에서 사업체개발로 넣으면 그 사업체는 등록(사업체·지도에 나옴). 연락만 했던 곳(미등록)이면 등록으로 바꾼다
         if (b && S.isPending(b) && item === '사업체개발') b = S.upsert('biz', { id: b.id, pending: '' });
-        const n = !b && name && S.claim('net', S.pickHere(S.get().networks, x => U.orgKey(x.name) === k));
+        const n = !b && name && S.get().networks.find(x => U.orgKey(x.name) === k);
         // 사업체개발인데 처음 보는 이름이면 사업체로 바로 등록한다 (목록·지도에도 나오고 실적표에 굵게 표시)
         let newBiz = false;
         if (!b && !n && name && item === '사업체개발') {

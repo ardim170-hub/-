@@ -111,10 +111,10 @@ window.V = (() => {
       <div class="page-head"><div><h1 class="page-title">대시보드</h1><div class="page-desc">${U.dateKo(U.today())} · ${e(org)}${scopeNote()}</div></div></div>
       ${window.DP && S.level('perf') >= 1 ? DP.panel() : ''}
       ${quickLinks()}
-      <section class="panel kpis" aria-label="주요 현황">
+      <section class="panel kpis ${S.getSection() ? 'k3' : ''}" aria-label="주요 현황">
         ${kpi('진행 중 사업체', st.active, '곳', `발굴 ${st.total}곳 중 · 접촉·방문상담·채용협의`, '#/biz', 'biz')}
         ${kpi('채용 연계', st.placedPeople, '명', `채용연계 사업체 ${st.placedBiz}곳`, '#/biz', 'placed')}
-        ${kpi('네트워크 기관', st.netTotal, '곳', `활발히 협력 중 ${st.netActive}곳`, '#/network', 'net')}
+        ${S.getSection() ? '' : kpi('네트워크 기관', st.netTotal, '곳', `활발히 협력 중 ${st.netActive}곳`, '#/network', 'net')}
         ${kpi('사업체 후기', st.reviewTotal || 0, '건', st.reviewAvg ? `평균 ${st.reviewAvg}점 · 이번 달 ${st.reviewsThisMonth}건` : '사업체·기관 상세에서 남겨요', '#/biz', 'card')}
       </section>
       <section class="panel panel-pad">
@@ -143,11 +143,8 @@ window.V = (() => {
   const mapProgs = () => D.PROGRAMS.filter(p => p.map);
   const secKeys = x => S.programsOf(x).filter(k => mapProgs().some(p => p.key === k));
   const secBadges = x => secKeys(x).map(k => `<span class="badge sec-badge sec-${D.PROGRAM[k].sec}">${e(D.PROGRAM[k].label)}</span>`).join(' ') || '<span class="badge warn">구분 미지정</span>';
-  /** 어느 구역에도 안 들어가는 사업체·기관 (우리 복지관은 모든 지도에 나오므로 뺀다) */
-  const noSection = () => {
-    const v = S.view('all');
-    return [...v.businesses.map(x => ['biz', x]), ...v.networks.filter(n => !S.isHome(n)).map(x => ['net', x])].filter(([, x]) => !secKeys(x).length);
-  };
+  /** 어느 구역에도 안 들어가는 사업체 (기관은 구역이 없다) */
+  const noSection = () => S.view('all').businesses.filter(x => !secKeys(x).length);
   function overviewPage() {
     const all = S.view('all'), st = S.stats(all);
     const secs = mapProgs().map(p => ({ p, sec: p.sec, v: S.view('p:' + p.key) })).map(x => ({ ...x, st: S.stats(x.v) }));
@@ -161,22 +158,22 @@ window.V = (() => {
         ${kpi('진행 중', st.active, '곳', split('active'), 'biz')}
         ${kpi('채용 연계', st.placedPeople, '명', split('placedPeople'), 'placed')}
         ${kpi('이번 달 발굴', st.newThisMonth, '곳', split('newThisMonth'), 'card')}
-        ${kpi('네트워크 기관', st.netTotal, '곳', split('netTotal'), 'net')}
+        <a class="kpi tone-net" href="#/network"><div class="kpi-label">네트워크 기관</div><div class="kpi-value">${U.num(st.netTotal)}<small>곳</small></div><div class="kpi-foot">활발히 협력 중 ${U.num(st.netActive)}곳</div></a>
       </section>
       <div class="ov-secs">
         ${secs.map(x => {
           const max = Math.max(1, ...D.STAGES.map(s => x.st.byStage[s.key] || 0));
           return `<section class="panel panel-pad ov-sec sec-${x.sec}">
           <div class="section-head"><h2 class="section-title">${e(x.p.label)}</h2><span class="sub">${e(x.p.key === '장애인개발원' ? '한국장애인개발원' : '한국장애인고용공단')}</span></div>
-          <p class="ov-num"><b class="num">${U.num(x.st.total)}</b>곳 · 채용 연계 <b class="num">${U.num(x.st.placedPeople)}</b>명 · 기관 <b class="num">${U.num(x.st.netTotal)}</b>곳</p>
+          <p class="ov-num"><b class="num">${U.num(x.st.total)}</b>곳 · 채용 연계 <b class="num">${U.num(x.st.placedPeople)}</b>명</p>
           <div class="pipeline">${D.STAGES.map(s => `<div class="pipe-row" data-act="ov-go" data-sec="${x.sec}" data-to="biz" data-stage="${s.key}" style="--c:${s.color}"><span>${s.key}</span><span class="pipe-bar"><span style="width:${Math.round((x.st.byStage[s.key] || 0) / max * 100)}%"></span></span><span class="n">${x.st.byStage[s.key] || 0}</span></div>`).join('')}</div>
           <div class="inline ov-go"><button class="btn btn-sm btn-primary" type="button" data-act="ov-go" data-sec="${x.sec}" data-to="biz">${e(x.p.label)} 사업체 보기</button><button class="btn btn-sm" type="button" data-act="ov-go" data-sec="${x.sec}" data-to="map">지도</button></div>
         </section>`; }).join('')}
       </div>
       ${none.length ? `<section class="panel panel-pad ov-none">
         <div class="section-head"><h2 class="section-title">구분이 정해지지 않은 곳 <b class="num">${none.length}</b></h2></div>
-        <p class="sub">현장중심·고용공단 탭 어디에도 안 보이는 곳이에요. 어느 쪽인지 정해 주세요.</p>
-        <ul class="ov-none-list">${none.slice(0, 30).map(([k, x]) => `<li><span class="ov-none-name"><b class="link" data-act="open" data-kind="${k}" data-id="${x.id}">${e(x.name)}</b> <span class="meta">${k === 'biz' ? '사업체' : '기관'}${x.staff ? ' · ' + e(x.staff) : ''}</span></span><span class="inline">${mapProgs().map(p => `<button class="btn btn-sm" type="button" data-act="biz-sec" data-kind="${k}" data-id="${x.id}" data-sec="${p.key}">${e(p.label)}</button>`).join('')}</span></li>`).join('')}</ul>
+        <p class="sub">현장중심·고용공단 탭 어디에도 안 보이는 사업체예요. 어느 쪽인지 정해 주세요.</p>
+        <ul class="ov-none-list">${none.slice(0, 30).map(x => `<li><span class="ov-none-name"><b class="link" data-act="open" data-kind="biz" data-id="${x.id}">${e(x.name)}</b> <span class="meta">사업체${x.staff ? ' · ' + e(x.staff) : ''}</span></span><span class="inline">${mapProgs().map(p => `<button class="btn btn-sm" type="button" data-act="biz-sec" data-kind="biz" data-id="${x.id}" data-sec="${p.key}">${e(p.label)}</button>`).join('')}</span></li>`).join('')}</ul>
         ${none.length > 30 ? `<p class="sub">나머지 ${none.length - 30}곳은 위에서 정하면 이어서 나와요.</p>` : ''}
       </section>` : ''}
       <section class="panel ov-all">
@@ -250,11 +247,12 @@ window.V = (() => {
     const sc = S.getScope(), prog = sc.startsWith('p:') ? sc.slice(2) : sc.startsWith('s:') ? S.programOf(sc.slice(2)) : '';
     const ss = S.staffStats(sc.startsWith('p:') ? prog : '');
     if (prog) { ss.groups = ss.groups.filter(g => g.key === prog); ss.total = ss.groups[0] ? ss.groups[0].total : { biz: 0, active: 0, placed: 0, net: 0, actsMonth: 0 }; ss.orphan = 0; }
-    const row = (label, r, cls = '', act = '') => `<tr class="${cls}" ${act}><td>${label}</td><td class="r">${r.biz}</td><td class="r">${r.active}</td><td class="r"><b>${r.placed}</b><span class="meta">명</span></td><td class="r">${r.net}</td><td class="r">${r.actsMonth}</td></tr>`;
+    const withNet = !S.getSection(); // 기관은 종합에서만
+    const row = (label, r, cls = '', act = '') => `<tr class="${cls}" ${act}><td>${label}</td><td class="r">${r.biz}</td><td class="r">${r.active}</td><td class="r"><b>${r.placed}</b><span class="meta">명</span></td>${withNet ? `<td class="r">${r.net}</td>` : ''}<td class="r">${r.actsMonth}</td></tr>`;
     return `<section class="panel panel-pad">
       <div class="section-head"><h2 class="section-title">담당자별 현황</h2><span class="sub">${prog ? `${e(D.progLabel(prog))} 직원만` : '팀 전체 · 행을 누르면 그 범위로 봅니다'}</span></div>
       <div class="table-wrap"><table class="tbl staff-tbl">
-        <thead><tr><th>담당</th><th class="r">사업체</th><th class="r">진행 중</th><th class="r">채용</th><th class="r">기관</th><th class="r">이번 달 활동</th></tr></thead>
+        <thead><tr><th>담당</th><th class="r">사업체</th><th class="r">진행 중</th><th class="r">채용</th>${withNet ? '<th class="r">기관</th>' : ''}<th class="r">이번 달 활동</th></tr></thead>
         <tbody>${ss.groups.map(g => `
           ${ss.groups.length > 1 || g.key ? row(g.key ? `<span class="prog-dot" style="--c:${D.PROGRAM[g.key].color}"></span><b>${e(D.progLabel(g.key))}</b> <span class="meta">${g.people.length}명</span>` : '<b>소속 미지정</b>', g.total, 'grp', g.key ? `data-act="scope-set" data-scope="p:${e(g.key)}"` : '') : ''}
           ${g.people.map(p => row(`<span class="indent">${e(p.name)}${p.name === S.me() ? ' <span class="meta">(나)</span>' : ''}</span>`, p, '', prog ? '' : `data-act="scope-set" data-scope="s:${e(p.name)}"`)).join('')}`).join('')}
@@ -294,7 +292,7 @@ window.V = (() => {
     return {
       biz: [n(v.businesses, b => U.match(q, b.name, b.industry, b.jobs, b.address, b.ceo, b.memo, b.staff, b.phone, ...S.cardsOf('biz', b.id).flatMap(c => [c.name, c.mobile, c.phone]))), v.businesses.length],
       network: [n(v.networks, x => U.match(q, x.name, x.relation, x.promo, x.memo, x.address, x.staff, ...S.cardsOf('net', x.id).flatMap(c => [c.name, c.mobile, c.phone]))), v.networks.length],
-      outreach: (() => { const t = v.networks.filter(x => window.OR && OR.isTarget(x)).length; return [t, t]; })(),
+      outreach: (() => { const t = window.OR ? OR.targets().length : 0; return [t, t]; })(),
       map: null,
     };
   }
@@ -303,17 +301,18 @@ window.V = (() => {
   function hubHead(tab) {
     const desc = {
       biz: `장애인 채용 가능 사업체를 발굴하고 채용연계까지 단계별로 관리합니다.`,
-      network: `복지관 홍보와 협력을 위한 지역 기관을 관리합니다.`,
+      network: `복지관 홍보와 협력을 위한 지역 기관을 관리합니다. 두 구역이 함께 써요.`,
     }[tab];
     const acts = {
       biz: `<a class="btn" href="#/map">지도에서 보기</a><button class="btn" type="button" data-act="biz-ledger" title="공유 시트 '구인업체 개발 대장' 열 순서로 복사">개발대장 복사</button><button class="btn" type="button" data-act="biz-upload" title="엑셀·CSV 목록, 장애인개발원 사업체정보·직무분석 엑셀(여러 개 한 번에), 사업자등록증·구인공고 사진/PDF">파일로 등록</button><button class="btn btn-primary" type="button" data-act="new-biz">+ 사업체 발굴 등록</button>`,
       network: `<a class="btn" href="#/map" data-act="map-net-only">지도에서 보기</a><button class="btn btn-primary" type="button" data-act="new-net">+ 기관 등록</button>`,
     }[tab];
+    const inHub = !!(ui.hubAllowed && ui.hubAllowed.length);
     return `<div class="page-head">
-        <div><h1 class="page-title">사업체·네트워크</h1><div class="page-desc">${desc}${scopeNote()}</div></div>
+        <div><h1 class="page-title">${tab === 'network' ? '기관·네트워크' : '사업체'}</h1><div class="page-desc">${desc}${scopeNote()}</div></div>
         <div class="inline">${acts}</div>
       </div>
-      <nav class="hub-tabs" id="hubTabs" aria-label="사업체·기관">${hubTabsInner(tab)}</nav>`;
+      ${inHub ? `<nav class="hub-tabs" id="hubTabs" aria-label="지도·사업체">${hubTabsInner(tab)}</nav>` : ''}`;
   }
   /** 검색 칸 (세 탭이 같은 검색어를 씀) */
   const hubSearch = (id, ph) => `<input class="input hub-q" id="${id}" type="search" placeholder="${ph}" value="${e(ui.hub.q)}" aria-label="검색 (사업체·기관 탭 공통)">`;
@@ -492,8 +491,8 @@ window.V = (() => {
     const progCount = k => st.businesses.filter(b => S.programsOf(b).includes(k)).length + st.networks.filter(n => S.programsOf(n).includes(k) && !S.isHome(n)).length;
     return `
       <div class="page-head">
-        <div><h1 class="page-title">${f.prog && D.PROGRAM[f.prog] ? `${e(D.PROGRAM[f.prog].map)} 지도` : '화성시 지도'}</h1><div class="page-desc">${f.prog ? `${e(D.PROGRAM[f.prog].map)} 사업의 사업체·기관만 보여줍니다. 지도 위 <b>＋ 여기에 추가</b>로 바로 등록할 수 있어요.` : '모든 사업체·기관을 지도에 표시하고, 옆 목록에는 고른 달에 발굴한 사업체만 보여줍니다.'}${scopeNote()}</div></div>
-        <div class="inline"><button class="btn" type="button" data-act="new-net" ${f.prog ? `data-programs="${e(f.prog)}"` : ''}>+ 기관 등록</button><button class="btn btn-primary" type="button" data-act="new-biz" ${f.prog ? `data-programs="${e(f.prog)}"` : ''}>+ 사업체 발굴 등록</button></div>
+        <div><h1 class="page-title">${f.prog && D.PROGRAM[f.prog] ? `${e(D.PROGRAM[f.prog].map)} 지도` : '화성시 지도'}</h1><div class="page-desc">${f.prog ? `${e(D.PROGRAM[f.prog].map)} 사업의 ${f.lock ? '사업체만' : '사업체·기관만'} 보여줍니다. 지도 위 <b>＋ 여기에 추가</b>로 바로 등록할 수 있어요.` : '모든 사업체·기관을 지도에 표시하고, 옆 목록에는 고른 달에 발굴한 사업체만 보여줍니다.'}${scopeNote()}</div></div>
+        <div class="inline">${f.lock ? '' : '<button class="btn" type="button" data-act="new-net">+ 기관 등록</button>'}<button class="btn btn-primary" type="button" data-act="new-biz" ${f.prog ? `data-programs="${e(f.prog)}"` : ''}>+ 사업체 발굴 등록</button></div>
       </div>
       <div class="map-bar"><div class="chips map-progs" role="tablist" aria-label="사업별 지도">
         ${f.lock ? `<button type="button" role="tab" class="chip ${f.mode === 'ours' ? 'on' : ''}" data-act="map-mode" data-mode="ours">${e(D.PROGRAM[f.prog].map)} 지도 <span class="n">${progCount(f.prog)}</span></button>` : `<button type="button" role="tab" class="chip ${f.mode === 'ours' && !f.prog ? 'on' : ''}" data-act="map-prog" data-prog="" aria-selected="${f.mode === 'ours' && !f.prog}">전체 지도</button>`}
@@ -506,10 +505,10 @@ window.V = (() => {
         <div class="map-main">
           <div class="map-tools">
             <input class="input" id="mapQ" type="search" placeholder="이름 찾기 (초성 가능)" value="${e(f.q)}">
-            <div class="chips">
+            ${f.lock ? '' : `<div class="chips">
               <button type="button" class="chip ${f.biz ? 'on' : ''}" data-act="map-layer" data-layer="biz">사업체 개발</button>
               <button type="button" class="chip ${f.net ? 'on' : ''}" data-act="map-layer" data-layer="net">네트워크</button>
-            </div>
+            </div>`}
             <details class="map-dd"><summary>단계 <b class="num">${f.stages.size}/${D.STAGES.length}</b></summary>
               <div class="map-dd-body">${D.STAGES.map(s => `<label class="check"><input type="checkbox" data-act="map-stage" data-stage="${s.key}" ${f.stages.has(s.key) ? 'checked' : ''} ${f.biz ? '' : 'disabled'}>${s.key}</label>`).join('')}</div>
             </details>
@@ -529,7 +528,7 @@ window.V = (() => {
               <span><i class="dot-lg" style="--c:${D.MAP_COLORS.placed}"></i>취업 연계</span>
               <span><i class="dot-lg" style="--c:${D.MAP_COLORS.employ}"></i>지원고용</span>
               <span><i class="dot-lg" style="--c:${D.MAP_COLORS.training}"></i>현장훈련</span>
-              <span><i class="sq" style="--c:${D.MAP_COLORS.net}"></i>기관</span>
+              ${f.lock ? '' : `<span><i class="sq" style="--c:${D.MAP_COLORS.net}"></i>기관</span>`}
               <span><i class="star" style="--c:${D.MAP_COLORS.home}"></i>아르딤복지관</span>
               <span><i class="ring"></i>이 달 발굴</span>
             </div>
@@ -1500,8 +1499,8 @@ window.V = (() => {
     if (!map) return;
     (kind === 'biz' ? M.bizMarker(x) : M.netMarker(x)).addTo(map);
     // 주변 1.5km 이내 다른 곳도 흐리게 표시
-    const st = S.get();
-    [...st.businesses.map(b => ['biz', b]), ...st.networks.map(n => ['net', n])].forEach(([k, o]) => {
+    const st = S.view();
+    [...st.businesses.map(b => ['biz', b]), ...st.networks.map(n => ['net', n]), ...S.get().networks.filter(n => S.isHome(n) && !st.networks.includes(n)).map(n => ['net', n])].forEach(([k, o]) => {
       if (o.id === x.id || !M.hasPos(o)) return;
       if (Math.abs(o.lat - x.lat) < .014 && Math.abs(o.lng - x.lng) < .017) {
         const m = (k === 'biz' ? M.bizMarker(o) : M.netMarker(o)).addTo(map);

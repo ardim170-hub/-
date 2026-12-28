@@ -219,7 +219,7 @@ window.IMP = (() => {
     S.upsertMany('act', bizs.map(b => ({ targetType: 'biz', targetId: b.id, date: b.discoveredAt, type: '발굴', content: '장애인개발원 사업체정보로 등록', staff: st.staff })));
     const patches = st.plan.filter(p => p.match && Object.keys(p.patch || {}).length > 1).map(p => p.patch);
     if (patches.length) S.putMany('biz', patches);
-    st.plan.filter(p => p.match).forEach(p => S.claim('biz', S.find('biz', p.match)));
+    st.plan.filter(p => p.match).forEach(p => S.claim(S.find('biz', p.match)));
     // 발굴일을 앞당긴 곳은 발굴 기록 날짜도 같이
     const moved = new Map(patches.filter(x => x.discoveredAt).map(x => [x.id, x.discoveredAt]));
     const disc = S.get().activities.filter(a => a.type === '발굴' && a.targetType === 'biz' && moved.has(a.targetId)).map(a => ({ id: a.id, date: moved.get(a.targetId) }));

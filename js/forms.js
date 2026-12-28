@@ -15,7 +15,8 @@ window.F = (() => {
   function linkOptions(value) {
     const st = S.get();
     const byName = (a, b) => a.name.replace(/^\(주\)/, '').localeCompare(b.name.replace(/^\(주\)/, ''), 'ko');
-    const here = (kind, x) => S.inSection(x) || value === `${kind}:${x.id}` || (kind === 'net' && S.isHome(x));
+    // 사업체는 지금 구역 것만, 기관은 두 구역이 함께 쓴다
+    const here = (kind, x) => kind === 'net' || S.inSection(x) || value === `${kind}:${x.id}`;
     return `<option value="">연결 안 함</option>
       <optgroup label="사업체 개발">${st.businesses.filter(b => here('biz', b)).sort(byName).map(b => `<option value="biz:${b.id}" ${value === 'biz:' + b.id ? 'selected' : ''}>${e(b.name)} (${e(b.stage)})</option>`).join('')}</optgroup>
       <optgroup label="네트워크">${st.networks.filter(n => here('net', n)).sort(byName).map(n => `<option value="net:${n.id}" ${value === 'net:' + n.id ? 'selected' : ''}>${e(n.name)}</option>`).join('')}</optgroup>`;
@@ -169,7 +170,6 @@ window.F = (() => {
     return {
       html: head(n ? '기관 정보 수정' : '네트워크 기관 등록') + `<div class="dr-body"><form class="form" id="entityForm" data-form="net" data-id="${n ? n.id : ''}" novalidate>
         <div class="fsec"><h3>기본 정보</h3><div class="frow">
-          ${secPick(x, !n)}
           ${field('기관명', inp('name', x.name, 'required autocomplete="off"'), { req: true, full: true, name: 'name', for: 'f_name' })}
           ${field('분류', `${inp('category', x.category, 'list="netCatList" autocomplete="off" placeholder="고르거나 직접 입력"')}${netCatList()}`, { for: 'f_category', hint: '예: 정신건강복지센터. 목록에 없으면 직접 쓰면 돼요.' })}
           ${field('관계 상태', sel('status', D.NET_STATUS, x.status), { for: 'f_status' })}
@@ -275,7 +275,6 @@ window.F = (() => {
     } else if (kind === 'net') {
       need('name', '기관명을 입력하세요.');
       obj = { name: fd.name.trim(), category: fd.category, status: fd.status, phone: (fd.phone || '').trim(), address: fd.address.trim(), area: fd.area, ...pos(), relation: fd.relation.trim(), promo: fd.promo.trim(), since: fd.since, staff: fd.staff, memo: fd.memo.trim() };
-      sectionOf(obj);
     } else if (kind === 'card') {
       need('name', '이름을 입력하세요.');
       if (!form.dataset.id) need('link', '어느 사업체·기관의 담당자인지 골라 주세요.');

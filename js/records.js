@@ -145,7 +145,7 @@ window.R = (() => {
     if (kind !== 'net') { S.upsert('biz', { id, pending: '' }); return { kind: 'biz', x: b }; }
     // 네트워크에 같은 기관이 이미 있으면 새로 만들지 않고 그 기관으로 옮긴다
     const same = sameNet(b);
-    const n = same || S.upsert('net', { name: b.name, category: D.guessCategory(b.name) || '복지기관', status: '보통', phone: b.phone || '', address: b.address || '', since: b.discoveredAt || U.today(), staff: b.staff || S.me(), programs: S.programsOf(b), relation: '', promo: '', memo: b.memo || '' });
+    const n = same || S.upsert('net', { name: b.name, category: D.guessCategory(b.name) || '복지기관', status: '보통', phone: b.phone || '', address: b.address || '', since: b.discoveredAt || U.today(), staff: b.staff || S.me(), programs: b.programs || [], relation: '', promo: '', memo: b.memo || '' });
     const moves = S.get().activities.filter(a => a.targetType === 'biz' && a.targetId === id).map(a => ({ id: a.id, targetType: 'net', targetId: n.id }));
     if (moves.length) S.putMany('act', moves);
     const cards = S.get().cards.filter(c => c.linkType === 'biz' && c.linkId === id).map(c => ({ id: c.id, linkType: 'net', linkId: n.id }));
@@ -207,7 +207,7 @@ window.R = (() => {
   function addContact(fd) {
     const key = n => U.orgKey(n);
     const name = fd.name.trim();
-    let b = S.claim('biz', S.pickHere(S.get().businesses, x => key(x.name) === key(name)));
+    let b = S.claim(S.pickHere(S.get().businesses, x => key(x.name) === key(name)));
     const me = fd.staff && S.staff().some(x => x.name === fd.staff) ? fd.staff : S.me();
     if (!b) {
       // 연락만 한 곳은 아직 '개발'이 아니므로 미등록으로 둔다. 연락이력 줄의 '등록'을 눌러야 사업체·지도에 나온다
@@ -370,7 +370,7 @@ window.R = (() => {
   const digits = p => String(p || '').split(/[\/\n]/).map(x => x.replace(/\D/g, '')).filter(x => x.length >= 9);
   function orgIndex() {
     const st = S.get();
-    const list = [...st.businesses.filter(S.isHere).map(x => ({ kind: 'biz', x })), ...st.networks.filter(n => !S.isHome(n) && S.isHere(n)).map(x => ({ kind: 'net', x }))];
+    const list = [...st.businesses.filter(S.isHere).map(x => ({ kind: 'biz', x })), ...st.networks.filter(n => !S.isHome(n)).map(x => ({ kind: 'net', x }))];
     return list.map(o => ({ ...o, key: U.orgKey(o.x.name), tel: digits(o.x.phone) }));
   }
   function resolveOrg(name, phone, idx) {

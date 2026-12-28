@@ -416,8 +416,8 @@ window.S = (() => {
   const photoCache = new Map();
   let section = ''; // 지금 열어 둔 구역의 사업 (종합·업무도구·데이터 관리에서는 '')
 
-  /** 새로 만드는 사업체·기관은 지금 열어 둔 구역의 것으로 (직접 고른 구분이 있으면 그대로) */
-  const tagSection = (kind, rec) => { if ((kind === 'biz' || kind === 'net') && section && !(rec.programs && rec.programs.length)) rec.programs = [section]; };
+  /** 새로 만드는 사업체는 지금 열어 둔 구역의 것으로 (직접 고른 구분이 있으면 그대로). 기관은 구역이 없다 */
+  const tagSection = (kind, rec) => { if (kind === 'biz' && section && !(rec.programs && rec.programs.length)) rec.programs = [section]; };
 
   function upsert(kind, obj) {
     const col = COL[kind];
@@ -561,8 +561,9 @@ window.S = (() => {
     }
     return k;
   }
-  /** 중복을 따질 때의 구역: 담당자(명함)는 연결된 사업체·기관의 구역 */
-  const dupOwner = (kind, x) => (kind === 'card' ? (x.linkType && x.linkId && find(x.linkType, x.linkId)) || {} : x);
+  /** 중복을 따질 때의 구역: 사업체와, 사업체에 연결된 담당자만 구역이 있다 */
+  const dupOwner = (kind, x) => (kind === 'biz' ? x : kind === 'card' && x.linkType === 'biz' ? find('biz', x.linkId) : null);
+  const apart = (a, b) => !!a && !!b && !sameSection(a, b);
   /** kind 전체에서 중복 의심 묶음: id → [{ x, why }] */
   function dupIndex(kind) {
     const list = state[COL[kind]];
@@ -572,7 +573,7 @@ window.S = (() => {
     bucket.forEach(group => {
       if (group.length < 2) return;
       group.forEach(([x]) => group.forEach(([y, why]) => {
-        if (x.id === y.id || !sameSection(dupOwner(kind, x), dupOwner(kind, y))) return;
+        if (x.id === y.id || apart(dupOwner(kind, x), dupOwner(kind, y))) return;
         const arr = out.get(x.id) || out.set(x.id, []).get(x.id);
         const hit = arr.find(d => d.x.id === y.id);
         if (hit) { if (!hit.why.includes(why)) hit.why.push(why); } else arr.push({ x: y, why: [why] });
@@ -586,7 +587,7 @@ window.S = (() => {
     const out = [];
     state[COL[kind]].forEach(y => {
       if (y.id === obj.id || isPending(y)) return; // 미등록(연락만 한 곳)은 중복으로 보지 않는다
-      if (!sameSection(dupOwner(kind, obj), dupOwner(kind, y))) return; // 다른 구역에 같은 곳이 있는 것은 따로 등록하는 것
+      if (apart(dupOwner(kind, obj), dupOwner(kind, y))) return; // 다른 구역에 같은 사업체가 있는 것은 따로 등록하는 것
       const why = dupKeys(kind, y).filter(([k]) => keys.has(k)).map(([, w]) => w);
       if (why.length) out.push({ x: y, why });
     });
@@ -675,14 +676,14 @@ window.S = (() => {
   const getSection = () => section;
   /** 지금 구역(또는 prog)의 것인가. 구역이 없으면 모두 */
   const inSection = (x, prog = section) => !prog || programsOf(x).includes(prog);
-  /** 두 곳이 같은 구역인가 (어느 한쪽이 미지정이면 같다고 본다). 중복 확인은 같은 구역 안에서만 한다 */
+  /** 두 사업체가 같은 구역인가 (어느 한쪽이 미지정이면 같다고 본다). 사업체 중복 확인은 같은 구역 안에서만 한다 */
   const sameSection = (a, b) => { const x = programsOf(a), y = programsOf(b); return !x.length || !y.length || x.some(k => y.includes(k)); };
   /* 이름으로 찾아 기록을 이어 붙일 때: 다른 구역의 같은 이름은 건드리지 않는다 (구역마다 따로 등록).
      구분이 아직 없는 곳은 쓸 수 있고, 거기에 기록을 남기면 지금 구역 것으로 정해진다 */
   const isHere = x => inSection(x) || !programsOf(x).length;
   const pickHere = (list, match) => list.find(x => match(x) && inSection(x)) || list.find(x => match(x) && isHere(x));
   /* 저장 권한이 없으면 그대로 둔다 (서버가 저장 묶음 전체를 거절하지 않게) */
-  const claim = (kind, x) => (x && section && !programsOf(x).length && (kind === 'net' ? can('network', 2) : can('biz', 2) || can('contacts', 2)) ? upsert(kind, { id: x.id, programs: [section] }) : x);
+  const claim = x => (x && section && !programsOf(x).length && (can('biz', 2) || can('contacts', 2)) ? upsert('biz', { id: x.id, programs: [section] }) : x);
   const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 저장 불가 환경 */ } };
   let scope = lsGet('ardim.scope') || 'all';
@@ -720,12 +721,13 @@ window.S = (() => {
   function view(sc = scope) {
     if (sc === 'all') return { ...state, businesses: state.businesses.filter(b => !isPending(b)) };
     const inSc = n => staffInScope(n, sc);
-    // 구역(현장중심·고용공단)은 사업체·기관의 '사업 구분'으로, 한 사람 보기는 담당 직원으로 거른다
-    const mine = sc.startsWith('p:') ? x => programsOf(x).includes(sc.slice(2)) : x => inSc(x.staff);
-    const biz = state.businesses.filter(b => mine(b) && !isPending(b));
-    const net = state.networks.filter(mine);
+    // 구역(현장중심·고용공단)은 사업체의 '사업 구분'으로, 한 사람 보기는 담당 직원으로 거른다
+    // 기관(네트워크)은 두 구역이 함께 쓰는 것이라 구역 화면에는 없고 종합에서만 보인다
+    const inSec = sc.startsWith('p:');
+    const biz = state.businesses.filter(b => (inSec ? programsOf(b).includes(sc.slice(2)) : inSc(b.staff)) && !isPending(b));
+    const net = inSec ? [] : state.networks.filter(n => inSc(n.staff));
     const ids = new Set([...biz.map(b => 'biz' + b.id), ...net.map(n => 'net' + n.id)]);
-    const inT = x => !x.targetType || ids.has(x.targetType + x.targetId);
+    const inT = x => !x.targetType || (inSec && x.targetType === 'net') || ids.has(x.targetType + x.targetId);
     return {
       ...state,
       businesses: biz, networks: net,
@@ -769,7 +771,7 @@ window.S = (() => {
   /** 직원별·소속별 실적 (전체 팀 기준, prog를 주면 그 구역 사업체·기관만) */
   function staffStats(prog = '') {
     const ym = U.today().slice(0, 7);
-    const bizAll = state.businesses.filter(x => inSection(x, prog)), netAll = state.networks.filter(x => inSection(x, prog));
+    const bizAll = state.businesses.filter(x => inSection(x, prog)), netAll = state.networks;
     const row = name => {
       const b = bizAll.filter(x => x.staff === name);
       return {
