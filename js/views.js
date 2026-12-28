@@ -1103,16 +1103,21 @@ window.V = (() => {
     const blocked = String(st.blocked || '').split(/[\s,;]+/).filter(x => x.includes('@') || /^kakao:/.test(x));
     const on = st.approval === 'Y';
     const when = t => { const d = new Date(t); return isNaN(d) ? '' : `${d.getMonth() + 1}.${d.getDate()} ${U.pad(d.getHours())}:${U.pad(d.getMinutes())}`; };
-    const btn = (email, r, what, label, cls = '', role = '') => `<button class="btn btn-sm ${cls}" type="button" data-act="acc-decide" data-do="${what}" ${role ? `data-role="${role}"` : ''} data-email="${e(email)}" data-name="${e(r.name || '')}">${label}</button>`;
-    return `<section data-dtab="people" class="panel panel-pad acc-req">
-      <div class="acc-req-head"><h2 class="section-title">가입 신청 ${reqs.length ? `<span class="badge accent num">${reqs.length}</span>` : ''}</h2>
+    const btn = (email, r, what, label, cls = '', role = '') => `<button class="${cls}" type="button" data-act="acc-decide" data-do="${what}" ${role ? `data-role="${role}"` : ''} data-email="${e(email)}" data-name="${e(r.name || '')}">${label}</button>`;
+    return `<section data-dtab="people" class="acc-req">
+      <div class="acc-req-head"><h2 class="acc-h">가입 신청 <span class="num">${reqs.length}</span></h2>
         <label class="switch"><input type="checkbox" data-act="acc-approval" ${on ? 'checked' : ''}><span class="switch-ui" aria-hidden="true"></span><span>받아 준 사람만 들어오기</span></label></div>
-      <p class="sub" style="margin:0 0 12px">${on ? '지금은 <b>받아 준 계정만</b> 들어올 수 있어요. 처음 온 사람은 로그인한 뒤 가입 신청서를 보내고, 여기서 받아 주면 바로 들어와요.' : '지금은 <b>복지관 계정 누구나</b> 들어올 수 있어요. 켜면 받아 준 사람만 들어오고, 나머지는 가입 신청서를 보내게 돼요. (켤 때 지금 쓰는 사람과 이름이 있는 계정은 자동으로 받아 둬요)'}</p>
+      <p class="acc-mode">${on ? '지금은 <b>받아 준 계정만</b> 들어올 수 있어요. 처음 온 사람은 로그인한 뒤 가입 신청서를 보내고, 여기서 받아 주면 바로 들어와요.' : '지금은 <b>복지관 계정 누구나</b> 들어올 수 있어요. 켜면 받아 준 사람만 들어오고, 나머지는 가입 신청서를 보내게 돼요. (켤 때 지금 쓰는 사람과 이름이 있는 계정은 자동으로 받아 둬요)'}</p>
       ${reqs.length ? `<ul class="req-list">${reqs.map(([email, r]) => `<li class="req">
-          <div class="req-who"><b>${e(r.name || '')}${r.org ? ` <span class="req-org">${e(r.org)}</span>` : ''}</b><span class="sub">${e(idLabel(email))}${r.phone ? ` · <a href="tel:${e(r.phone)}">${e(r.phone)}</a>` : ''}</span>${r.reason || r.note ? `<span class="req-note">${e(r.reason || r.note)}</span>` : ''}${isOut(email) ? '<span class="sub">바깥 계정 · 받아 주면 업체 정보만 볼 수 있어요. 더 열려면 아래 사용 권한에서 골라 주세요.</span>' : ''}</div>
-          <span class="sub num req-at">${when(r.at)}</span>
-          <div class="req-acts">${btn(email, r, 'allow', '받아 주기', 'btn-primary', 'user')}${btn(email, r, 'allow', '관리자로', '', 'admin')}${btn(email, r, 'reject', '거절', 'btn-ghost')}${btn(email, r, 'block', '차단', 'btn-ghost req-block')}</div>
-        </li>`).join('')}</ul>` : '<p class="req-empty">기다리는 가입 신청이 없어요.</p>'}
+          <div class="req-who">
+            <p class="req-name"><b>${e(r.name || '')}</b>${r.org ? ` <span class="req-org">${e(r.org)}</span>` : ''}<span class="req-at num">${when(r.at)}</span></p>
+            <p class="req-id">${e(idLabel(email))}${r.phone ? ` · <a href="tel:${e(r.phone)}">${e(r.phone)}</a>` : ''}</p>
+            ${r.reason || r.note ? `<p class="req-note">${e(r.reason || r.note)}</p>` : ''}
+            ${isOut(email) ? '<p class="req-out">바깥 계정 · 받아 주면 업체 정보만 볼 수 있어요. 더 열려면 아래 사용 권한에서 골라 주세요.</p>' : ''}
+          </div>
+          <div class="req-acts">${btn(email, r, 'allow', '받아 주기', 'acc-btn primary', 'user')}${btn(email, r, 'reject', '거절', 'acc-btn')}${btn(email, r, 'block', '차단', 'acc-btn danger')}</div>
+        </li>`).join('')}</ul>
+      <p class="req-after">받아 주면 일반 직원이 되고, 신청한 사람에게 메일이 가요. 관리자 권한은 아래 '사용 권한'에서 줘요.</p>` : '<p class="req-empty">기다리는 가입 신청이 없어요.</p>'}
       ${rejected.length ? `<details class="req-blocked"><summary>거절한 신청 <span class="num">${rejected.length}</span></summary><ul>${rejected.map(([x, r]) => `<li><span>${e(r.name || '')}${r.org ? ` · ${e(r.org)}` : ''} · ${e(idLabel(x))}${r.why ? ` <span class="sub">(${e(r.why)})</span>` : ''}</span>${btn(x, r, 'dismiss', '목록에서 지우기', 'btn-ghost')}</li>`).join('')}</ul></details>` : ''}
       <div class="req-contact"><label for="contactPhone">문의 전화번호 <span class="sub">막힌 화면·거절 화면에 '복지관에 전화하기'로 보여요</span></label><div class="inline"><input class="input sm" id="contactPhone" type="tel" inputmode="tel" value="${e(st.contactPhone || '')}" placeholder="예: 031-000-0000"><button class="btn btn-sm" type="button" data-act="contact-save">저장</button></div></div>
       ${blocked.length ? `<details class="req-blocked"><summary>막은 계정 <span class="num">${blocked.length}</span></summary><ul>${blocked.map(x => `<li><span>${e(accName(x) ? accName(x) + ' · ' : '')}${e(idLabel(x))}</span><button class="btn btn-sm btn-ghost" type="button" data-act="acc-decide" data-do="unblock" data-email="${e(x)}">막기 풀기</button></li>`).join('')}</ul></details>` : ''}

@@ -2965,23 +2965,49 @@ body { color: var(--text); letter-spacing: 0; }
 .switch input:checked + .switch-ui::after { transform: translateX(18px); }
 .switch input:focus-visible + .switch-ui { outline: 2px solid var(--sc, var(--accent)); outline-offset: 2px; }
 
-/* ---------- 들어오기 요청 (관리자) ---------- */
+/* ---------- 들어오기 요청 (관리자): 시안 '관리자 승인'의 따뜻한 카드 ---------- */
 .data-grid > .acc-req { grid-column: 1 / -1; }
-.acc-req-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
-.req-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.req { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--line); animation: rise var(--t-slow, 320ms) var(--ease, ease) both; }
-.req:first-child { border-top: 0; }
-.req-who { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
-.req-who b { font-size: 15.5px; color: var(--navy); }
-.req-note { font-size: 13.5px; color: var(--text); margin-top: 4px; }
-.req-acts { display: flex; gap: 6px; }
-.req-block { color: #D22030; }
-.req-empty { margin: 0; padding: 18px; text-align: center; color: var(--muted); background: #F9FAFB; border-radius: 12px; font-size: 14px; }
+.acc-req { background: #FAF8F4; border: 1px solid #E4D9C8; border-radius: 22px; padding: 30px 32px; color: #33261B; word-break: keep-all; }
+.acc-req-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+#view .acc-req .acc-h { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.02em; color: #2B2119; }
+.acc-req .switch { color: #33261B; }
+.acc-req .switch input:checked + .switch-ui { background: #6B4226; }
+.acc-req .switch input:focus-visible + .switch-ui { outline-color: #C58A4E; }
+.data-grid .acc-req .acc-mode { margin: 8px 0 22px; font-size: 14px; color: #6F6255; }
+.req-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.req { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 26px 30px; background: #fff; border: 1px solid #E4D9C8; border-radius: 18px; animation: rise var(--t-slow, 320ms) var(--ease, ease) both; }
+.req-who { flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere; }
+.data-grid .acc-req .req-who p { margin: 0; color: #6F6255; }
+.acc-req .req-who b { font-size: 22px; color: #2B2119; }
+.acc-req .req-org { margin-left: 8px; font-size: 17px; font-weight: 400; color: #6F6255; }
+.req-at { margin-left: 12px; font-size: 13px; color: #857868; }
+.data-grid .acc-req .req-who .req-id { margin-top: 8px; font-size: 15px; }
+.data-grid .acc-req .req-who .req-note { margin-top: 8px; font-size: 17px; color: #33261B; }
+.data-grid .acc-req .req-who .req-out { margin-top: 8px; font-size: 13.5px; }
+.acc-req a { color: #5C3A1F; }
+.req-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.acc-btn { height: 52px; padding: 0 24px; border-radius: 12px; border: 1px solid #DDD0BD; background: #fff; color: #33261B; font: inherit; font-size: 16px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.acc-btn:hover { background: #F5EFE6; }
+.acc-btn.primary { border-color: #6B4226; background: #6B4226; color: #fff; }
+.acc-btn.primary:hover { background: #5C3A1F; }
+.acc-btn.danger { border-color: transparent; background: none; color: #A61B1B; }
+.acc-btn.danger:hover { background: #FBEDEB; }
+.acc-btn:focus-visible { outline: 3px solid #C58A4E; outline-offset: 2px; }
+.acc-btn:disabled { opacity: .5; cursor: default; }
+.data-grid .acc-req .req-after { margin: 16px 0 0; font-size: 15px; color: #6F6255; }
+.req-empty { margin: 0; padding: 28px 18px; text-align: center; color: #6F6255; background: #fff; border: 1px dashed #DDD0BD; border-radius: 18px; font-size: 16px; }
 .req-blocked { margin-top: 12px; }
 .req-blocked summary { cursor: pointer; color: var(--text-2); font-size: 14px; }
 .req-blocked ul { list-style: none; margin: 8px 0 0; padding: 0; }
 .req-blocked li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
-@media (max-width: 720px) { .req { grid-template-columns: 1fr; } .req-at { display: none; } .req-acts { flex-wrap: wrap; } }
+@media (max-width: 720px) {
+  .acc-req { padding: 20px 14px; border-radius: 16px; }
+  #view .acc-req .acc-h { font-size: 24px; }
+  .req { padding: 20px 18px; }
+  .req-at { display: block; margin: 2px 0 0; }
+  .req-acts { width: 100%; }
+  .acc-btn { flex: 1; padding: 0 10px; }
+}
 
 /* ---------- 권한 요청 화면 (권한 없는 사람) ---------- */
 /* ---------- 로그인·가입 창: 우리 로고 띠 위의 유리 창. 모서리 조각 두 개가 가운데로 모이면 '확인하는 중', 다시 펼쳐지면 다음 화면 ---------- */
@@ -3437,7 +3463,7 @@ body[data-sec="field"] #quickMenu [data-act="new-net"], body[data-sec="emp"] #qu
 <div id="printRoot"></div>
 <input type="file" id="globalBizFile" accept=".xlsx,.xls,.csv,image/*,.pdf,application/pdf" multiple hidden>
 
-<script>window.APP_VERSION = "2026.12.28 11:01";</script>
+<script>window.APP_VERSION = "2026.12.28 12:35";</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -6520,16 +6546,21 @@ window.V = (() => {
     const blocked = String(st.blocked || '').split(/[\s,;]+/).filter(x => x.includes('@') || /^kakao:/.test(x));
     const on = st.approval === 'Y';
     const when = t => { const d = new Date(t); return isNaN(d) ? '' : `${d.getMonth() + 1}.${d.getDate()} ${U.pad(d.getHours())}:${U.pad(d.getMinutes())}`; };
-    const btn = (email, r, what, label, cls = '', role = '') => `<button class="btn btn-sm ${cls}" type="button" data-act="acc-decide" data-do="${what}" ${role ? `data-role="${role}"` : ''} data-email="${e(email)}" data-name="${e(r.name || '')}">${label}</button>`;
-    return `<section data-dtab="people" class="panel panel-pad acc-req">
-      <div class="acc-req-head"><h2 class="section-title">가입 신청 ${reqs.length ? `<span class="badge accent num">${reqs.length}</span>` : ''}</h2>
+    const btn = (email, r, what, label, cls = '', role = '') => `<button class="${cls}" type="button" data-act="acc-decide" data-do="${what}" ${role ? `data-role="${role}"` : ''} data-email="${e(email)}" data-name="${e(r.name || '')}">${label}</button>`;
+    return `<section data-dtab="people" class="acc-req">
+      <div class="acc-req-head"><h2 class="acc-h">가입 신청 <span class="num">${reqs.length}</span></h2>
         <label class="switch"><input type="checkbox" data-act="acc-approval" ${on ? 'checked' : ''}><span class="switch-ui" aria-hidden="true"></span><span>받아 준 사람만 들어오기</span></label></div>
-      <p class="sub" style="margin:0 0 12px">${on ? '지금은 <b>받아 준 계정만</b> 들어올 수 있어요. 처음 온 사람은 로그인한 뒤 가입 신청서를 보내고, 여기서 받아 주면 바로 들어와요.' : '지금은 <b>복지관 계정 누구나</b> 들어올 수 있어요. 켜면 받아 준 사람만 들어오고, 나머지는 가입 신청서를 보내게 돼요. (켤 때 지금 쓰는 사람과 이름이 있는 계정은 자동으로 받아 둬요)'}</p>
+      <p class="acc-mode">${on ? '지금은 <b>받아 준 계정만</b> 들어올 수 있어요. 처음 온 사람은 로그인한 뒤 가입 신청서를 보내고, 여기서 받아 주면 바로 들어와요.' : '지금은 <b>복지관 계정 누구나</b> 들어올 수 있어요. 켜면 받아 준 사람만 들어오고, 나머지는 가입 신청서를 보내게 돼요. (켤 때 지금 쓰는 사람과 이름이 있는 계정은 자동으로 받아 둬요)'}</p>
       ${reqs.length ? `<ul class="req-list">${reqs.map(([email, r]) => `<li class="req">
-          <div class="req-who"><b>${e(r.name || '')}${r.org ? ` <span class="req-org">${e(r.org)}</span>` : ''}</b><span class="sub">${e(idLabel(email))}${r.phone ? ` · <a href="tel:${e(r.phone)}">${e(r.phone)}</a>` : ''}</span>${r.reason || r.note ? `<span class="req-note">${e(r.reason || r.note)}</span>` : ''}${isOut(email) ? '<span class="sub">바깥 계정 · 받아 주면 업체 정보만 볼 수 있어요. 더 열려면 아래 사용 권한에서 골라 주세요.</span>' : ''}</div>
-          <span class="sub num req-at">${when(r.at)}</span>
-          <div class="req-acts">${btn(email, r, 'allow', '받아 주기', 'btn-primary', 'user')}${btn(email, r, 'allow', '관리자로', '', 'admin')}${btn(email, r, 'reject', '거절', 'btn-ghost')}${btn(email, r, 'block', '차단', 'btn-ghost req-block')}</div>
-        </li>`).join('')}</ul>` : '<p class="req-empty">기다리는 가입 신청이 없어요.</p>'}
+          <div class="req-who">
+            <p class="req-name"><b>${e(r.name || '')}</b>${r.org ? ` <span class="req-org">${e(r.org)}</span>` : ''}<span class="req-at num">${when(r.at)}</span></p>
+            <p class="req-id">${e(idLabel(email))}${r.phone ? ` · <a href="tel:${e(r.phone)}">${e(r.phone)}</a>` : ''}</p>
+            ${r.reason || r.note ? `<p class="req-note">${e(r.reason || r.note)}</p>` : ''}
+            ${isOut(email) ? '<p class="req-out">바깥 계정 · 받아 주면 업체 정보만 볼 수 있어요. 더 열려면 아래 사용 권한에서 골라 주세요.</p>' : ''}
+          </div>
+          <div class="req-acts">${btn(email, r, 'allow', '받아 주기', 'acc-btn primary', 'user')}${btn(email, r, 'reject', '거절', 'acc-btn')}${btn(email, r, 'block', '차단', 'acc-btn danger')}</div>
+        </li>`).join('')}</ul>
+      <p class="req-after">받아 주면 일반 직원이 되고, 신청한 사람에게 메일이 가요. 관리자 권한은 아래 '사용 권한'에서 줘요.</p>` : '<p class="req-empty">기다리는 가입 신청이 없어요.</p>'}
       ${rejected.length ? `<details class="req-blocked"><summary>거절한 신청 <span class="num">${rejected.length}</span></summary><ul>${rejected.map(([x, r]) => `<li><span>${e(r.name || '')}${r.org ? ` · ${e(r.org)}` : ''} · ${e(idLabel(x))}${r.why ? ` <span class="sub">(${e(r.why)})</span>` : ''}</span>${btn(x, r, 'dismiss', '목록에서 지우기', 'btn-ghost')}</li>`).join('')}</ul></details>` : ''}
       <div class="req-contact"><label for="contactPhone">문의 전화번호 <span class="sub">막힌 화면·거절 화면에 '복지관에 전화하기'로 보여요</span></label><div class="inline"><input class="input sm" id="contactPhone" type="tel" inputmode="tel" value="${e(st.contactPhone || '')}" placeholder="예: 031-000-0000"><button class="btn btn-sm" type="button" data-act="contact-save">저장</button></div></div>
       ${blocked.length ? `<details class="req-blocked"><summary>막은 계정 <span class="num">${blocked.length}</span></summary><ul>${blocked.map(x => `<li><span>${e(accName(x) ? accName(x) + ' · ' : '')}${e(idLabel(x))}</span><button class="btn btn-sm btn-ghost" type="button" data-act="acc-decide" data-do="unblock" data-email="${e(x)}">막기 풀기</button></li>`).join('')}</ul></details>` : ''}

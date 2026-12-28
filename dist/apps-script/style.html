@@ -2432,23 +2432,49 @@ body { color: var(--text); letter-spacing: 0; }
 .switch input:checked + .switch-ui::after { transform: translateX(18px); }
 .switch input:focus-visible + .switch-ui { outline: 2px solid var(--sc, var(--accent)); outline-offset: 2px; }
 
-/* ---------- 들어오기 요청 (관리자) ---------- */
+/* ---------- 들어오기 요청 (관리자): 시안 '관리자 승인'의 따뜻한 카드 ---------- */
 .data-grid > .acc-req { grid-column: 1 / -1; }
-.acc-req-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
-.req-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.req { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 14px 16px; border-top: 1px solid var(--line); animation: rise var(--t-slow, 320ms) var(--ease, ease) both; }
-.req:first-child { border-top: 0; }
-.req-who { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
-.req-who b { font-size: 15.5px; color: var(--navy); }
-.req-note { font-size: 13.5px; color: var(--text); margin-top: 4px; }
-.req-acts { display: flex; gap: 6px; }
-.req-block { color: #D22030; }
-.req-empty { margin: 0; padding: 18px; text-align: center; color: var(--muted); background: #F9FAFB; border-radius: 12px; font-size: 14px; }
+.acc-req { background: #FAF8F4; border: 1px solid #E4D9C8; border-radius: 22px; padding: 30px 32px; color: #33261B; word-break: keep-all; }
+.acc-req-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+#view .acc-req .acc-h { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.02em; color: #2B2119; }
+.acc-req .switch { color: #33261B; }
+.acc-req .switch input:checked + .switch-ui { background: #6B4226; }
+.acc-req .switch input:focus-visible + .switch-ui { outline-color: #C58A4E; }
+.data-grid .acc-req .acc-mode { margin: 8px 0 22px; font-size: 14px; color: #6F6255; }
+.req-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.req { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 26px 30px; background: #fff; border: 1px solid #E4D9C8; border-radius: 18px; animation: rise var(--t-slow, 320ms) var(--ease, ease) both; }
+.req-who { flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere; }
+.data-grid .acc-req .req-who p { margin: 0; color: #6F6255; }
+.acc-req .req-who b { font-size: 22px; color: #2B2119; }
+.acc-req .req-org { margin-left: 8px; font-size: 17px; font-weight: 400; color: #6F6255; }
+.req-at { margin-left: 12px; font-size: 13px; color: #857868; }
+.data-grid .acc-req .req-who .req-id { margin-top: 8px; font-size: 15px; }
+.data-grid .acc-req .req-who .req-note { margin-top: 8px; font-size: 17px; color: #33261B; }
+.data-grid .acc-req .req-who .req-out { margin-top: 8px; font-size: 13.5px; }
+.acc-req a { color: #5C3A1F; }
+.req-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.acc-btn { height: 52px; padding: 0 24px; border-radius: 12px; border: 1px solid #DDD0BD; background: #fff; color: #33261B; font: inherit; font-size: 16px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.acc-btn:hover { background: #F5EFE6; }
+.acc-btn.primary { border-color: #6B4226; background: #6B4226; color: #fff; }
+.acc-btn.primary:hover { background: #5C3A1F; }
+.acc-btn.danger { border-color: transparent; background: none; color: #A61B1B; }
+.acc-btn.danger:hover { background: #FBEDEB; }
+.acc-btn:focus-visible { outline: 3px solid #C58A4E; outline-offset: 2px; }
+.acc-btn:disabled { opacity: .5; cursor: default; }
+.data-grid .acc-req .req-after { margin: 16px 0 0; font-size: 15px; color: #6F6255; }
+.req-empty { margin: 0; padding: 28px 18px; text-align: center; color: #6F6255; background: #fff; border: 1px dashed #DDD0BD; border-radius: 18px; font-size: 16px; }
 .req-blocked { margin-top: 12px; }
 .req-blocked summary { cursor: pointer; color: var(--text-2); font-size: 14px; }
 .req-blocked ul { list-style: none; margin: 8px 0 0; padding: 0; }
 .req-blocked li { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
-@media (max-width: 720px) { .req { grid-template-columns: 1fr; } .req-at { display: none; } .req-acts { flex-wrap: wrap; } }
+@media (max-width: 720px) {
+  .acc-req { padding: 20px 14px; border-radius: 16px; }
+  #view .acc-req .acc-h { font-size: 24px; }
+  .req { padding: 20px 18px; }
+  .req-at { display: block; margin: 2px 0 0; }
+  .req-acts { width: 100%; }
+  .acc-btn { flex: 1; padding: 0 10px; }
+}
 
 /* ---------- 권한 요청 화면 (권한 없는 사람) ---------- */
 /* ---------- 로그인·가입 창: 우리 로고 띠 위의 유리 창. 모서리 조각 두 개가 가운데로 모이면 '확인하는 중', 다시 펼쳐지면 다음 화면 ---------- */
@@ -2715,5 +2741,5 @@ body[data-sec="all"] #quickMenu [data-act="biz-upload"], body[data-sec="data"] #
 /* 구역 화면에서는 기관 등록이 없다 (종합에서) */
 body[data-sec="field"] #quickMenu [data-act="new-net"], body[data-sec="emp"] #quickMenu [data-act="new-net"] { display: none; }
 
-:root { --css-ver: "2026.12.28 11:01"; }
+:root { --css-ver: "2026.12.28 12:35"; }
 </style>
