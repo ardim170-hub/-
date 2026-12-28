@@ -10,7 +10,6 @@
     '<header class="hm-head"><img src="icons/icon-192.png" alt="아르딤복지관"><b>화성시아르딤복지관</b><button type="button" class="hm-btn" data-hm="login">로그인 / 회원가입</button></header>' +
     '<div class="hm-hero"><h1>직업지원팀<br>업무 시스템</h1><p class="hm-sub">아름다운 디딤돌</p><button type="button" class="hm-btn" data-hm="login">가입 신청하기 <span aria-hidden="true">→</span></button></div>' +
     '<ol class="hm-plist">' + PLIST + '</ol></div></div>';
-  var SEEN = 'ardim.app.intro'; // 숲길 장면은 하루에 한 번만
   var pending = 0;
 
   function fonts() {
@@ -20,11 +19,8 @@
     l.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+KR:wght@700&display=swap';
     document.head.appendChild(l);
   }
-  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-  function seenToday() { try { return localStorage.getItem(SEEN) === today(); } catch (e) { return false; } }
-  function markSeen() { try { localStorage.setItem(SEEN, today()); } catch (e) {} }
 
-  /** 첫 화면 띄우기. login = 로그인 버튼을 눌렀을 때, still = 숲길 장면 없이 바로 */
+  /** 첫 화면 띄우기. login = 로그인 버튼을 눌렀을 때, still = 숲길 장면 없이 바로('돌아가기'). 새로 열거나 새로고침하면 장면이 다시 나온다 */
   function show(login, still) {
     fonts();
     var token = ++pending;
@@ -32,7 +28,7 @@
       if (token !== pending || document.getElementById('appHome')) return;
       var d = document.createElement('div');
       d.id = 'appHome';
-      d.className = still || seenToday() ? 'hm-still' : 'hm-wait';
+      d.className = still ? 'hm-still' : 'hm-wait';
       d.innerHTML = HTML;
       d.addEventListener('click', function (e) {
         if (e.target.closest('[data-hm="login"]')) { hide(); login(); return; }
@@ -40,7 +36,6 @@
         try { d.getAnimations({ subtree: true }).forEach(function (a) { a.finish(); }); } catch (err) {}
       });
       document.body.appendChild(d);
-      markSeen();
       if (d.className !== 'hm-wait') return;
       var img = d.querySelector('.hm-bg'), go = function () { d.classList.remove('hm-wait'); };
       if (img.decode) img.decode().then(go, go); else img.onload = go;

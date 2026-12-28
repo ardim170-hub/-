@@ -62,7 +62,7 @@
   .hm-plist i{display:flex; align-items:center; justify-content:center; width:calc(var(--u)*24); height:calc(var(--u)*24); border-radius:50%; background:#2f5233; color:#fff; font-style:normal; font-size:calc(var(--u)*13)}
 }
 @media (prefers-reduced-motion:reduce){.hm-stage *{animation:none!important}}
-/* 사진이 뜰 때까지 움직임을 잠깐 멈추고(어두운 화면), 이미 본 날은 움직임 없이 */
+/* 사진이 뜰 때까지 움직임을 잠깐 멈추고(어두운 화면), '돌아가기'로 다시 올 때는 움직임 없이 */
 #appHome.hm-wait *{animation-play-state:paused !important}
 #appHome.hm-still *{animation:none !important}
 @supports not (width:1cqw){
