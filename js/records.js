@@ -52,7 +52,7 @@ window.R = (() => {
 
   function contactsPage() {
     const f = ui.contacts;
-    const names = S.get().businesses.map(b => b.name);
+    const names = S.get().businesses.filter(S.isHere).map(b => b.name);
     return `
       <div class="page-head">
         <div><h1 class="page-title">연락이력</h1><div class="page-desc">사업체 연락·방문을 한 줄씩 기록하고, 공유 시트의 연락이력·보고용 시트 모양 그대로 복사합니다.</div></div>
@@ -145,7 +145,7 @@ window.R = (() => {
     if (kind !== 'net') { S.upsert('biz', { id, pending: '' }); return { kind: 'biz', x: b }; }
     // 네트워크에 같은 기관이 이미 있으면 새로 만들지 않고 그 기관으로 옮긴다
     const same = sameNet(b);
-    const n = same || S.upsert('net', { name: b.name, category: D.guessCategory(b.name) || '복지기관', status: '보통', phone: b.phone || '', address: b.address || '', since: b.discoveredAt || U.today(), staff: b.staff || S.me(), programs: b.programs || [], relation: '', promo: '', memo: b.memo || '' });
+    const n = same || S.upsert('net', { name: b.name, category: D.guessCategory(b.name) || '복지기관', status: '보통', phone: b.phone || '', address: b.address || '', since: b.discoveredAt || U.today(), staff: b.staff || S.me(), programs: S.programsOf(b), relation: '', promo: '', memo: b.memo || '' });
     const moves = S.get().activities.filter(a => a.targetType === 'biz' && a.targetId === id).map(a => ({ id: a.id, targetType: 'net', targetId: n.id }));
     if (moves.length) S.putMany('act', moves);
     const cards = S.get().cards.filter(c => c.linkType === 'biz' && c.linkId === id).map(c => ({ id: c.id, linkType: 'net', linkId: n.id }));
@@ -207,7 +207,7 @@ window.R = (() => {
   function addContact(fd) {
     const key = n => U.orgKey(n);
     const name = fd.name.trim();
-    let b = S.get().businesses.find(x => key(x.name) === key(name));
+    let b = S.claim('biz', S.pickHere(S.get().businesses, x => key(x.name) === key(name)));
     const me = fd.staff && S.staff().some(x => x.name === fd.staff) ? fd.staff : S.me();
     if (!b) {
       // 연락만 한 곳은 아직 '개발'이 아니므로 미등록으로 둔다. 연락이력 줄의 '등록'을 눌러야 사업체·지도에 나온다
@@ -370,7 +370,7 @@ window.R = (() => {
   const digits = p => String(p || '').split(/[\/\n]/).map(x => x.replace(/\D/g, '')).filter(x => x.length >= 9);
   function orgIndex() {
     const st = S.get();
-    const list = [...st.businesses.map(x => ({ kind: 'biz', x })), ...st.networks.filter(n => !S.isHome(n)).map(x => ({ kind: 'net', x }))];
+    const list = [...st.businesses.filter(S.isHere).map(x => ({ kind: 'biz', x })), ...st.networks.filter(n => !S.isHome(n) && S.isHere(n)).map(x => ({ kind: 'net', x }))];
     return list.map(o => ({ ...o, key: U.orgKey(o.x.name), tel: digits(o.x.phone) }));
   }
   function resolveOrg(name, phone, idx) {
@@ -511,6 +511,7 @@ window.R = (() => {
       const id = t.kind + t.x.id, p = patches.get(id) || { kind: t.kind, id: t.x.id };
       if (!t.x.phone && !p.phone && r.phone) p.phone = r.phone;
       if (!t.x.address && !p.address && r.address) p.address = r.address;
+      if (t.kind === 'biz' && S.getSection() && !S.programsOf(t.x).length) p.programs = [S.getSection()];
       if (t.kind === 'biz') {
         const st = p.stage || t.x.stage;
         if (st === '발굴') p.stage = r.type === '방문' ? '방문상담' : '접촉';

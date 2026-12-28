@@ -1672,6 +1672,7 @@ label.field .textarea { width: 100%; }
 .me-quick select { font: inherit; font-size: 12px; font-weight: 700; color: var(--text); border: 1px solid var(--line); border-radius: 0; padding: 1px 4px; background: var(--surface); }
 
 /* ---------- 메뉴 권한: 보기만(ro-) · 삭제 불가(nodel-) 인 버튼 숨기기 (동작은 app.js·서버에서도 막음) ---------- */
+.ro-biz [data-act="biz-sec"][data-kind="biz"], .ro-network [data-act="biz-sec"][data-kind="net"],
 .ro-biz [data-act="new-biz"], .ro-biz [data-act="biz-upload"], .ro-biz [data-act="edit"][data-kind="biz"], .ro-biz [data-act="edit-loc"][data-kind="biz"],
 .ro-biz [data-act="stage-set"], .ro-biz [data-act="sup-toggle"], .ro-biz [data-act="edit-research"], .ro-biz [data-act="ai-research"], .ro-biz [data-act="ai-summary"],
 .ro-biz [data-act="sv-biz-edit"], .ro-biz [data-act="sv-job-edit"], .ro-biz [data-act="sv-clear"], .ro-biz form.quick-log[data-kind="biz"], .ro-biz [data-act="triage"][data-to="biz"], .ro-biz [data-act="nopos-refind"],
@@ -3349,6 +3350,39 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 #drawerInner[data-tone]:not([data-tone=""]) .dr-head { background: var(--surface); border-top-width: 4px; }
 em, i { font-style: normal; }
 
+/* ---------- 상단 첫 칸: 종합 사업체 대시보드 ---------- */
+.sec-all { --c: #2F7D4F; }
+:root { --sec-field: #F39800; --sec-emp: #2F7FE0; }
+body[data-sec="all"] { --sc: #2F7D4F; --ss: #E8F4EC; --si: #1F5C39; }
+body[data-sec="all"][data-route] { --pc: var(--sc); --ps: var(--ss); --pi: var(--si); --accent: var(--si); --accent-soft: var(--ss); }
+/* 구분 표시 */
+.sec-badge { background: color-mix(in srgb, var(--c) 13%, #fff); color: color-mix(in srgb, var(--c) 68%, #000); border: 1px solid color-mix(in srgb, var(--c) 38%, transparent); white-space: nowrap; }
+.sec-fixed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 9px 12px; border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 9%, #fff); border-radius: 8px; font-size: 14px; }
+.sec-fixed .dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.sec-fixed .sub { margin-left: auto; }
+/* 종합 대시보드 */
+.kpis.ov-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ov-secs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
+.ov-sec { border-top: 3px solid var(--c); --pc: var(--c); --pi: color-mix(in srgb, var(--c) 68%, #000); }
+.ov-num { margin: 0 0 14px; font-size: 14px; color: var(--text-2); }
+.ov-num b { font-size: 24px; color: var(--text); margin-right: 1px; }
+.ov-go { margin-top: 14px; flex-wrap: wrap; }
+.ov-none, .ov-all { margin-bottom: 18px; }
+.ov-none-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.ov-none-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ov-none-list li:last-child { border-bottom: 0; }
+.ov-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ov-bar .section-title { margin: 0 4px 0 0; }
+.ov-bar .input { margin-left: auto; max-width: 260px; }
+/* 종합·데이터 관리에서는 파일 일괄 등록을 숨긴다 (구역 탭에서 해야 구분이 정해진다) */
+body[data-sec="all"] #quickMenu [data-act="biz-upload"], body[data-sec="data"] #quickMenu [data-act="biz-upload"] { display: none; }
+@media (max-width: 1100px) { .kpis.ov-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .ov-secs { grid-template-columns: minmax(0, 1fr); } .ov-bar .input { margin-left: 0; max-width: none; } }
+@media (max-width: 720px) {
+  .kpis.ov-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ov-kpis .kpi:last-child { grid-column: 1 / -1; }
+}
+
 </style>
 </head>
 <body>
@@ -3433,7 +3467,7 @@ em, i { font-style: normal; }
 <div id="printRoot"></div>
 <input type="file" id="globalBizFile" accept=".xlsx,.xls,.csv,image/*,.pdf,application/pdf" multiple hidden>
 
-<script>window.APP_VERSION = "2026.12.28 08:40";</script>
+<script>window.APP_VERSION = "2026.12.28 10:08";</script>
 <script>
 /* @preserve
  * Leaflet 1.9.4, a JS library for interactive maps. https://leafletjs.com
@@ -3703,8 +3737,8 @@ window.D = (() => {
   /** 직원 소속 사업 (같은 업무라도 지원 기관별로 실적을 나눠 본다) */
   const PROGRAMS = [
     // key = 시트에 저장되는 소속 값(바꾸지 않음), label = 화면에 쓰는 이름, full = 정식 사업명·주관 기관
-    { key: '장애인개발원', label: '현장중심', short: '현장중심', full: '현장중심직업재활센터 (한국장애인개발원)', color: 'var(--prog-a)', hex: '#0F7B7B', map: '현장중심직업재활센터' },
-    { key: '고용공단', label: '고용공단', short: '고용공단', full: '고용지원사업 (한국장애인고용공단)', color: 'var(--prog-b)', hex: '#6A4FB8', map: '고용공단' },
+    { key: '장애인개발원', sec: 'field', label: '현장중심', short: '현장중심', full: '현장중심직업재활센터 (한국장애인개발원)', color: 'var(--prog-a)', hex: '#0F7B7B', map: '현장중심직업재활센터' },
+    { key: '고용공단', sec: 'emp', label: '고용공단', short: '고용공단', full: '고용지원사업 (한국장애인고용공단)', color: 'var(--prog-b)', hex: '#6A4FB8', map: '고용공단' },
   ];
   /** 소속 값 → 화면 이름 (현장중심 / 고용공단) */
   const progLabel = k => (PROGRAM[k] && PROGRAM[k].label) || k || '';
@@ -4389,6 +4423,10 @@ window.S = (() => {
   const PREFIX = { biz: 'B', net: 'N', card: 'C', act: 'A', ev: 'E', perf: 'P', trip: 'T', tp: 'R', cl: 'L', rev: 'V' };
   const find = (kind, id) => state[COL[kind]].find(x => x.id === id);
   const photoCache = new Map();
+  let section = ''; // 지금 열어 둔 구역의 사업 (종합·업무도구·데이터 관리에서는 '')
+
+  /** 새로 만드는 사업체·기관은 지금 열어 둔 구역의 것으로 (직접 고른 구분이 있으면 그대로) */
+  const tagSection = (kind, rec) => { if ((kind === 'biz' || kind === 'net') && section && !(rec.programs && rec.programs.length)) rec.programs = [section]; };
 
   function upsert(kind, obj) {
     const col = COL[kind];
@@ -4397,6 +4435,7 @@ window.S = (() => {
     Object.keys(obj).forEach(k => obj[k] === undefined && delete obj[k]);
     const i = list.findIndex(x => x.id === obj.id);
     const before = i >= 0 ? list[i] : null;
+    if (!before) tagSection(kind, obj);
     if (!['act', 'ev', 'perf', 'trip'].includes(kind)) { obj.updatedAt = U.today(); if (!before) obj.createdAt = U.today(); }
     let photoOp = null;
     if (REMOTE && kind === 'card' && 'photo' in obj) {
@@ -4442,6 +4481,7 @@ window.S = (() => {
       const rec = { ...o, id: o.id || U.uid(PREFIX[kind]) };
       if (kind !== 'act' && kind !== 'ev') { rec.createdAt = rec.createdAt || U.today(); rec.updatedAt = U.today(); }
       if (kind === 'biz' || kind === 'net' || kind === 'card') place(rec);
+      tagSection(kind, rec);
       state[col].push(rec);
       return rec;
     });
@@ -4530,6 +4570,8 @@ window.S = (() => {
     }
     return k;
   }
+  /** 중복을 따질 때의 구역: 담당자(명함)는 연결된 사업체·기관의 구역 */
+  const dupOwner = (kind, x) => (kind === 'card' ? (x.linkType && x.linkId && find(x.linkType, x.linkId)) || {} : x);
   /** kind 전체에서 중복 의심 묶음: id → [{ x, why }] */
   function dupIndex(kind) {
     const list = state[COL[kind]];
@@ -4539,7 +4581,7 @@ window.S = (() => {
     bucket.forEach(group => {
       if (group.length < 2) return;
       group.forEach(([x]) => group.forEach(([y, why]) => {
-        if (x.id === y.id) return;
+        if (x.id === y.id || !sameSection(dupOwner(kind, x), dupOwner(kind, y))) return;
         const arr = out.get(x.id) || out.set(x.id, []).get(x.id);
         const hit = arr.find(d => d.x.id === y.id);
         if (hit) { if (!hit.why.includes(why)) hit.why.push(why); } else arr.push({ x: y, why: [why] });
@@ -4553,6 +4595,7 @@ window.S = (() => {
     const out = [];
     state[COL[kind]].forEach(y => {
       if (y.id === obj.id || isPending(y)) return; // 미등록(연락만 한 곳)은 중복으로 보지 않는다
+      if (!sameSection(dupOwner(kind, obj), dupOwner(kind, y))) return; // 다른 구역에 같은 곳이 있는 것은 따로 등록하는 것
       const why = dupKeys(kind, y).filter(([k]) => keys.has(k)).map(([, w]) => w);
       if (why.length) out.push({ x: y, why });
     });
@@ -4635,6 +4678,20 @@ window.S = (() => {
   const programOf = name => (staff().find(s => s.name === name) || {}).program || '';
   /** 사업체·기관이 어느 사업 지도에 나오는지: 직접 고른 사업, 없으면 담당 직원의 소속 사업 */
   const programsOf = x => ((x && x.programs && x.programs.length) ? x.programs : [programOf(x && x.staff)].filter(Boolean));
+  /* ---------- 구역 (현장중심 · 고용공단) ----------
+   * 사업체·기관은 등록한 구역의 것이고 그 구역 탭에서만 보인다. 구역은 '사업 구분' 칸에 남고, 비어 있으면 담당 직원의 소속을 따른다 */
+  const setSection = v => { section = v && D.PROGRAM[v] && D.PROGRAM[v].map ? v : ''; };
+  const getSection = () => section;
+  /** 지금 구역(또는 prog)의 것인가. 구역이 없으면 모두 */
+  const inSection = (x, prog = section) => !prog || programsOf(x).includes(prog);
+  /** 두 곳이 같은 구역인가 (어느 한쪽이 미지정이면 같다고 본다). 중복 확인은 같은 구역 안에서만 한다 */
+  const sameSection = (a, b) => { const x = programsOf(a), y = programsOf(b); return !x.length || !y.length || x.some(k => y.includes(k)); };
+  /* 이름으로 찾아 기록을 이어 붙일 때: 다른 구역의 같은 이름은 건드리지 않는다 (구역마다 따로 등록).
+     구분이 아직 없는 곳은 쓸 수 있고, 거기에 기록을 남기면 지금 구역 것으로 정해진다 */
+  const isHere = x => inSection(x) || !programsOf(x).length;
+  const pickHere = (list, match) => list.find(x => match(x) && inSection(x)) || list.find(x => match(x) && isHere(x));
+  /* 저장 권한이 없으면 그대로 둔다 (서버가 저장 묶음 전체를 거절하지 않게) */
+  const claim = (kind, x) => (x && section && !programsOf(x).length && (kind === 'net' ? can('network', 2) : can('biz', 2) || can('contacts', 2)) ? upsert(kind, { id: x.id, programs: [section] }) : x);
   const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 저장 불가 환경 */ } };
   let scope = lsGet('ardim.scope') || 'all';
@@ -4672,8 +4729,10 @@ window.S = (() => {
   function view(sc = scope) {
     if (sc === 'all') return { ...state, businesses: state.businesses.filter(b => !isPending(b)) };
     const inSc = n => staffInScope(n, sc);
-    const biz = state.businesses.filter(b => inSc(b.staff) && !isPending(b));
-    const net = state.networks.filter(n => inSc(n.staff));
+    // 구역(현장중심·고용공단)은 사업체·기관의 '사업 구분'으로, 한 사람 보기는 담당 직원으로 거른다
+    const mine = sc.startsWith('p:') ? x => programsOf(x).includes(sc.slice(2)) : x => inSc(x.staff);
+    const biz = state.businesses.filter(b => mine(b) && !isPending(b));
+    const net = state.networks.filter(mine);
     const ids = new Set([...biz.map(b => 'biz' + b.id), ...net.map(n => 'net' + n.id)]);
     const inT = x => !x.targetType || ids.has(x.targetType + x.targetId);
     return {
@@ -4716,17 +4775,18 @@ window.S = (() => {
     return { total: b.length, byStage, placedPeople, newThisMonth, active, mandatoryBiz, netTotal: v.networks.length, netActive, reviewTotal: revs.length, reviewAvg, reviewsThisMonth, placedBiz: byStage['채용연계'] || 0 };
   }
 
-  /** 직원별·소속별 실적 (전체 팀 기준) */
-  function staffStats() {
+  /** 직원별·소속별 실적 (전체 팀 기준, prog를 주면 그 구역 사업체·기관만) */
+  function staffStats(prog = '') {
     const ym = U.today().slice(0, 7);
+    const bizAll = state.businesses.filter(x => inSection(x, prog)), netAll = state.networks.filter(x => inSection(x, prog));
     const row = name => {
-      const b = state.businesses.filter(x => x.staff === name);
+      const b = bizAll.filter(x => x.staff === name);
       return {
         biz: b.length,
         active: b.filter(x => D.ACTIVE_STAGES.includes(x.stage)).length,
         placedBiz: b.filter(x => x.stage === '채용연계').length,
         placed: b.reduce((s, x) => s + (Number(x.placements) || 0), 0),
-        net: state.networks.filter(x => x.staff === name).length,
+        net: netAll.filter(x => x.staff === name).length,
         actsMonth: state.activities.filter(a => a.staff === name && a.date.startsWith(ym)).length,
       };
     };
@@ -4734,7 +4794,7 @@ window.S = (() => {
     const sum = list => list.reduce((t, r) => { for (const k of ['biz', 'active', 'placedBiz', 'placed', 'net', 'actsMonth']) t[k] = (t[k] || 0) + r[k]; return t; }, {});
     const groups = [...D.PROGRAMS.map(p => p.key), ''].map(key => ({ key, people: people.filter(p => (p.program || '') === key) })).filter(g => g.people.length).map(g => ({ ...g, total: sum(g.people) }));
     const known = new Set(staff().map(s => s.name));
-    const orphan = state.businesses.filter(b => !known.has(b.staff)).length;
+    const orphan = bizAll.filter(b => !known.has(b.staff)).length;
     return { groups, total: sum(people), orphan };
   }
 
@@ -4951,7 +5011,7 @@ window.S = (() => {
   return { img, imgAsync, putImg, delImg,
     REMOTE, isAdmin, level, can, accessInfo, supportOf, bizTone, isHome, dupIndex, dupesOf, merge, init, get, commit, subscribe, replace, mergeIn, splitPerfPlaces, saveSettings, reload, whenSaved, presence, find, upsert, upsertMany, putMany, removeMany, remove, photo, refine,
     get aiServer() { return aiServer; }, call: (fn, ...a) => call(fn, ...a),
-    staff, staffHere, inScope, programOf, programsOf, perfSetOf, perfOf, isPerfEntry, isPending, perfRows, pplOf, perfCount, NO_PEOPLE, perfLeft, bizFirst, perfDate, perfTable, getScope, setScope, scopeLabel, me, setMe, view,
+    staff, staffHere, inScope, programOf, programsOf, setSection, getSection, inSection, sameSection, isHere, pickHere, claim, perfSetOf, perfOf, isPerfEntry, isPending, perfRows, pplOf, perfCount, NO_PEOPLE, perfLeft, bizFirst, perfDate, perfTable, getScope, setScope, scopeLabel, me, setMe, view,
     clearCache,
     actsOf, eventsOf, cardsOf, lastAct, nextEvent, targetOf, linkOf, stats, staffStats, monthly, priorities, recentActs, search,
     exportXlsx, parseXlsx, exportJson, templateXlsx, refresh, SHEETS,
@@ -5454,6 +5514,7 @@ window.V = (() => {
   };
   const ui = {
     dataTab: 'people',
+    overview: { sec: '', q: '', all: false },
     biz: { stage: '전체', q: '', area: '', industry: '', mandatory: false, dup: false, prog: '', sort: 'recent', period: 'all', month: U.today().slice(0, 7) },
     net: { cat: '전체', q: '', status: '', dup: false },
     cards: { q: '', link: 'all', sort: 'recent', idx: '', dup: false, of: null },
@@ -5554,6 +5615,91 @@ window.V = (() => {
       </details>`;
   }
 
+  /* ================= 종합 사업체 대시보드 (현장중심 + 고용공단) ================= */
+  const mapProgs = () => D.PROGRAMS.filter(p => p.map);
+  const secKeys = x => S.programsOf(x).filter(k => mapProgs().some(p => p.key === k));
+  const secBadges = x => secKeys(x).map(k => `<span class="badge sec-badge sec-${D.PROGRAM[k].sec}">${e(D.PROGRAM[k].label)}</span>`).join(' ') || '<span class="badge warn">구분 미지정</span>';
+  /** 어느 구역에도 안 들어가는 사업체·기관 (우리 복지관은 모든 지도에 나오므로 뺀다) */
+  const noSection = () => {
+    const v = S.view('all');
+    return [...v.businesses.map(x => ['biz', x]), ...v.networks.filter(n => !S.isHome(n)).map(x => ['net', x])].filter(([, x]) => !secKeys(x).length);
+  };
+  function overviewPage() {
+    const all = S.view('all'), st = S.stats(all);
+    const secs = mapProgs().map(p => ({ p, sec: p.sec, v: S.view('p:' + p.key) })).map(x => ({ ...x, st: S.stats(x.v) }));
+    const kpi = (label, value, unit, foot, tone) => `<a class="kpi tone-${tone}" href="#/map"><div class="kpi-label">${label}</div><div class="kpi-value">${U.num(value)}<small>${unit}</small></div><div class="kpi-foot">${foot}</div></a>`;
+    const split = k => secs.map(x => `${e(x.p.label)} ${U.num(x.st[k])}`).join(' · ');
+    const none = noSection();
+    return `
+      <div class="page-head"><div><h1 class="page-title">종합 사업체 대시보드</h1><div class="page-desc">${U.dateKo(U.today())} · 현장중심·고용공단 사업체를 함께 봐요</div></div></div>
+      <section class="panel kpis ov-kpis" aria-label="전체 현황">
+        ${kpi('전체 사업체', st.total, '곳', split('total'), 'biz')}
+        ${kpi('진행 중', st.active, '곳', split('active'), 'biz')}
+        ${kpi('채용 연계', st.placedPeople, '명', split('placedPeople'), 'placed')}
+        ${kpi('이번 달 발굴', st.newThisMonth, '곳', split('newThisMonth'), 'card')}
+        ${kpi('네트워크 기관', st.netTotal, '곳', split('netTotal'), 'net')}
+      </section>
+      <div class="ov-secs">
+        ${secs.map(x => {
+          const max = Math.max(1, ...D.STAGES.map(s => x.st.byStage[s.key] || 0));
+          return `<section class="panel panel-pad ov-sec sec-${x.sec}">
+          <div class="section-head"><h2 class="section-title">${e(x.p.label)}</h2><span class="sub">${e(x.p.key === '장애인개발원' ? '한국장애인개발원' : '한국장애인고용공단')}</span></div>
+          <p class="ov-num"><b class="num">${U.num(x.st.total)}</b>곳 · 채용 연계 <b class="num">${U.num(x.st.placedPeople)}</b>명 · 기관 <b class="num">${U.num(x.st.netTotal)}</b>곳</p>
+          <div class="pipeline">${D.STAGES.map(s => `<div class="pipe-row" data-act="ov-go" data-sec="${x.sec}" data-to="biz" data-stage="${s.key}" style="--c:${s.color}"><span>${s.key}</span><span class="pipe-bar"><span style="width:${Math.round((x.st.byStage[s.key] || 0) / max * 100)}%"></span></span><span class="n">${x.st.byStage[s.key] || 0}</span></div>`).join('')}</div>
+          <div class="inline ov-go"><button class="btn btn-sm btn-primary" type="button" data-act="ov-go" data-sec="${x.sec}" data-to="biz">${e(x.p.label)} 사업체 보기</button><button class="btn btn-sm" type="button" data-act="ov-go" data-sec="${x.sec}" data-to="map">지도</button></div>
+        </section>`; }).join('')}
+      </div>
+      ${none.length ? `<section class="panel panel-pad ov-none">
+        <div class="section-head"><h2 class="section-title">구분이 정해지지 않은 곳 <b class="num">${none.length}</b></h2></div>
+        <p class="sub">현장중심·고용공단 탭 어디에도 안 보이는 곳이에요. 어느 쪽인지 정해 주세요.</p>
+        <ul class="ov-none-list">${none.slice(0, 30).map(([k, x]) => `<li><span class="ov-none-name"><b class="link" data-act="open" data-kind="${k}" data-id="${x.id}">${e(x.name)}</b> <span class="meta">${k === 'biz' ? '사업체' : '기관'}${x.staff ? ' · ' + e(x.staff) : ''}</span></span><span class="inline">${mapProgs().map(p => `<button class="btn btn-sm" type="button" data-act="biz-sec" data-kind="${k}" data-id="${x.id}" data-sec="${p.key}">${e(p.label)}</button>`).join('')}</span></li>`).join('')}</ul>
+        ${none.length > 30 ? `<p class="sub">나머지 ${none.length - 30}곳은 위에서 정하면 이어서 나와요.</p>` : ''}
+      </section>` : ''}
+      <section class="panel ov-all">
+        <div class="panel-pad ov-bar">
+          <h2 class="section-title">전체 사업체</h2>
+          <div class="chips" id="ovChips">${ovChips()}</div>
+          <input class="input" id="ovQ" type="search" placeholder="사업체명·직무·지역·담당" value="${e(ui.overview.q)}" aria-label="전체 사업체 검색">
+        </div>
+        <div id="ovList">${overviewList()}</div>
+      </section>
+      <section class="panel panel-pad">
+        <div class="section-head"><h2 class="section-title">월별 신규 발굴 <span class="sub">구역별</span></h2>
+          <div class="legend">${secs.map(x => `<span class="sec-${x.sec}"><i></i>${e(x.p.label)}</span>`).join('')}</div></div>
+        <div class="chart">${bySection(secs)}</div>
+      </section>`;
+  }
+  /** 월별 신규 발굴을 구역 색 막대 두 개로 */
+  function bySection(secs) {
+    const data = secs.map(x => S.monthly(x.v));
+    const months = data[0].map((m, i) => Object.fromEntries([['label', m.label], ...secs.map((x, k) => [x.sec, data[k][i].discovered])]));
+    return chart(months, secs.map(x => ({ k: x.sec, c: `var(--sec-${x.sec})`, l: x.p.label })));
+  }
+  function ovChips() {
+    const list = S.view('all').businesses, f = ui.overview;
+    const items = [['', '전체', list.length], ...mapProgs().map(p => [p.key, p.label, list.filter(b => secKeys(b).includes(p.key)).length])];
+    const none = list.filter(b => !secKeys(b).length).length;
+    if (none) items.push(['none', '미지정', none]);
+    return items.map(([k, l, n]) => `<button type="button" class="chip ${f.sec === k ? 'on' : ''}" data-act="ov-filter" data-sec="${k}" aria-pressed="${f.sec === k}">${e(l)}<span class="n">${n}</span></button>`).join('');
+  }
+  function overviewList() {
+    const f = ui.overview;
+    const rows = S.view('all').businesses.filter(b => (!f.sec || (f.sec === 'none' ? !secKeys(b).length : secKeys(b).includes(f.sec))) && (!f.q || U.match(f.q, b.name, b.industry, b.jobs, b.area, b.address, b.staff)))
+      .sort((a, b) => String(b.discoveredAt || '').localeCompare(String(a.discoveredAt || '')));
+    if (!rows.length) return '<div class="empty"><strong>보여 줄 사업체가 없어요</strong>검색어나 구분을 바꿔 보세요.</div>';
+    const shown = f.all ? rows : rows.slice(0, 20);
+    return `<div class="table-wrap has-mobile"><table class="tbl">
+        <thead><tr><th>사업체</th><th>구분</th><th>단계</th><th>발굴일</th><th>지역</th><th>우리 담당</th><th class="r">채용</th></tr></thead>
+        <tbody>${shown.map(b => `<tr data-act="open" data-kind="biz" data-id="${b.id}"><td><div class="name">${U.hl(b.name, f.q)}</div><div class="meta">${e(b.industry || '')}</div></td><td>${secBadges(b)}</td><td>${stageBadge(b.stage)}</td><td class="nowrap num">${b.discoveredAt ? U.dateDot(b.discoveredAt) : '-'}</td><td>${e(b.area || '')}</td><td class="nowrap">${e(b.staff || '')}</td><td class="r">${b.placements ? `<b>${b.placements}명</b>` : '<span class="meta">-</span>'}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <div class="mlist">${shown.map(b => `<div class="mrow" data-act="open" data-kind="biz" data-id="${b.id}"><div class="mrow-top"><span class="name">${U.hl(b.name, f.q)}</span>${secBadges(b)}</div><div class="meta">${e(b.stage)} · ${e(b.area || '')} · ${e(b.staff || '')}${b.discoveredAt ? ' · ' + U.dateDot(b.discoveredAt) + ' 발굴' : ''}</div></div>`).join('')}</div>
+      <div class="list-count num">${shown.length}곳 표시 · 모두 ${rows.length}곳${rows.length > shown.length || f.all ? ` <button type="button" class="btn btn-ghost btn-sm" data-act="ov-more">${f.all ? '20곳만 보기' : '모두 보기'}</button>` : ''}</div>`;
+  }
+  function bindOverview() {
+    const q = document.getElementById('ovQ');
+    if (q) q.addEventListener('input', U.debounce(() => { ui.overview.q = q.value.trim(); document.getElementById('ovList').innerHTML = overviewList(); }, 120));
+  }
+
   /** 대시보드 달력: 날짜를 누르면 그날 일정을 바로 아래에 보여준다 */
   function dashCal() {
     const f = ui.dash;
@@ -5576,9 +5722,9 @@ window.V = (() => {
   }
 
   function staffPanel() {
-    const ss = S.staffStats();
-    // 구역(현장중심·고용공단) 안에서는 그 구역 직원만, 합계도 그 구역만
+    // 구역(현장중심·고용공단) 안에서는 그 구역 직원·그 구역 사업체만
     const sc = S.getScope(), prog = sc.startsWith('p:') ? sc.slice(2) : sc.startsWith('s:') ? S.programOf(sc.slice(2)) : '';
+    const ss = S.staffStats(sc.startsWith('p:') ? prog : '');
     if (prog) { ss.groups = ss.groups.filter(g => g.key === prog); ss.total = ss.groups[0] ? ss.groups[0].total : { biz: 0, active: 0, placed: 0, net: 0, actsMonth: 0 }; ss.orphan = 0; }
     const row = (label, r, cls = '', act = '') => `<tr class="${cls}" ${act}><td>${label}</td><td class="r">${r.biz}</td><td class="r">${r.active}</td><td class="r"><b>${r.placed}</b><span class="meta">명</span></td><td class="r">${r.net}</td><td class="r">${r.actsMonth}</td></tr>`;
     return `<section class="panel panel-pad">
@@ -5594,20 +5740,22 @@ window.V = (() => {
     </section>`;
   }
 
-  function chart(months) {
+  const CHART_DEF = [{ k: 'discovered', c: 'var(--accent)', l: '신규 발굴' }, { k: 'placed', c: 'var(--success)', l: '채용연계' }];
+  function chart(months, series = CHART_DEF) {
+    const [a, b] = series;
     const W = 640, H = 210, L = 30, R = 8, T = 16, B = 26;
-    const max = Math.max(1, ...months.map(m => Math.max(m.discovered, m.placed)));
+    const max = Math.max(1, ...months.map(m => Math.max(m[a.k], m[b.k])));
     const top = Math.max(2, Math.ceil(max / 2) * 2);
     const y = v => T + (H - T - B) * (1 - v / top);
     const gw = (W - L - R) / months.length;
     const bw = Math.min(14, gw / 3.2);
     const ticks = [0, top / 2, top];
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 12개월 신규 발굴 사업체 수와 채용연계 건수">
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 12개월 ${e(a.l)}·${e(b.l)}">
       ${ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join('')}
       ${months.map((m, i) => {
         const cx = L + gw * i + gw / 2;
         const bar = (v, x, c, label) => v ? `<rect x="${x}" y="${y(v)}" width="${bw}" height="${y(0) - y(v)}" rx="2" fill="${c}"><title>${m.label} ${label} ${v}</title></rect><text x="${x + bw / 2}" y="${y(v) - 4}" text-anchor="middle" style="fill:var(--text);font-weight:600">${v}</text>` : '';
-        return `${bar(m.discovered, cx - bw - 1, 'var(--accent)', '신규 발굴')}${bar(m.placed, cx + 1, 'var(--success)', '채용연계')}
+        return `${bar(m[a.k], cx - bw - 1, a.c, a.l)}${bar(m[b.k], cx + 1, b.c, b.l)}
           <text x="${cx}" y="${H - 8}" text-anchor="middle" ${i === months.length - 1 ? 'style="fill:var(--text);font-weight:700"' : ''}>${m.label}</text>`;
       }).join('')}
     </svg>`;
@@ -5843,7 +5991,7 @@ window.V = (() => {
             </details>
             <button type="button" class="btn btn-sm btn-add ${f.addMode ? 'on' : ''}" data-act="map-addmode" id="mapAddBtn" title="지도에서 자리를 찍어 새 사업체·기관 등록 (오른쪽 클릭도 돼요)">${f.addMode ? '✓ 추가할 곳을 찍으세요' : '＋ 여기에 추가'}</button>
             <button type="button" class="btn btn-sm btn-pick ${f.pick ? 'on' : ''}" data-act="route-pick" id="routePickBtn" aria-pressed="${!!f.pick}">${f.pick ? '✓ 두 곳 찍는 중' : '' + I.map + ' 두 곳 찍어 길찾기'}</button>
-            ${S.view().networks.some(n => S.isHome(n) && M.hasPos(n)) ? '' : `<button class="btn btn-sm" type="button" data-act="home-add">★ 복지관 위치 등록</button>`}
+            ${S.get().networks.some(n => S.isHome(n) && M.hasPos(n)) ? '' : `<button class="btn btn-sm" type="button" data-act="home-add">★ 복지관 위치 등록</button>`}
           </div>
           <div class="map-canvas">
             <div class="map-box" id="bigMap"></div>
@@ -5905,8 +6053,8 @@ window.V = (() => {
     const st = S.view();
     const items = [];
     if (f.biz && S.can('biz', 1)) st.businesses.filter(b => f.stages.has(b.stage)).forEach(b => items.push({ kind: 'biz', x: b }));
-    // 우리 복지관(금색 별)은 기준점이라 네트워크를 꺼도, 구·검색으로 걸러도 늘 보인다
-    st.networks.forEach(n => { if ((f.net && S.can('network', 1)) || S.isHome(n)) items.push({ kind: 'net', x: n, home: S.isHome(n) }); });
+    // 우리 복지관(금색 별)은 기준점이라 네트워크를 꺼도, 구·검색으로 걸러도, 어느 구역 지도에서도 늘 보인다
+    [...st.networks, ...S.get().networks.filter(n => S.isHome(n) && !st.networks.includes(n))].forEach(n => { if ((f.net && S.can('network', 1)) || S.isHome(n)) items.push({ kind: 'net', x: n, home: S.isHome(n) }); });
     return items.filter(({ kind, x, home }) => home || ((!f.prog || kind === 'card' || S.programsOf(x).includes(f.prog)) && (!f.gu || D.guOf(x.area) === f.gu) && U.match(f.q, x.name, x.org, x.area, D.guOf(x.area), x.industry, x.category)))
       .map(it => ({ ...it, month: it.kind === 'biz' && inMonth(it.x, f.month) }));
   }
@@ -6839,7 +6987,7 @@ window.V = (() => {
     });
   }
 
-  return { isOut, permBase, permOf, staffColor, staffDot, accName, accNames, idLabel, I, ui, HUB, hubTabsInner, perfPage, perfResults, perfTsv, dashCal, monthLabel, linkRow, SEARCH_SITES, bizLine, inPeriod, inArea, areaOptions, progBadge, staffRow, dashboard, bizPage, bizResults, netPage, netResults, mapPage, mapItems, mapList, mapFolder, routePanel, routeEnd, soloBar, accRows, schedPage, evList, calendar, dataPage, detailBiz, detailNet, detailCard, drHead, stageBadge, opts };
+  return { isOut, permBase, permOf, staffColor, staffDot, accName, accNames, idLabel, I, ui, HUB, hubTabsInner, perfPage, perfResults, perfTsv, dashCal, monthLabel, linkRow, SEARCH_SITES, bizLine, inPeriod, inArea, areaOptions, progBadge, staffRow, dashboard, overviewPage, overviewList, ovChips, bindOverview, bizPage, bizResults, netPage, netResults, mapPage, mapItems, mapList, mapFolder, routePanel, routeEnd, soloBar, accRows, schedPage, evList, calendar, dataPage, detailBiz, detailNet, detailCard, drHead, stageBadge, opts };
 })();
 
 </script>
@@ -6861,9 +7009,10 @@ window.F = (() => {
   function linkOptions(value) {
     const st = S.get();
     const byName = (a, b) => a.name.replace(/^\(주\)/, '').localeCompare(b.name.replace(/^\(주\)/, ''), 'ko');
+    const here = (kind, x) => S.inSection(x) || value === `${kind}:${x.id}` || (kind === 'net' && S.isHome(x));
     return `<option value="">연결 안 함</option>
-      <optgroup label="사업체 개발">${[...st.businesses].sort(byName).map(b => `<option value="biz:${b.id}" ${value === 'biz:' + b.id ? 'selected' : ''}>${e(b.name)} (${e(b.stage)})</option>`).join('')}</optgroup>
-      <optgroup label="네트워크">${[...st.networks].sort(byName).map(n => `<option value="net:${n.id}" ${value === 'net:' + n.id ? 'selected' : ''}>${e(n.name)}</option>`).join('')}</optgroup>`;
+      <optgroup label="사업체 개발">${st.businesses.filter(b => here('biz', b)).sort(byName).map(b => `<option value="biz:${b.id}" ${value === 'biz:' + b.id ? 'selected' : ''}>${e(b.name)} (${e(b.stage)})</option>`).join('')}</optgroup>
+      <optgroup label="네트워크">${st.networks.filter(n => here('net', n)).sort(byName).map(n => `<option value="net:${n.id}" ${value === 'net:' + n.id ? 'selected' : ''}>${e(n.name)}</option>`).join('')}</optgroup>`;
   }
 
   function locationSection(x) {
@@ -6911,6 +7060,7 @@ window.F = (() => {
     const srcSel = `<select class="select" id="f_source" name="source">${V.opts([...new Set([...D.SOURCES, ...(x.source ? [x.source] : [])])], x.source, '선택')}</select>`;
     const body = quick ? `
         <div class="fsec quick-sec"><h3>간단 등록 <span class="sub">이것만 쓰면 사업체·담당자·지도에 한 번에 들어가요</span></h3><div class="frow">
+          ${secPick(x, true)}
           ${field('사업체명', inp('name', x.name, 'required autocomplete="off"'), { req: true, full: true, name: 'name', for: 'f_name' })}
           ${field('개발 사이트', srcSel, { for: 'f_source', hint: '어디서 찾은 사업체인지 (고용24, 알바몬 등)' })}
           ${field('담당자 이름', inp('cName', preset.cName, 'autocomplete="off" placeholder="예: 홍길동"'), { for: 'f_cName', hint: '쓰면 담당자로 함께 저장돼요' })}
@@ -6945,10 +7095,10 @@ window.F = (() => {
         <div class="fsec"><h3>운영 정보</h3><div class="frow">
           ${field('발굴일', inp('discoveredAt', x.discoveredAt, 'type="date"'), { for: 'f_discoveredAt' })}
           ${field('담당 직원', staffSel(x.staff), { for: 'f_staff' })}
-          ${progPick(x)}
         </div></div>
         </details>` : `
         <div class="fsec"><h3>기본 정보</h3><div class="frow">
+          ${secPick(x, false)}
           ${field('사업체명', inp('name', x.name, 'required autocomplete="off"'), { req: true, full: true, name: 'name', for: 'f_name' })}
           ${field('업종', `<input class="input" id="f_industry" name="industry" list="indList" value="${e(x.industry || '')}"><datalist id="indList">${D.INDUSTRY_LIST.map(i => `<option value="${e(i)}">`).join('')}</datalist>`, { for: 'f_industry' })}
           ${field('상시근로자 수', inp('employees', x.employees || '', 'type="number" min="0" inputmode="numeric"'), { for: 'f_employees', hint: '50명 이상이면 장애인 의무고용 대상(3.1%)으로 표시됩니다.' })}
@@ -6976,7 +7126,6 @@ window.F = (() => {
           ${field('발굴 경로', sel('source', D.SOURCES, x.source, '선택'), { for: 'f_source' })}
           ${field('발굴일', inp('discoveredAt', x.discoveredAt, 'type="date"'), { for: 'f_discoveredAt' })}
           ${field('담당 직원', staffSel(x.staff), { for: 'f_staff' })}
-          ${progPick(x)}
           ${field('메모', ta('memo', x.memo, 'rows="3" placeholder="예: 인사팀장 통화는 오후 2시 이후"'), { full: true, for: 'f_memo' })}
         </div></div>
 `;
@@ -6987,8 +7136,26 @@ window.F = (() => {
     };
   }
 
-  /** 어느 사업 지도에 나올지 (여러 개 가능). 아무것도 안 고르면 담당 직원의 소속 사업을 따른다 */
-  const progPick = x => field('사업 구분 (지도)', `<div class="prog-pick">${D.PROGRAMS.filter(p => p.map).map(p => `<label class="prog-opt" style="--c:${p.hex}"><input type="checkbox" name="programs" value="${U.esc(p.key)}" ${(x.programs || []).includes(p.key) ? 'checked' : ''}><span>${U.esc(p.map)}</span></label>`).join('')}</div>`, { full: true, hint: '고른 사업의 지도에 나와요. 비워 두면 담당 직원의 소속 사업 지도에 나와요.' });
+  /** 사업 구분: 현장중심·고용공단 탭에서 새로 등록하면 그 구역으로 정해진다. 종합 화면에서 등록하거나 고칠 때만 고른다 */
+  const mapProgs = () => D.PROGRAMS.filter(p => p.map);
+  function secPick(x, isNew) {
+    const sec = S.getSection();
+    if (isNew && sec) {
+      const p = D.PROGRAM[sec];
+      return field('사업 구분', `<div><p class="sec-fixed sec-${p.sec}"><span class="dot"></span><span><b>${e(p.label)}</b>에 등록해요</span><span class="sub">${e(p.label)} 탭에서만 보여요</span></p><input type="hidden" name="programs" value="${e(sec)}"></div>`, { full: true, name: 'programs' });
+    }
+    const cur = (isNew ? x.programs || [] : S.programsOf(x)).filter(k => mapProgs().some(p => p.key === k));
+    const val = cur.length > 1 ? 'both' : cur[0] || '';
+    const opt = (v, label, cls) => `<label class="prog-opt ${cls}"><input type="radio" name="programs" value="${e(v)}" ${val === v ? 'checked' : ''}><span>${e(label)}</span></label>`;
+    return field('사업 구분', `<div class="prog-pick">${mapProgs().map(p => opt(p.key, p.label, `sec-${p.sec}`)).join('')}${cur.length > 1 ? opt('both', '둘 다', 'sec-data') : ''}</div>`, { full: true, req: isNew, name: 'programs', hint: '고른 구역 탭(목록·지도)에서만 보여요.' });
+  }
+  /** 폼에서 고른 구분 */
+  const readProgs = form => {
+    const h = form.querySelector('input[type="hidden"][name="programs"]');
+    if (h) return [h.value];
+    const c = form.querySelector('input[name="programs"]:checked');
+    return !c ? [] : c.value === 'both' ? mapProgs().map(p => p.key) : [c.value];
+  };
 
   /* ---------- 네트워크 ---------- */
   function net(n, preset = {}) {
@@ -6996,6 +7163,7 @@ window.F = (() => {
     return {
       html: head(n ? '기관 정보 수정' : '네트워크 기관 등록') + `<div class="dr-body"><form class="form" id="entityForm" data-form="net" data-id="${n ? n.id : ''}" novalidate>
         <div class="fsec"><h3>기본 정보</h3><div class="frow">
+          ${secPick(x, !n)}
           ${field('기관명', inp('name', x.name, 'required autocomplete="off"'), { req: true, full: true, name: 'name', for: 'f_name' })}
           ${field('분류', `${inp('category', x.category, 'list="netCatList" autocomplete="off" placeholder="고르거나 직접 입력"')}${netCatList()}`, { for: 'f_category', hint: '예: 정신건강복지센터. 목록에 없으면 직접 쓰면 돼요.' })}
           ${field('관계 상태', sel('status', D.NET_STATUS, x.status), { for: 'f_status' })}
@@ -7007,7 +7175,6 @@ window.F = (() => {
           ${field('홍보 방식', inp('promo', x.promo, 'placeholder="예: 리플릿 비치, 소식지 게재, SNS 공동 홍보"'), { full: true, for: 'f_promo' })}
           ${field('협력 시작일', inp('since', x.since, 'type="date"'), { for: 'f_since' })}
           ${field('담당 직원', staffSel(x.staff), { for: 'f_staff' })}
-          ${progPick(x)}
           ${field('메모', ta('memo', x.memo, 'rows="3"'), { full: true, for: 'f_memo' })}
         </div></div>
       </form></div>` + foot(n ? '저장' : '등록'),
@@ -7087,14 +7254,22 @@ window.F = (() => {
     const need = (k, msg) => { if (!String(fd[k] || '').trim()) errs.push([k, msg]); };
     let obj, extra = null;
     const pos = () => ({ lat: fd.lat ? +fd.lat : null, lng: fd.lng ? +fd.lng : null, approx: !!fd.approx });
+    // 사업 구분: 새로 등록할 때는 꼭 정해야 하고, 고칠 때 고른 것이 없으면 그대로 둔다
+    const sectionOf = o => {
+      const pr = readProgs(form);
+      if (pr.length || !form.dataset.id) o.programs = pr;
+      if (!pr.length && !form.dataset.id && form.querySelector('input[name="programs"]')) errs.push(['programs', '현장중심인지 고용공단인지 골라 주세요.']);
+    };
     if (kind === 'biz') {
       need('name', '사업체명을 입력하세요.');
       const cn = (fd.cName || '').trim(), cp = (fd.cPhone || '').trim();
       if (!form.dataset.id && (cn || cp)) extra = { contact: { name: cn || '담당자', title: (fd.cTitle || '').trim(), phone: cp } };
-      obj = { name: fd.name.trim(), industry: fd.industry.trim(), employees: fd.employees ? +fd.employees : 0, bizNo: fd.bizNo.trim(), ceo: fd.ceo.trim(), phone: fd.phone.trim(), homepage: fd.homepage.trim(), welfare: fd.welfare.trim(), progress: fd.progress, support: [...form.querySelectorAll('[name=support]:checked')].map(c => c.value), programs: [...form.querySelectorAll('[name=programs]:checked')].map(c => c.value), research: fd.research.trim(), researchAt: fd.researchAt || (fd.research.trim() ? U.today() : ''), address: fd.address.trim(), area: fd.area, ...pos(), stage: fd.stage, placements: fd.placements ? +fd.placements : 0, jobs: fd.jobs.trim(), workConditions: fd.workConditions.trim(), accessibility: fd.accessibility.trim(), source: fd.source, discoveredAt: fd.discoveredAt, staff: fd.staff, memo: fd.memo.trim() };
+      obj = { name: fd.name.trim(), industry: fd.industry.trim(), employees: fd.employees ? +fd.employees : 0, bizNo: fd.bizNo.trim(), ceo: fd.ceo.trim(), phone: fd.phone.trim(), homepage: fd.homepage.trim(), welfare: fd.welfare.trim(), progress: fd.progress, support: [...form.querySelectorAll('[name=support]:checked')].map(c => c.value), research: fd.research.trim(), researchAt: fd.researchAt || (fd.research.trim() ? U.today() : ''), address: fd.address.trim(), area: fd.area, ...pos(), stage: fd.stage, placements: fd.placements ? +fd.placements : 0, jobs: fd.jobs.trim(), workConditions: fd.workConditions.trim(), accessibility: fd.accessibility.trim(), source: fd.source, discoveredAt: fd.discoveredAt, staff: fd.staff, memo: fd.memo.trim() };
+      sectionOf(obj);
     } else if (kind === 'net') {
       need('name', '기관명을 입력하세요.');
-      obj = { name: fd.name.trim(), category: fd.category, status: fd.status, phone: (fd.phone || '').trim(), address: fd.address.trim(), area: fd.area, ...pos(), relation: fd.relation.trim(), promo: fd.promo.trim(), since: fd.since, staff: fd.staff, memo: fd.memo.trim(), programs: [...form.querySelectorAll('[name=programs]:checked')].map(c => c.value) };
+      obj = { name: fd.name.trim(), category: fd.category, status: fd.status, phone: (fd.phone || '').trim(), address: fd.address.trim(), area: fd.area, ...pos(), relation: fd.relation.trim(), promo: fd.promo.trim(), since: fd.since, staff: fd.staff, memo: fd.memo.trim() };
+      sectionOf(obj);
     } else if (kind === 'card') {
       need('name', '이름을 입력하세요.');
       if (!form.dataset.id) need('link', '어느 사업체·기관의 담당자인지 골라 주세요.');
@@ -7441,7 +7616,7 @@ window.IMP = (() => {
   }
 
   function records(st) {
-    const existing = new Set(S.get().businesses.map(b => U.orgKey(b.name)));
+    const existing = new Set(S.get().businesses.filter(S.isHere).map(b => U.orgKey(b.name)));
     const seen = new Set();
     const cell = (r, k) => (st.map[k] != null ? String(r[st.map[k]] ?? '').trim() : '');
     return st.rows.map(r => {
@@ -7547,7 +7722,7 @@ window.IMP = (() => {
   function keadPlan(reads) {
     const staffNames = S.staff().map(s => s.name);
     const viewer = reads.map(r => r.viewer).find(v => staffNames.includes(v)) || S.me();
-    const list = S.get().businesses;
+    const list = S.get().businesses.filter(S.isHere);
     const plan = [];
     reads.forEach(rd => rd.rows.forEach(r => {
       let p = plan.find(x => (digits(x.bizNo) && digits(x.bizNo) === digits(r.bizNo)) || looseKey(x.name) === looseKey(r.name) || (looseKey(x.name).length >= 3 && looseKey(r.name).includes(looseKey(x.name))) || (looseKey(r.name).length >= 3 && looseKey(x.name).includes(looseKey(r.name))));
@@ -7596,6 +7771,7 @@ window.IMP = (() => {
     S.upsertMany('act', bizs.map(b => ({ targetType: 'biz', targetId: b.id, date: b.discoveredAt, type: '발굴', content: '장애인개발원 사업체정보로 등록', staff: st.staff })));
     const patches = st.plan.filter(p => p.match && Object.keys(p.patch || {}).length > 1).map(p => p.patch);
     if (patches.length) S.putMany('biz', patches);
+    st.plan.filter(p => p.match).forEach(p => S.claim('biz', S.find('biz', p.match)));
     // 발굴일을 앞당긴 곳은 발굴 기록 날짜도 같이
     const moved = new Map(patches.filter(x => x.discoveredAt).map(x => [x.id, x.discoveredAt]));
     const disc = S.get().activities.filter(a => a.type === '발굴' && a.targetType === 'biz' && moved.has(a.targetId)).map(a => ({ id: a.id, date: moved.get(a.targetId) }));
@@ -7883,7 +8059,7 @@ window.R = (() => {
 
   function contactsPage() {
     const f = ui.contacts;
-    const names = S.get().businesses.map(b => b.name);
+    const names = S.get().businesses.filter(S.isHere).map(b => b.name);
     return `
       <div class="page-head">
         <div><h1 class="page-title">연락이력</h1><div class="page-desc">사업체 연락·방문을 한 줄씩 기록하고, 공유 시트의 연락이력·보고용 시트 모양 그대로 복사합니다.</div></div>
@@ -7976,7 +8152,7 @@ window.R = (() => {
     if (kind !== 'net') { S.upsert('biz', { id, pending: '' }); return { kind: 'biz', x: b }; }
     // 네트워크에 같은 기관이 이미 있으면 새로 만들지 않고 그 기관으로 옮긴다
     const same = sameNet(b);
-    const n = same || S.upsert('net', { name: b.name, category: D.guessCategory(b.name) || '복지기관', status: '보통', phone: b.phone || '', address: b.address || '', since: b.discoveredAt || U.today(), staff: b.staff || S.me(), programs: b.programs || [], relation: '', promo: '', memo: b.memo || '' });
+    const n = same || S.upsert('net', { name: b.name, category: D.guessCategory(b.name) || '복지기관', status: '보통', phone: b.phone || '', address: b.address || '', since: b.discoveredAt || U.today(), staff: b.staff || S.me(), programs: S.programsOf(b), relation: '', promo: '', memo: b.memo || '' });
     const moves = S.get().activities.filter(a => a.targetType === 'biz' && a.targetId === id).map(a => ({ id: a.id, targetType: 'net', targetId: n.id }));
     if (moves.length) S.putMany('act', moves);
     const cards = S.get().cards.filter(c => c.linkType === 'biz' && c.linkId === id).map(c => ({ id: c.id, linkType: 'net', linkId: n.id }));
@@ -8038,7 +8214,7 @@ window.R = (() => {
   function addContact(fd) {
     const key = n => U.orgKey(n);
     const name = fd.name.trim();
-    let b = S.get().businesses.find(x => key(x.name) === key(name));
+    let b = S.claim('biz', S.pickHere(S.get().businesses, x => key(x.name) === key(name)));
     const me = fd.staff && S.staff().some(x => x.name === fd.staff) ? fd.staff : S.me();
     if (!b) {
       // 연락만 한 곳은 아직 '개발'이 아니므로 미등록으로 둔다. 연락이력 줄의 '등록'을 눌러야 사업체·지도에 나온다
@@ -8201,7 +8377,7 @@ window.R = (() => {
   const digits = p => String(p || '').split(/[\/\n]/).map(x => x.replace(/\D/g, '')).filter(x => x.length >= 9);
   function orgIndex() {
     const st = S.get();
-    const list = [...st.businesses.map(x => ({ kind: 'biz', x })), ...st.networks.filter(n => !S.isHome(n)).map(x => ({ kind: 'net', x }))];
+    const list = [...st.businesses.filter(S.isHere).map(x => ({ kind: 'biz', x })), ...st.networks.filter(n => !S.isHome(n) && S.isHere(n)).map(x => ({ kind: 'net', x }))];
     return list.map(o => ({ ...o, key: U.orgKey(o.x.name), tel: digits(o.x.phone) }));
   }
   function resolveOrg(name, phone, idx) {
@@ -8342,6 +8518,7 @@ window.R = (() => {
       const id = t.kind + t.x.id, p = patches.get(id) || { kind: t.kind, id: t.x.id };
       if (!t.x.phone && !p.phone && r.phone) p.phone = r.phone;
       if (!t.x.address && !p.address && r.address) p.address = r.address;
+      if (t.kind === 'biz' && S.getSection() && !S.programsOf(t.x).length) p.programs = [S.getSection()];
       if (t.kind === 'biz') {
         const st = p.stage || t.x.stage;
         if (st === '발굴') p.stage = r.type === '방문' ? '방문상담' : '접촉';
@@ -8824,7 +9001,7 @@ window.OR = (() => {
 
   /* ---------- 미리 보기 → 반영 ---------- */
   function plan(list) {
-    const nets = S.get().networks, bizs = S.get().businesses;
+    const nets = S.get().networks.filter(n => S.isHere(n) || S.isHome(n)), bizs = S.get().businesses.filter(S.isHere);
     return list.map(x => {
       const k = U.orgKey(x.name);
       const ex = nets.find(n => U.orgKey(n.name) === k);
@@ -8859,6 +9036,7 @@ window.OR = (() => {
       return { id: r.match, category: r.category, info: { ...(n.info || {}), ...r.info }, ...(n.address ? {} : { address: r.address }), ...(n.phone ? {} : { phone: r.phone }), ...(r.note && !(n.memo || '').includes(r.note) ? { memo: [n.memo, r.note].filter(Boolean).join('\n') } : {}) };
     });
     if (patches.length) S.putMany('net', patches);
+    patches.forEach(p => S.claim('net', S.find('net', p.id)));
     // 주소로 지도 위치 찾기 (서버 부담을 줄이려고 1초에 한 곳씩)
     const queue = [...added, ...patches.map(p => S.find('net', p.id))].filter(n => n && n.address && (n.lat == null || n.approx)).map(n => n.id);
     (async () => { for (const id of queue) { await S.refine('net', id); await new Promise(r => setTimeout(r, 1100)); } })();
@@ -9019,7 +9197,7 @@ window.CL = (() => {
 
   /** 사업체 고르기 (현장훈련·취업알선·취업): 이름을 쓰면 등록된 사업체에서 찾고, 없으면 쓴 이름 그대로 */
   function pickHtml(c, st) {
-    const names = [...new Set(S.get().businesses.filter(b => !S.isPending(b)).map(b => b.name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
+    const names = [...new Set(S.get().businesses.filter(b => !S.isPending(b) && S.isHere(b)).map(b => b.name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko'));
     const def = BIZ.includes(stageOf(c)) ? c.biz || '' : (logOf(c).filter(x => x.biz).pop() || {}).biz || '';
     return `<li class="cl-pick"><form data-form="cl-biz" data-id="${c.id}" data-stage="${e(st)}" autocomplete="off">
       <label>${e(st)}할 사업체<input class="input" name="biz" list="clBizList" value="${e(st === '취업' || st === '현장훈련' ? def : '')}" placeholder="사업체 이름 (예: 빈센트병원)" required></label>
@@ -9068,7 +9246,7 @@ window.FM = (() => {
   function search(q) {
     if (!q.trim()) return [];
     const v = S.view();
-    const biz = v.businesses.concat(S.get().businesses.filter(b => S.isPending(b) && !v.businesses.includes(b)))
+    const biz = v.businesses.concat(S.get().businesses.filter(b => S.isPending(b) && S.isHere(b) && !v.businesses.includes(b)))
       .filter(b => U.match(q, b.name, b.address, b.phone, b.area)).map(x => ({ kind: 'biz', x }));
     const net = v.networks.filter(n => U.match(q, n.name, n.address, n.phone, n.area)).map(x => ({ kind: 'net', x }));
     const cards = v.cards.filter(c => U.match(q, c.name, c.org, c.mobile)).map(c => { const t = c.linkId && find(c.linkType, c.linkId); return t ? { kind: c.linkType, x: t, via: c.name } : null; }).filter(Boolean);
@@ -9145,7 +9323,7 @@ window.FM = (() => {
   function addHtml(kind, x, name) {
     return `<form class="fm-add" data-form="fm-add" data-kind="${kind || ''}" data-id="${x ? x.id : ''}" autocomplete="off">
       ${x ? '' : `<label>어디에 연락했나요?<input class="input" name="name" list="fmBizList" value="${e(name || '')}" placeholder="사업체 이름" required></label>
-        <datalist id="fmBizList">${S.get().businesses.map(b => `<option value="${e(b.name)}">`).join('')}</datalist>`}
+        <datalist id="fmBizList">${S.get().businesses.filter(S.isHere).map(b => `<option value="${e(b.name)}">`).join('')}</datalist>`}
       <div class="fm-types" role="radiogroup" aria-label="방식">${TYPES.map(t => `<button type="button" class="chip ${ui.type === t ? 'on' : ''}" data-act="fm-type" data-t="${t}" role="radio" aria-checked="${ui.type === t}">${t}</button>`).join('')}</div>
       <label>무슨 이야기를 했나요? <span class="sub">키보드의 🎤로 말해도 돼요</span><textarea class="textarea" name="content" rows="3" placeholder="예: 인사담당 김 과장 면담. 12월 채용 계획 있음, 이력서 보내기로"></textarea></label>
       <div class="fm-add-row"><label>담당자<input class="input" name="contactName" placeholder="예: 김재윤 부장"></label>
@@ -9928,6 +10106,7 @@ window.App = (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const view = $('#view');
   const NAV = [
+    ['overview', '한눈에 보기', 'dash'],
     ['dashboard', '대시보드·일정', 'dash'],
     ['field', '현장 모드', 'phone'],
     ['biz', '지도·사업체·네트워크', 'biz', () => S.get().businesses.length + S.get().networks.length],
@@ -9959,14 +10138,16 @@ window.App = (() => {
   ];
   /* 상단 사업 구역: 고른 구역에 필요한 기능만 왼쪽에 보인다 */
   const SECS = [
-    { k: 'tools', label: '업무도구', prog: '', items: ['t-hub', 't-counsel', 't-records', 't-match', 't-care', 't-place', 't-import', 't-report', 't-eval'], desc: '고용지원 업무판 · 직업평가 기록지 같은 업무 도구 모음' },
+    { k: 'all', label: '종합 사업체 대시보드', prog: '', items: ['overview', 'map'], desc: '현장중심·고용공단 사업체를 한눈에' },
     { k: 'field', label: '현장중심', prog: '장애인개발원', items: ['dashboard', 'clients', 'biz', 'contacts', 'perf', 'purchase'],
       hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz', 'network', 'outreach'], contacts: ['field', 'contacts'] }, desc: '현장중심직업재활센터 (한국장애인개발원) · 사업체 개발·연락·이용자·실적·홍보' },
     { k: 'emp', label: '고용공단', prog: '고용공단', items: ['dashboard', 'biz', 'contacts', 'perf'],
       hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz', 'network'], contacts: ['field', 'contacts'] }, desc: '고용지원사업 (한국장애인고용공단) · 사업체·연락·실적' },
+    { k: 'tools', label: '업무도구', prog: '', items: ['t-hub', 't-counsel', 't-records', 't-match', 't-care', 't-place', 't-import', 't-report', 't-eval'], desc: '고용지원 업무판 · 직업평가 기록지 같은 업무 도구 모음' },
     { k: 'data', label: '데이터 관리', prog: '', items: ['dpeople', 'dconnect', 'dcost', 'dbackup', 'dcheck'], desc: '사람·권한 · 연결(API) · 요금 · 백업 · 점검' },
   ];
   const SEC_HINT = {
+    overview: () => `두 구역 사업체 ${S.view('all').businesses.length}곳`,
     dashboard: () => { const n = S.view().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7 && x.date >= U.today()).length; return n ? `오늘 할 일 · 이번 주 일정 ${n}건` : '오늘 할 일·달력·일정'; }, field: () => '휴대폰용 · 연락이력·전화', biz: () => `사업체 ${S.view().businesses.length} · 기관 ${S.view().networks.length}`, map: () => '사업체·기관 위치',
     schedule: () => { const n = S.view().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7 && x.date >= U.today()).length; return n ? `이번 주 ${n}건` : '업무 일정'; },
     't-hub': () => '참여자 단계·양식·이달 실적', 't-counsel': () => '메모 → 상담기록지 정리', 't-records': () => '기록 불러와 이력서 초안', 't-match': () => '구인처·참여자 맞추기', 't-care': () => '일지 정리', 't-place': () => '알선 결과 기록', 't-import': () => 'PDF·사진으로 채우기', 't-report': () => '월 보고서 만들기', 't-eval': () => '평가 기록·보고서',
@@ -9975,7 +10156,7 @@ window.App = (() => {
   };
   const lsGetSec = () => { try { return localStorage.getItem('ardim.sec') || ''; } catch { return ''; } };
   const lsSetSec = v => { try { localStorage.setItem('ardim.sec', v); } catch { /* 저장 못 해도 동작 */ } };
-  let secKey = lsGetSec() || 'field';
+  let secKey = lsGetSec() || 'all';
   /** 지금 구역: 보고 있는 화면이 들어 있는 구역 (지금 구역에 없으면 그 화면이 있는 첫 구역) */
   /** 구역 안에서 이 화면이 들어 있는 메뉴 (탭으로 묶인 메뉴면 그 메뉴 키) */
   const hubKeyIn = (sec, r) => (sec && sec.hubs ? Object.keys(sec.hubs).find(k => sec.hubs[k].includes(r)) : '') || '';
@@ -9991,7 +10172,7 @@ window.App = (() => {
   /** 휴대폰 아래 막대 4칸: 현장 모드가 있는 구역은 '현장'을 맨 앞에 (대시보드는 더보기로) */
   const mobileItems = sec => (sec.hubs && sec.hubs.contacts ? ['contacts', ...sec.items.filter(k => k !== 'contacts')] : sec.items).filter(k => canSee(k)).slice(0, 4);
   const MOBILE = [['dashboard', '홈', 'dash'], ['biz', '사업체', 'biz'], ['map', '지도', 'map']];
-  const route = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || 'dashboard');
+  const route = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || (secKey === 'all' ? 'overview' : 'dashboard'));
   // 사업체·기관은 한 메뉴(사업체·네트워크)의 탭: 주소는 #/biz · #/network 그대로
   const HUB_R = ['biz', 'network'];
   const navOf = r => { const s = SECS.find(x => x.k === secKey); return hubKeyIn(s, r) || (HUB_R.includes(r) ? 'biz' : r); };
@@ -10000,7 +10181,7 @@ window.App = (() => {
   /** 메뉴를 눌렀을 때 갈 곳: 사업체·네트워크는 볼 수 있는 첫 탭 */
   const narrow = () => !!(window.matchMedia && matchMedia('(max-width: 720px)').matches);
   const hrefOf = k => { const t = hubTabsOf(k); if (k === 'contacts' && t.length) return narrow() && t.includes('field') ? 'field' : (t.includes('contacts') ? 'contacts' : t[0]); return t.length ? t[0] : (k === 'biz' ? HUB_R.find(x => S.level(x) >= 1) || 'biz' : k); };
-  const canSee = k => { if (/^t-/.test(k)) return S.level('tools') >= 1; const t = hubTabsOf(k); if (t.length) return true; return k === 'biz' ? HUB_R.some(x => S.level(x) >= 1) : !MENU_NAME[k] || S.level(k) >= 1; };
+  const canSee = k => { if (/^t-/.test(k)) return S.level('tools') >= 1; if (k === 'overview') return S.level('biz') >= 1; const t = hubTabsOf(k); if (t.length) return true; return k === 'biz' ? HUB_R.some(x => S.level(x) >= 1) : !MENU_NAME[k] || S.level(k) >= 1; };
 
   /* ---------- Toast / Confirm ---------- */
   function toast(msg, type = '', opt = {}) {
@@ -10052,7 +10233,7 @@ window.App = (() => {
   function gateOf(act, el) {
     const d = el.dataset || {};
     if (act === 'edit' || act === 'edit-loc' || act === 'map-move') return [[KIND_MENU[d.kind], 2]];
-    if (act === 'map-add-here' || act === 'place-add') return [[d.kind === 'net' ? 'network' : 'biz', 2]];
+    if (act === 'map-add-here' || act === 'place-add' || act === 'biz-sec') return [[d.kind === 'net' ? 'network' : 'biz', 2]];
     if (act === 'delete' || act === 'merge' || act === 'dedupe-open') return [[KIND_MENU[d.kind], 3]];
     if (act === 'dedupe-commit') { const top = stack[stack.length - 1]; return [[KIND_MENU[top && top.kind] || 'biz', 3]]; }
     if (act === 'act-del') { const x = S.find('act', d.id); return [[x && x.targetType === 'net' ? 'network' : 'biz', 3]]; }
@@ -10081,7 +10262,7 @@ window.App = (() => {
     const head = view.querySelector('.page-head'); if (!head || head.querySelector('.crumb')) return;
     const item = NAV.find(x => x[0] === navOf(r)), sec = curSec();
     const nav = document.createElement('nav'); nav.className = 'crumb'; nav.setAttribute('aria-label', '현재 위치');
-    nav.innerHTML = `<a href="#/dashboard">홈</a><span>›</span><b>${U.esc(sec.label)}</b>${item && item[1] !== sec.label ? `<span>›</span><b class="here">${U.esc(item[1])}</b>` : ''}`;
+    nav.innerHTML = `<a href="#/${secKey === 'all' ? 'overview' : 'dashboard'}">홈</a><span>›</span><b>${U.esc(sec.label)}</b>${item && item[1] !== sec.label ? `<span>›</span><b class="here">${U.esc(item[1])}</b>` : ''}`;
     head.prepend(nav);
   }
   /* ---------- Nav ---------- */
@@ -10111,7 +10292,7 @@ window.App = (() => {
     $('#sideNav').innerHTML = sec.items.filter(k => canSee(k)).map(k => { const [, l, ic] = byKey[k]; const hint = SEC_HINT[k] ? SEC_HINT[k]() : ''; return `<a href="#/${hrefOf(k)}" data-nav="${k}" data-tip="${U.esc(l)}" class="${n === k ? 'active' : ''}" ${n === k ? 'aria-current="page"' : ''}>${V.I[ic]}<span class="sn-t"><b>${l}</b>${hint ? `<small>${U.esc(hint)}</small>` : ''}</span></a>`; }).join('');
     const mItems = mobileItems(sec);
     const moreActive = !mItems.includes(n);
-    const SHORT = { purchase: '구매', 't-hub': '업무판', 't-counsel': '상담', 't-records': '기록', 't-match': '매칭', empboard: '업무판', field: '현장', contacts: '현장', clients: '이용자', dashboard: '홈', biz: '사업체', map: '지도', schedule: '일정', perf: '실적', attend: '출석부', data: '데이터' };
+    const SHORT = { overview: '종합', purchase: '구매', 't-hub': '업무판', 't-counsel': '상담', 't-records': '기록', 't-match': '매칭', empboard: '업무판', field: '현장', contacts: '현장', clients: '이용자', dashboard: '홈', biz: '사업체', map: '지도', schedule: '일정', perf: '실적', attend: '출석부', data: '데이터' };
     $('#bottomNav').innerHTML = mItems.map(k => `<a href="#/${hrefOf(k)}" class="${n === k ? 'active' : ''}">${V.I[byKey[k][2]]}${SHORT[k] || byKey[k][1]}</a>`).join('') +
       `<button type="button" class="${moreActive ? 'active' : ''}" data-act="more">${V.I.more}더보기</button>`;
     $('#sideFoot').innerHTML = `${U.esc(S.get().settings.orgName)}<br>${S.REMOTE ? '팀 공유 모드 · 구글 시트에 저장' : '이 브라우저에만 저장됩니다.'}<br><label class="me-quick">사용자 <select id="meQuick" aria-label="이 PC를 쓰는 사람">${S.staff().map(s => `<option ${s.name === S.me() ? 'selected' : ''}>${U.esc(s.name)}</option>`).join('')}</select></label><br><span class="num">버전 ${U.esc(window.APP_VERSION || '개발용')}</span>${appAccount()}`;
@@ -10139,6 +10320,13 @@ window.App = (() => {
     const cur = S.getScope();
     // 현장중심·고용공단 같은 구역 안에서는 그 구역과 그 구역 직원만 고를 수 있다 (다른 구역 자료로 넘어가지 않게)
     const sec = SECS.find(x => x.k === secKey) || {}; // 읽기만 (curSec은 구역을 바꿀 수 있어 여기서 부르지 않는다)
+    if (sec.k === 'all') {
+      sel.innerHTML = '<option value="all">현장중심 + 고용공단</option>';
+      sel.value = 'all';
+      if (cur !== 'all') setTimeout(() => S.setScope('all'), 0);
+      sel.classList.add('scoped');
+      return;
+    }
     if (sec.prog) {
       const mine = staff.filter(s => s.program === sec.prog);
       // 구역 안에서는 늘 구역 전체로 본다. 사람별로는 각 화면의 이름 버튼(전체·김정배·이유진)으로 거른다 (거르는 곳이 두 군데면 헷갈려서)
@@ -10302,8 +10490,10 @@ window.App = (() => {
     if (r === 'attend') { location.replace('#/dashboard'); return; } // 없어진 출석부 주소
     if (r === 'empboard' || r === 'empeval') { location.replace('#/' + (r === 'empboard' ? 't-hub' : 't-eval')); return; }
     if (r === 'data') { location.replace('#/' + (location.hash.includes('t=') ? 'd' + location.hash.split('t=')[1] : 'dpeople')); return; } // 예전 주소는 첫 칸으로
+    if (r === 'dashboard' && secKey === 'all') { location.replace('#/overview'); return; } // 종합에서 로고·홈을 누르면 종합 대시보드
     document.body.dataset.route = r; // 화면마다 제목 색을 다르게
     document.body.dataset.sec = curSec().k; // 구역 색
+    S.setSection(curSec().prog); // 새로 등록하는 사업체·기관은 지금 구역의 것
     // 지도는 지금 구역의 사업만 (현장중심이면 현장중심 지도만)
     { const sp = curSec().prog, P = sp && D.PROGRAM[sp]; if (P && P.map) { V.ui.map.prog = sp; V.ui.map.lock = true; } else V.ui.map.lock = false; }
     if (r === 'schedule' || r === 'dashboard') maybeCalPull(false);
@@ -10311,6 +10501,7 @@ window.App = (() => {
     if (r === 'perf' && !perfSplitDone && S.can('perf', 2)) { perfSplitDone = true; setTimeout(() => { const n = S.splitPerfPlaces(); if (n) toast(`예전 실적 ${n}줄의 사업체 이름을 굵은 칸으로 옮겼어요.`); }, 300); }
     closeMore();
     const pages = {
+      overview: [V.overviewPage, V.bindOverview],
       dashboard: [V.dashboard],
       field: [FM.page, bindField],
       't-hub': [() => empPage('01_hub', '업무판 홈')],
@@ -10335,7 +10526,7 @@ window.App = (() => {
       ...Object.fromEntries(['people', 'connect', 'cost', 'backup', 'check'].map(t => ['d' + t, S.isAdmin() ? [() => { V.ui.dataTab = t; return V.dataPage(); }, bindData] : [() => `<div class="panel"><div class="empty"><strong>데이터 관리는 관리자만 볼 수 있어요</strong>사업체·네트워크·연락이력·일정·실적·명령부 등록과 삭제는 그대로 할 수 있어요.<br>내 계정: <b>${U.esc(S.accessInfo().me || '(확인 안 됨)')}</b> · 이 PC 사용자는 왼쪽 아래에서 바꿀 수 있어요.<div><a class="btn" href="#/dashboard">대시보드로</a></div></div></div>`]])),
     };
     let [html, after] = pages[r] || pages.dashboard;
-    const gateKey = /^t-/.test(r) ? 'tools' : r;
+    const gateKey = /^t-/.test(r) ? 'tools' : r === 'overview' ? 'biz' : r;
     if (MENU_NAME[gateKey] && S.level(gateKey) < 1) [html, after] = [() => `<div class="panel"><div class="empty"><strong>${MENU_NAME[gateKey]} 메뉴는 볼 권한이 없어요</strong>관리자에게 권한을 요청하세요.<div><a class="btn" href="#/dashboard">대시보드로</a></div></div></div>`, null];
     try {
       V.ui.hubAllowed = hubTabsOf('biz');
@@ -10725,7 +10916,7 @@ window.App = (() => {
     const r = S.search(q);
     const mine = [...r.biz.map(x => ['biz', x]), ...r.net.map(x => ['net', x])].slice(0, 4);
     placeList = await M.placeSearch(q);
-    const reg = p => { const k = U.orgKey(p.name); return S.get().businesses.find(b => U.orgKey(b.name) === k) || S.get().networks.find(n => U.orgKey(n.name) === k); };
+    const reg = p => { const k = U.orgKey(p.name); return S.pickHere(S.get().businesses, b => U.orgKey(b.name) === k) || S.get().networks.find(n => U.orgKey(n.name) === k && (S.isHere(n) || S.isHome(n))); };
     box.innerHTML = `<div class="ps-head"><b>'${U.esc(q)}' 검색 결과</b><button class="icon-btn" type="button" data-act="place-close" aria-label="닫기">${V.I.close}</button></div>
       ${mine.length ? `<div class="ps-sec">등록된 곳</div>${mine.map(([k, x]) => `<button type="button" class="ps-item mine" data-act="map-focus" data-kind="${k}" data-id="${x.id}"><b>${U.esc(x.name)}</b><span>${U.esc(k === 'biz' ? (x.industry || '사업체') : (x.category || '기관'))} · ${U.esc(x.address || x.area || '')}</span><em>등록됨</em></button>`).join('')}` : ''}
       <div class="ps-sec">새로 찾은 곳 ${placeList.length ? `<span class="sub">${placeList.length}곳</span>` : ''}</div>
@@ -10734,7 +10925,8 @@ window.App = (() => {
   }
   function placeCard(p) {
     const k = U.orgKey(p.name);
-    const g = S.get().businesses.find(b => U.orgKey(b.name) === k) || S.get().networks.find(n => U.orgKey(n.name) === k) || (p.phone && S.get().businesses.find(b => b.phone && b.phone.replace(/\D/g, '') === p.phone.replace(/\D/g, '')));
+    // 등록됨 표시는 지금 구역 안에서만 (다른 구역에 있는 곳은 이 구역에 따로 등록할 수 있다)
+    const g = S.pickHere(S.get().businesses, b => U.orgKey(b.name) === k) || S.get().networks.find(n => U.orgKey(n.name) === k && (S.isHere(n) || S.isHome(n))) || (p.phone && S.pickHere(S.get().businesses, b => b.phone && b.phone.replace(/\D/g, '') === p.phone.replace(/\D/g, '')));
     const kind = g ? (S.get().businesses.includes(g) ? 'biz' : 'net') : '';
     const data = `data-lat="${p.lat}" data-lng="${p.lng}" data-pname="${U.esc(p.name)}" data-address="${U.esc(p.road || p.addr || '')}" data-phone="${U.esc(p.phone || '')}" data-cat="${U.esc(p.cat === '주소' ? '' : p.cat || '')}"`;
     return `<div class="pop place-pop"><div class="pop-kind">${U.esc(p.cat || '장소')}</div><div class="pop-name">${U.esc(p.name)}</div>
@@ -10746,7 +10938,7 @@ window.App = (() => {
   /* ---------- 현재 접속자 ---------- */
   const TAB_ID = Math.random().toString(36).slice(2);
   let online = [];
-  const PAGE_NAME = { purchase: '구매·지출', 't-hub': '업무판 홈', 't-counsel': '직업상담기록지', 't-records': '상담기록·이력서', 't-match': '취업 매칭', 't-care': '과정상담·사후관리', 't-place': '취업알선 결과', 't-import': '서류 파일로 입력', 't-report': '월별 계획·결과보고', 't-eval': '직업평가 기록지', empboard: '고용지원 업무판', empeval: '직업평가 기록지', field: '현장 모드', clients: '이용자', dashboard: '대시보드', biz: '사업체 개발', map: '지도', network: '네트워크', schedule: '일정', contacts: '연락이력', perf: '실적', attend: '출석부', data: '데이터 관리' };
+  const PAGE_NAME = { overview: '종합 사업체 대시보드', purchase: '구매·지출', 't-hub': '업무판 홈', 't-counsel': '직업상담기록지', 't-records': '상담기록·이력서', 't-match': '취업 매칭', 't-care': '과정상담·사후관리', 't-place': '취업알선 결과', 't-import': '서류 파일로 입력', 't-report': '월별 계획·결과보고', 't-eval': '직업평가 기록지', empboard: '고용지원 업무판', empeval: '직업평가 기록지', field: '현장 모드', clients: '이용자', dashboard: '대시보드', biz: '사업체 개발', map: '지도', network: '네트워크', schedule: '일정', contacts: '연락이력', perf: '실적', attend: '출석부', data: '데이터 관리' };
   async function pingPresence() {
     if (!S.REMOTE) return;
     const r = await S.presence({ id: TAB_ID, name: S.me(), page: route() });
@@ -11320,7 +11512,7 @@ window.App = (() => {
     // 연락이력에만 있던 같은 이름의 곳(미등록)이 있으면 그 기록을 이어받는다
     const top0 = stack[stack.length - 1] || {};
     const adopt = top0.adopt && S.find('biz', top0.adopt);
-    const pend = !id && (kind === 'biz' || kind === 'net') ? (adopt && S.isPending(adopt) ? adopt : S.get().businesses.find(b => S.isPending(b) && U.orgKey(b.name) === U.orgKey(obj.name))) : null;
+    const pend = !id && (kind === 'biz' || kind === 'net') ? (adopt && S.isPending(adopt) ? adopt : S.get().businesses.find(b => S.isPending(b) && U.orgKey(b.name) === U.orgKey(obj.name) && S.sameSection(b, obj))) : null;
     if (pend && kind === 'biz') { obj.id = pend.id; obj.pending = ''; }
     const before = id && kind === 'biz' ? (S.find('biz', id) || {}).discoveredAt : null;
     const saved = S.upsert(kind, obj);
@@ -11512,6 +11704,20 @@ window.App = (() => {
       push({ type: 'form', kind: 'ev', preset: { ...(lt ? { targetType: lt, targetId: li } : {}), ...(el.dataset.date ? { date: el.dataset.date } : {}), ...(who ? { staff: who } : {}) } }, fd);
     },
     'sched-view': () => { location.hash = '#/schedule'; },
+    /* 종합 대시보드 */
+    'ov-go': el => {
+      const { sec, to, stage } = el.dataset;
+      A.sec({ dataset: { sec } });
+      if (stage) V.ui.biz.stage = stage; else if (to === 'biz') V.ui.biz.stage = '전체';
+      if (to && route() !== to) location.hash = '#/' + to;
+    },
+    'ov-filter': el => { V.ui.overview.sec = el.dataset.sec; $('#ovChips').innerHTML = V.ovChips(); $('#ovList').innerHTML = V.overviewList(); },
+    'ov-more': () => { V.ui.overview.all = !V.ui.overview.all; $('#ovList').innerHTML = V.overviewList(); },
+    'biz-sec': el => {
+      const { kind, id, sec } = el.dataset; const x = S.find(kind, id); if (!x) return;
+      S.upsert(kind, { id, programs: [sec] });
+      toast(`'${x.name}'을(를) ${D.progLabel(sec)}(으)로 정했어요.`, '', { undo: () => S.upsert(kind, { id, programs: x.programs || [] }) });
+    },
     /** 상단 구역 바꾸기: 보기 범위를 그 사업 직원으로, 지도는 그 사업 지도로 맞추고 첫 기능으로 간다 */
     sec: el => {
       const x = SECS.find(s => s.k === el.dataset.sec); if (!x) return;
@@ -11521,6 +11727,10 @@ window.App = (() => {
       const first0 = x.items.find(k => canSee(k)) || x.items[0];
       const target0 = '#/' + hrefOf(first0), moved = location.hash !== target0;
       if (moved) history.pushState(null, '', target0);
+      if (x.k === 'all') {
+        S.setScope('all');
+        Object.assign(V.ui.map, { mode: 'ours', prog: '', solo: null });
+      }
       if (x.prog) {
         // 구역마다 그 구역 기록만 (담당자가 아직 없어도 다른 구역 기록을 보여 주지 않는다)
         S.setScope('p:' + x.prog);
@@ -12640,10 +12850,10 @@ window.App = (() => {
         if (!fd.staff || S.perfSetOf(fd.staff) !== V.ui.perf.set) return toast('이 구역 담당자가 없어요. 위 담당자 칸에서 이름을 추가한 뒤 입력하세요.', 'error');
         const item = fd.item, name = (fd.name || '').trim(), note = (fd.note || '').trim();
         const k = U.orgKey(name);
-        let b = name && S.get().businesses.find(x => U.orgKey(x.name) === k);
+        let b = name && S.claim('biz', S.pickHere(S.get().businesses, x => U.orgKey(x.name) === k));
         // 실적에서 사업체개발로 넣으면 그 사업체는 등록(사업체·지도에 나옴). 연락만 했던 곳(미등록)이면 등록으로 바꾼다
         if (b && S.isPending(b) && item === '사업체개발') b = S.upsert('biz', { id: b.id, pending: '' });
-        const n = !b && name && S.get().networks.find(x => U.orgKey(x.name) === k);
+        const n = !b && name && S.claim('net', S.pickHere(S.get().networks, x => U.orgKey(x.name) === k));
         // 사업체개발인데 처음 보는 이름이면 사업체로 바로 등록한다 (목록·지도에도 나오고 실적표에 굵게 표시)
         let newBiz = false;
         if (!b && !n && name && item === '사업체개발') {
@@ -12715,7 +12925,7 @@ window.App = (() => {
         const c = S.find('cl', form.dataset.id), st = form.dataset.stage; if (!c) return;
         const fd = Object.fromEntries(new FormData(form).entries()), name = String(fd.biz || '').trim();
         if (!name) return toast('사업체 이름을 적어 주세요.', 'error');
-        const b = S.get().businesses.find(x => x.name === name && !S.isPending(x)) || S.get().businesses.find(x => x.name === name);
+        const b = S.pickHere(S.get().businesses, x => x.name === name && !S.isPending(x)) || S.pickHere(S.get().businesses, x => x.name === name);
         CL.ui.pick = null;
         CL.setStage(c, st, { name: b ? b.name : name, id: b ? b.id : '' }, U.isDate(fd.d) ? fd.d : '');
         toast(`${c.name} - ${name} (${st})로 연결했어요.${b ? '' : ' 사업체 목록에 없는 이름이라 이름만 적어 두었어요.'}`);
@@ -12811,7 +13021,7 @@ window.App = (() => {
       // 휴대폰으로 열면 첫 화면은 현장 모드 (현장중심·고용공단 구역)
       if (window.matchMedia && matchMedia('(max-width: 720px)').matches && (!location.hash || location.hash === '#/dashboard' || location.hash === '#/') && ['field', 'emp'].includes(secKey)) history.replaceState(null, '', location.pathname + location.search + '#/field');
       // 열 때도 지금 구역의 기록만 보이게 (예전에 '전체 팀'으로 저장돼 있으면 구역으로 맞춘다)
-      { const sp = curSec().prog; if (sp && S.getScope() !== 'p:' + sp) S.setScope('p:' + sp); } // 예전에 한 사람만 보게 저장돼 있어도 구역 전체로
+      { const sec = curSec(), want = sec.prog ? 'p:' + sec.prog : sec.k === 'all' ? 'all' : ''; if (want && S.getScope() !== want) S.setScope(want); } // 예전에 한 사람만 보게 저장돼 있어도 구역 전체로
       render();
       // 현재 접속자: 바로 한 번, 그 뒤 1분마다·페이지를 옮길 때마다 알린다
       pingPresence(); setInterval(pingPresence, 60000);

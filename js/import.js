@@ -64,7 +64,7 @@ window.IMP = (() => {
   }
 
   function records(st) {
-    const existing = new Set(S.get().businesses.map(b => U.orgKey(b.name)));
+    const existing = new Set(S.get().businesses.filter(S.isHere).map(b => U.orgKey(b.name)));
     const seen = new Set();
     const cell = (r, k) => (st.map[k] != null ? String(r[st.map[k]] ?? '').trim() : '');
     return st.rows.map(r => {
@@ -170,7 +170,7 @@ window.IMP = (() => {
   function keadPlan(reads) {
     const staffNames = S.staff().map(s => s.name);
     const viewer = reads.map(r => r.viewer).find(v => staffNames.includes(v)) || S.me();
-    const list = S.get().businesses;
+    const list = S.get().businesses.filter(S.isHere);
     const plan = [];
     reads.forEach(rd => rd.rows.forEach(r => {
       let p = plan.find(x => (digits(x.bizNo) && digits(x.bizNo) === digits(r.bizNo)) || looseKey(x.name) === looseKey(r.name) || (looseKey(x.name).length >= 3 && looseKey(r.name).includes(looseKey(x.name))) || (looseKey(r.name).length >= 3 && looseKey(x.name).includes(looseKey(r.name))));
@@ -219,6 +219,7 @@ window.IMP = (() => {
     S.upsertMany('act', bizs.map(b => ({ targetType: 'biz', targetId: b.id, date: b.discoveredAt, type: '발굴', content: '장애인개발원 사업체정보로 등록', staff: st.staff })));
     const patches = st.plan.filter(p => p.match && Object.keys(p.patch || {}).length > 1).map(p => p.patch);
     if (patches.length) S.putMany('biz', patches);
+    st.plan.filter(p => p.match).forEach(p => S.claim('biz', S.find('biz', p.match)));
     // 발굴일을 앞당긴 곳은 발굴 기록 날짜도 같이
     const moved = new Map(patches.filter(x => x.discoveredAt).map(x => [x.id, x.discoveredAt]));
     const disc = S.get().activities.filter(a => a.type === '발굴' && a.targetType === 'biz' && moved.has(a.targetId)).map(a => ({ id: a.id, date: moved.get(a.targetId) }));

@@ -115,8 +115,8 @@ window.D = (() => {
   /** 직원 소속 사업 (같은 업무라도 지원 기관별로 실적을 나눠 본다) */
   const PROGRAMS = [
     // key = 시트에 저장되는 소속 값(바꾸지 않음), label = 화면에 쓰는 이름, full = 정식 사업명·주관 기관
-    { key: '장애인개발원', label: '현장중심', short: '현장중심', full: '현장중심직업재활센터 (한국장애인개발원)', color: 'var(--prog-a)', hex: '#0F7B7B', map: '현장중심직업재활센터' },
-    { key: '고용공단', label: '고용공단', short: '고용공단', full: '고용지원사업 (한국장애인고용공단)', color: 'var(--prog-b)', hex: '#6A4FB8', map: '고용공단' },
+    { key: '장애인개발원', sec: 'field', label: '현장중심', short: '현장중심', full: '현장중심직업재활센터 (한국장애인개발원)', color: 'var(--prog-a)', hex: '#0F7B7B', map: '현장중심직업재활센터' },
+    { key: '고용공단', sec: 'emp', label: '고용공단', short: '고용공단', full: '고용지원사업 (한국장애인고용공단)', color: 'var(--prog-b)', hex: '#6A4FB8', map: '고용공단' },
   ];
   /** 소속 값 → 화면 이름 (현장중심 / 고용공단) */
   const progLabel = k => (PROGRAM[k] && PROGRAM[k].label) || k || '';

@@ -998,6 +998,7 @@ label.field .textarea { width: 100%; }
 .me-quick select { font: inherit; font-size: 12px; font-weight: 700; color: var(--text); border: 1px solid var(--line); border-radius: 0; padding: 1px 4px; background: var(--surface); }
 
 /* ---------- 메뉴 권한: 보기만(ro-) · 삭제 불가(nodel-) 인 버튼 숨기기 (동작은 app.js·서버에서도 막음) ---------- */
+.ro-biz [data-act="biz-sec"][data-kind="biz"], .ro-network [data-act="biz-sec"][data-kind="net"],
 .ro-biz [data-act="new-biz"], .ro-biz [data-act="biz-upload"], .ro-biz [data-act="edit"][data-kind="biz"], .ro-biz [data-act="edit-loc"][data-kind="biz"],
 .ro-biz [data-act="stage-set"], .ro-biz [data-act="sup-toggle"], .ro-biz [data-act="edit-research"], .ro-biz [data-act="ai-research"], .ro-biz [data-act="ai-summary"],
 .ro-biz [data-act="sv-biz-edit"], .ro-biz [data-act="sv-job-edit"], .ro-biz [data-act="sv-clear"], .ro-biz form.quick-log[data-kind="biz"], .ro-biz [data-act="triage"][data-to="biz"], .ro-biz [data-act="nopos-refind"],

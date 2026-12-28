@@ -110,7 +110,7 @@ window.OR = (() => {
 
   /* ---------- 미리 보기 → 반영 ---------- */
   function plan(list) {
-    const nets = S.get().networks, bizs = S.get().businesses;
+    const nets = S.get().networks.filter(n => S.isHere(n) || S.isHome(n)), bizs = S.get().businesses.filter(S.isHere);
     return list.map(x => {
       const k = U.orgKey(x.name);
       const ex = nets.find(n => U.orgKey(n.name) === k);
@@ -145,6 +145,7 @@ window.OR = (() => {
       return { id: r.match, category: r.category, info: { ...(n.info || {}), ...r.info }, ...(n.address ? {} : { address: r.address }), ...(n.phone ? {} : { phone: r.phone }), ...(r.note && !(n.memo || '').includes(r.note) ? { memo: [n.memo, r.note].filter(Boolean).join('\n') } : {}) };
     });
     if (patches.length) S.putMany('net', patches);
+    patches.forEach(p => S.claim('net', S.find('net', p.id)));
     // 주소로 지도 위치 찾기 (서버 부담을 줄이려고 1초에 한 곳씩)
     const queue = [...added, ...patches.map(p => S.find('net', p.id))].filter(n => n && n.address && (n.lat == null || n.approx)).map(n => n.id);
     (async () => { for (const id of queue) { await S.refine('net', id); await new Promise(r => setTimeout(r, 1100)); } })();

@@ -15,7 +15,7 @@ window.FM = (() => {
   function search(q) {
     if (!q.trim()) return [];
     const v = S.view();
-    const biz = v.businesses.concat(S.get().businesses.filter(b => S.isPending(b) && !v.businesses.includes(b)))
+    const biz = v.businesses.concat(S.get().businesses.filter(b => S.isPending(b) && S.isHere(b) && !v.businesses.includes(b)))
       .filter(b => U.match(q, b.name, b.address, b.phone, b.area)).map(x => ({ kind: 'biz', x }));
     const net = v.networks.filter(n => U.match(q, n.name, n.address, n.phone, n.area)).map(x => ({ kind: 'net', x }));
     const cards = v.cards.filter(c => U.match(q, c.name, c.org, c.mobile)).map(c => { const t = c.linkId && find(c.linkType, c.linkId); return t ? { kind: c.linkType, x: t, via: c.name } : null; }).filter(Boolean);
@@ -92,7 +92,7 @@ window.FM = (() => {
   function addHtml(kind, x, name) {
     return `<form class="fm-add" data-form="fm-add" data-kind="${kind || ''}" data-id="${x ? x.id : ''}" autocomplete="off">
       ${x ? '' : `<label>어디에 연락했나요?<input class="input" name="name" list="fmBizList" value="${e(name || '')}" placeholder="사업체 이름" required></label>
-        <datalist id="fmBizList">${S.get().businesses.map(b => `<option value="${e(b.name)}">`).join('')}</datalist>`}
+        <datalist id="fmBizList">${S.get().businesses.filter(S.isHere).map(b => `<option value="${e(b.name)}">`).join('')}</datalist>`}
       <div class="fm-types" role="radiogroup" aria-label="방식">${TYPES.map(t => `<button type="button" class="chip ${ui.type === t ? 'on' : ''}" data-act="fm-type" data-t="${t}" role="radio" aria-checked="${ui.type === t}">${t}</button>`).join('')}</div>
       <label>무슨 이야기를 했나요? <span class="sub">키보드의 🎤로 말해도 돼요</span><textarea class="textarea" name="content" rows="3" placeholder="예: 인사담당 김 과장 면담. 12월 채용 계획 있음, 이력서 보내기로"></textarea></label>
       <div class="fm-add-row"><label>담당자<input class="input" name="contactName" placeholder="예: 김재윤 부장"></label>

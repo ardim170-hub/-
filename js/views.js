@@ -38,6 +38,7 @@ window.V = (() => {
   };
   const ui = {
     dataTab: 'people',
+    overview: { sec: '', q: '', all: false },
     biz: { stage: '전체', q: '', area: '', industry: '', mandatory: false, dup: false, prog: '', sort: 'recent', period: 'all', month: U.today().slice(0, 7) },
     net: { cat: '전체', q: '', status: '', dup: false },
     cards: { q: '', link: 'all', sort: 'recent', idx: '', dup: false, of: null },
@@ -138,6 +139,91 @@ window.V = (() => {
       </details>`;
   }
 
+  /* ================= 종합 사업체 대시보드 (현장중심 + 고용공단) ================= */
+  const mapProgs = () => D.PROGRAMS.filter(p => p.map);
+  const secKeys = x => S.programsOf(x).filter(k => mapProgs().some(p => p.key === k));
+  const secBadges = x => secKeys(x).map(k => `<span class="badge sec-badge sec-${D.PROGRAM[k].sec}">${e(D.PROGRAM[k].label)}</span>`).join(' ') || '<span class="badge warn">구분 미지정</span>';
+  /** 어느 구역에도 안 들어가는 사업체·기관 (우리 복지관은 모든 지도에 나오므로 뺀다) */
+  const noSection = () => {
+    const v = S.view('all');
+    return [...v.businesses.map(x => ['biz', x]), ...v.networks.filter(n => !S.isHome(n)).map(x => ['net', x])].filter(([, x]) => !secKeys(x).length);
+  };
+  function overviewPage() {
+    const all = S.view('all'), st = S.stats(all);
+    const secs = mapProgs().map(p => ({ p, sec: p.sec, v: S.view('p:' + p.key) })).map(x => ({ ...x, st: S.stats(x.v) }));
+    const kpi = (label, value, unit, foot, tone) => `<a class="kpi tone-${tone}" href="#/map"><div class="kpi-label">${label}</div><div class="kpi-value">${U.num(value)}<small>${unit}</small></div><div class="kpi-foot">${foot}</div></a>`;
+    const split = k => secs.map(x => `${e(x.p.label)} ${U.num(x.st[k])}`).join(' · ');
+    const none = noSection();
+    return `
+      <div class="page-head"><div><h1 class="page-title">종합 사업체 대시보드</h1><div class="page-desc">${U.dateKo(U.today())} · 현장중심·고용공단 사업체를 함께 봐요</div></div></div>
+      <section class="panel kpis ov-kpis" aria-label="전체 현황">
+        ${kpi('전체 사업체', st.total, '곳', split('total'), 'biz')}
+        ${kpi('진행 중', st.active, '곳', split('active'), 'biz')}
+        ${kpi('채용 연계', st.placedPeople, '명', split('placedPeople'), 'placed')}
+        ${kpi('이번 달 발굴', st.newThisMonth, '곳', split('newThisMonth'), 'card')}
+        ${kpi('네트워크 기관', st.netTotal, '곳', split('netTotal'), 'net')}
+      </section>
+      <div class="ov-secs">
+        ${secs.map(x => {
+          const max = Math.max(1, ...D.STAGES.map(s => x.st.byStage[s.key] || 0));
+          return `<section class="panel panel-pad ov-sec sec-${x.sec}">
+          <div class="section-head"><h2 class="section-title">${e(x.p.label)}</h2><span class="sub">${e(x.p.key === '장애인개발원' ? '한국장애인개발원' : '한국장애인고용공단')}</span></div>
+          <p class="ov-num"><b class="num">${U.num(x.st.total)}</b>곳 · 채용 연계 <b class="num">${U.num(x.st.placedPeople)}</b>명 · 기관 <b class="num">${U.num(x.st.netTotal)}</b>곳</p>
+          <div class="pipeline">${D.STAGES.map(s => `<div class="pipe-row" data-act="ov-go" data-sec="${x.sec}" data-to="biz" data-stage="${s.key}" style="--c:${s.color}"><span>${s.key}</span><span class="pipe-bar"><span style="width:${Math.round((x.st.byStage[s.key] || 0) / max * 100)}%"></span></span><span class="n">${x.st.byStage[s.key] || 0}</span></div>`).join('')}</div>
+          <div class="inline ov-go"><button class="btn btn-sm btn-primary" type="button" data-act="ov-go" data-sec="${x.sec}" data-to="biz">${e(x.p.label)} 사업체 보기</button><button class="btn btn-sm" type="button" data-act="ov-go" data-sec="${x.sec}" data-to="map">지도</button></div>
+        </section>`; }).join('')}
+      </div>
+      ${none.length ? `<section class="panel panel-pad ov-none">
+        <div class="section-head"><h2 class="section-title">구분이 정해지지 않은 곳 <b class="num">${none.length}</b></h2></div>
+        <p class="sub">현장중심·고용공단 탭 어디에도 안 보이는 곳이에요. 어느 쪽인지 정해 주세요.</p>
+        <ul class="ov-none-list">${none.slice(0, 30).map(([k, x]) => `<li><span class="ov-none-name"><b class="link" data-act="open" data-kind="${k}" data-id="${x.id}">${e(x.name)}</b> <span class="meta">${k === 'biz' ? '사업체' : '기관'}${x.staff ? ' · ' + e(x.staff) : ''}</span></span><span class="inline">${mapProgs().map(p => `<button class="btn btn-sm" type="button" data-act="biz-sec" data-kind="${k}" data-id="${x.id}" data-sec="${p.key}">${e(p.label)}</button>`).join('')}</span></li>`).join('')}</ul>
+        ${none.length > 30 ? `<p class="sub">나머지 ${none.length - 30}곳은 위에서 정하면 이어서 나와요.</p>` : ''}
+      </section>` : ''}
+      <section class="panel ov-all">
+        <div class="panel-pad ov-bar">
+          <h2 class="section-title">전체 사업체</h2>
+          <div class="chips" id="ovChips">${ovChips()}</div>
+          <input class="input" id="ovQ" type="search" placeholder="사업체명·직무·지역·담당" value="${e(ui.overview.q)}" aria-label="전체 사업체 검색">
+        </div>
+        <div id="ovList">${overviewList()}</div>
+      </section>
+      <section class="panel panel-pad">
+        <div class="section-head"><h2 class="section-title">월별 신규 발굴 <span class="sub">구역별</span></h2>
+          <div class="legend">${secs.map(x => `<span class="sec-${x.sec}"><i></i>${e(x.p.label)}</span>`).join('')}</div></div>
+        <div class="chart">${bySection(secs)}</div>
+      </section>`;
+  }
+  /** 월별 신규 발굴을 구역 색 막대 두 개로 */
+  function bySection(secs) {
+    const data = secs.map(x => S.monthly(x.v));
+    const months = data[0].map((m, i) => Object.fromEntries([['label', m.label], ...secs.map((x, k) => [x.sec, data[k][i].discovered])]));
+    return chart(months, secs.map(x => ({ k: x.sec, c: `var(--sec-${x.sec})`, l: x.p.label })));
+  }
+  function ovChips() {
+    const list = S.view('all').businesses, f = ui.overview;
+    const items = [['', '전체', list.length], ...mapProgs().map(p => [p.key, p.label, list.filter(b => secKeys(b).includes(p.key)).length])];
+    const none = list.filter(b => !secKeys(b).length).length;
+    if (none) items.push(['none', '미지정', none]);
+    return items.map(([k, l, n]) => `<button type="button" class="chip ${f.sec === k ? 'on' : ''}" data-act="ov-filter" data-sec="${k}" aria-pressed="${f.sec === k}">${e(l)}<span class="n">${n}</span></button>`).join('');
+  }
+  function overviewList() {
+    const f = ui.overview;
+    const rows = S.view('all').businesses.filter(b => (!f.sec || (f.sec === 'none' ? !secKeys(b).length : secKeys(b).includes(f.sec))) && (!f.q || U.match(f.q, b.name, b.industry, b.jobs, b.area, b.address, b.staff)))
+      .sort((a, b) => String(b.discoveredAt || '').localeCompare(String(a.discoveredAt || '')));
+    if (!rows.length) return '<div class="empty"><strong>보여 줄 사업체가 없어요</strong>검색어나 구분을 바꿔 보세요.</div>';
+    const shown = f.all ? rows : rows.slice(0, 20);
+    return `<div class="table-wrap has-mobile"><table class="tbl">
+        <thead><tr><th>사업체</th><th>구분</th><th>단계</th><th>발굴일</th><th>지역</th><th>우리 담당</th><th class="r">채용</th></tr></thead>
+        <tbody>${shown.map(b => `<tr data-act="open" data-kind="biz" data-id="${b.id}"><td><div class="name">${U.hl(b.name, f.q)}</div><div class="meta">${e(b.industry || '')}</div></td><td>${secBadges(b)}</td><td>${stageBadge(b.stage)}</td><td class="nowrap num">${b.discoveredAt ? U.dateDot(b.discoveredAt) : '-'}</td><td>${e(b.area || '')}</td><td class="nowrap">${e(b.staff || '')}</td><td class="r">${b.placements ? `<b>${b.placements}명</b>` : '<span class="meta">-</span>'}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <div class="mlist">${shown.map(b => `<div class="mrow" data-act="open" data-kind="biz" data-id="${b.id}"><div class="mrow-top"><span class="name">${U.hl(b.name, f.q)}</span>${secBadges(b)}</div><div class="meta">${e(b.stage)} · ${e(b.area || '')} · ${e(b.staff || '')}${b.discoveredAt ? ' · ' + U.dateDot(b.discoveredAt) + ' 발굴' : ''}</div></div>`).join('')}</div>
+      <div class="list-count num">${shown.length}곳 표시 · 모두 ${rows.length}곳${rows.length > shown.length || f.all ? ` <button type="button" class="btn btn-ghost btn-sm" data-act="ov-more">${f.all ? '20곳만 보기' : '모두 보기'}</button>` : ''}</div>`;
+  }
+  function bindOverview() {
+    const q = document.getElementById('ovQ');
+    if (q) q.addEventListener('input', U.debounce(() => { ui.overview.q = q.value.trim(); document.getElementById('ovList').innerHTML = overviewList(); }, 120));
+  }
+
   /** 대시보드 달력: 날짜를 누르면 그날 일정을 바로 아래에 보여준다 */
   function dashCal() {
     const f = ui.dash;
@@ -160,9 +246,9 @@ window.V = (() => {
   }
 
   function staffPanel() {
-    const ss = S.staffStats();
-    // 구역(현장중심·고용공단) 안에서는 그 구역 직원만, 합계도 그 구역만
+    // 구역(현장중심·고용공단) 안에서는 그 구역 직원·그 구역 사업체만
     const sc = S.getScope(), prog = sc.startsWith('p:') ? sc.slice(2) : sc.startsWith('s:') ? S.programOf(sc.slice(2)) : '';
+    const ss = S.staffStats(sc.startsWith('p:') ? prog : '');
     if (prog) { ss.groups = ss.groups.filter(g => g.key === prog); ss.total = ss.groups[0] ? ss.groups[0].total : { biz: 0, active: 0, placed: 0, net: 0, actsMonth: 0 }; ss.orphan = 0; }
     const row = (label, r, cls = '', act = '') => `<tr class="${cls}" ${act}><td>${label}</td><td class="r">${r.biz}</td><td class="r">${r.active}</td><td class="r"><b>${r.placed}</b><span class="meta">명</span></td><td class="r">${r.net}</td><td class="r">${r.actsMonth}</td></tr>`;
     return `<section class="panel panel-pad">
@@ -178,20 +264,22 @@ window.V = (() => {
     </section>`;
   }
 
-  function chart(months) {
+  const CHART_DEF = [{ k: 'discovered', c: 'var(--accent)', l: '신규 발굴' }, { k: 'placed', c: 'var(--success)', l: '채용연계' }];
+  function chart(months, series = CHART_DEF) {
+    const [a, b] = series;
     const W = 640, H = 210, L = 30, R = 8, T = 16, B = 26;
-    const max = Math.max(1, ...months.map(m => Math.max(m.discovered, m.placed)));
+    const max = Math.max(1, ...months.map(m => Math.max(m[a.k], m[b.k])));
     const top = Math.max(2, Math.ceil(max / 2) * 2);
     const y = v => T + (H - T - B) * (1 - v / top);
     const gw = (W - L - R) / months.length;
     const bw = Math.min(14, gw / 3.2);
     const ticks = [0, top / 2, top];
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 12개월 신규 발굴 사업체 수와 채용연계 건수">
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 12개월 ${e(a.l)}·${e(b.l)}">
       ${ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end">${t}</text>`).join('')}
       ${months.map((m, i) => {
         const cx = L + gw * i + gw / 2;
         const bar = (v, x, c, label) => v ? `<rect x="${x}" y="${y(v)}" width="${bw}" height="${y(0) - y(v)}" rx="2" fill="${c}"><title>${m.label} ${label} ${v}</title></rect><text x="${x + bw / 2}" y="${y(v) - 4}" text-anchor="middle" style="fill:var(--text);font-weight:600">${v}</text>` : '';
-        return `${bar(m.discovered, cx - bw - 1, 'var(--accent)', '신규 발굴')}${bar(m.placed, cx + 1, 'var(--success)', '채용연계')}
+        return `${bar(m[a.k], cx - bw - 1, a.c, a.l)}${bar(m[b.k], cx + 1, b.c, b.l)}
           <text x="${cx}" y="${H - 8}" text-anchor="middle" ${i === months.length - 1 ? 'style="fill:var(--text);font-weight:700"' : ''}>${m.label}</text>`;
       }).join('')}
     </svg>`;
@@ -427,7 +515,7 @@ window.V = (() => {
             </details>
             <button type="button" class="btn btn-sm btn-add ${f.addMode ? 'on' : ''}" data-act="map-addmode" id="mapAddBtn" title="지도에서 자리를 찍어 새 사업체·기관 등록 (오른쪽 클릭도 돼요)">${f.addMode ? '✓ 추가할 곳을 찍으세요' : '＋ 여기에 추가'}</button>
             <button type="button" class="btn btn-sm btn-pick ${f.pick ? 'on' : ''}" data-act="route-pick" id="routePickBtn" aria-pressed="${!!f.pick}">${f.pick ? '✓ 두 곳 찍는 중' : '' + I.map + ' 두 곳 찍어 길찾기'}</button>
-            ${S.view().networks.some(n => S.isHome(n) && M.hasPos(n)) ? '' : `<button class="btn btn-sm" type="button" data-act="home-add">★ 복지관 위치 등록</button>`}
+            ${S.get().networks.some(n => S.isHome(n) && M.hasPos(n)) ? '' : `<button class="btn btn-sm" type="button" data-act="home-add">★ 복지관 위치 등록</button>`}
           </div>
           <div class="map-canvas">
             <div class="map-box" id="bigMap"></div>
@@ -489,8 +577,8 @@ window.V = (() => {
     const st = S.view();
     const items = [];
     if (f.biz && S.can('biz', 1)) st.businesses.filter(b => f.stages.has(b.stage)).forEach(b => items.push({ kind: 'biz', x: b }));
-    // 우리 복지관(금색 별)은 기준점이라 네트워크를 꺼도, 구·검색으로 걸러도 늘 보인다
-    st.networks.forEach(n => { if ((f.net && S.can('network', 1)) || S.isHome(n)) items.push({ kind: 'net', x: n, home: S.isHome(n) }); });
+    // 우리 복지관(금색 별)은 기준점이라 네트워크를 꺼도, 구·검색으로 걸러도, 어느 구역 지도에서도 늘 보인다
+    [...st.networks, ...S.get().networks.filter(n => S.isHome(n) && !st.networks.includes(n))].forEach(n => { if ((f.net && S.can('network', 1)) || S.isHome(n)) items.push({ kind: 'net', x: n, home: S.isHome(n) }); });
     return items.filter(({ kind, x, home }) => home || ((!f.prog || kind === 'card' || S.programsOf(x).includes(f.prog)) && (!f.gu || D.guOf(x.area) === f.gu) && U.match(f.q, x.name, x.org, x.area, D.guOf(x.area), x.industry, x.category)))
       .map(it => ({ ...it, month: it.kind === 'biz' && inMonth(it.x, f.month) }));
   }
@@ -1423,5 +1511,5 @@ window.V = (() => {
     });
   }
 
-  return { isOut, permBase, permOf, staffColor, staffDot, accName, accNames, idLabel, I, ui, HUB, hubTabsInner, perfPage, perfResults, perfTsv, dashCal, monthLabel, linkRow, SEARCH_SITES, bizLine, inPeriod, inArea, areaOptions, progBadge, staffRow, dashboard, bizPage, bizResults, netPage, netResults, mapPage, mapItems, mapList, mapFolder, routePanel, routeEnd, soloBar, accRows, schedPage, evList, calendar, dataPage, detailBiz, detailNet, detailCard, drHead, stageBadge, opts };
+  return { isOut, permBase, permOf, staffColor, staffDot, accName, accNames, idLabel, I, ui, HUB, hubTabsInner, perfPage, perfResults, perfTsv, dashCal, monthLabel, linkRow, SEARCH_SITES, bizLine, inPeriod, inArea, areaOptions, progBadge, staffRow, dashboard, overviewPage, overviewList, ovChips, bindOverview, bizPage, bizResults, netPage, netResults, mapPage, mapItems, mapList, mapFolder, routePanel, routeEnd, soloBar, accRows, schedPage, evList, calendar, dataPage, detailBiz, detailNet, detailCard, drHead, stageBadge, opts };
 })();

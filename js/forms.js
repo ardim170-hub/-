@@ -15,9 +15,10 @@ window.F = (() => {
   function linkOptions(value) {
     const st = S.get();
     const byName = (a, b) => a.name.replace(/^\(주\)/, '').localeCompare(b.name.replace(/^\(주\)/, ''), 'ko');
+    const here = (kind, x) => S.inSection(x) || value === `${kind}:${x.id}` || (kind === 'net' && S.isHome(x));
     return `<option value="">연결 안 함</option>
-      <optgroup label="사업체 개발">${[...st.businesses].sort(byName).map(b => `<option value="biz:${b.id}" ${value === 'biz:' + b.id ? 'selected' : ''}>${e(b.name)} (${e(b.stage)})</option>`).join('')}</optgroup>
-      <optgroup label="네트워크">${[...st.networks].sort(byName).map(n => `<option value="net:${n.id}" ${value === 'net:' + n.id ? 'selected' : ''}>${e(n.name)}</option>`).join('')}</optgroup>`;
+      <optgroup label="사업체 개발">${st.businesses.filter(b => here('biz', b)).sort(byName).map(b => `<option value="biz:${b.id}" ${value === 'biz:' + b.id ? 'selected' : ''}>${e(b.name)} (${e(b.stage)})</option>`).join('')}</optgroup>
+      <optgroup label="네트워크">${st.networks.filter(n => here('net', n)).sort(byName).map(n => `<option value="net:${n.id}" ${value === 'net:' + n.id ? 'selected' : ''}>${e(n.name)}</option>`).join('')}</optgroup>`;
   }
 
   function locationSection(x) {
@@ -65,6 +66,7 @@ window.F = (() => {
     const srcSel = `<select class="select" id="f_source" name="source">${V.opts([...new Set([...D.SOURCES, ...(x.source ? [x.source] : [])])], x.source, '선택')}</select>`;
     const body = quick ? `
         <div class="fsec quick-sec"><h3>간단 등록 <span class="sub">이것만 쓰면 사업체·담당자·지도에 한 번에 들어가요</span></h3><div class="frow">
+          ${secPick(x, true)}
           ${field('사업체명', inp('name', x.name, 'required autocomplete="off"'), { req: true, full: true, name: 'name', for: 'f_name' })}
           ${field('개발 사이트', srcSel, { for: 'f_source', hint: '어디서 찾은 사업체인지 (고용24, 알바몬 등)' })}
           ${field('담당자 이름', inp('cName', preset.cName, 'autocomplete="off" placeholder="예: 홍길동"'), { for: 'f_cName', hint: '쓰면 담당자로 함께 저장돼요' })}
@@ -99,10 +101,10 @@ window.F = (() => {
         <div class="fsec"><h3>운영 정보</h3><div class="frow">
           ${field('발굴일', inp('discoveredAt', x.discoveredAt, 'type="date"'), { for: 'f_discoveredAt' })}
           ${field('담당 직원', staffSel(x.staff), { for: 'f_staff' })}
-          ${progPick(x)}
         </div></div>
         </details>` : `
         <div class="fsec"><h3>기본 정보</h3><div class="frow">
+          ${secPick(x, false)}
           ${field('사업체명', inp('name', x.name, 'required autocomplete="off"'), { req: true, full: true, name: 'name', for: 'f_name' })}
           ${field('업종', `<input class="input" id="f_industry" name="industry" list="indList" value="${e(x.industry || '')}"><datalist id="indList">${D.INDUSTRY_LIST.map(i => `<option value="${e(i)}">`).join('')}</datalist>`, { for: 'f_industry' })}
           ${field('상시근로자 수', inp('employees', x.employees || '', 'type="number" min="0" inputmode="numeric"'), { for: 'f_employees', hint: '50명 이상이면 장애인 의무고용 대상(3.1%)으로 표시됩니다.' })}
@@ -130,7 +132,6 @@ window.F = (() => {
           ${field('발굴 경로', sel('source', D.SOURCES, x.source, '선택'), { for: 'f_source' })}
           ${field('발굴일', inp('discoveredAt', x.discoveredAt, 'type="date"'), { for: 'f_discoveredAt' })}
           ${field('담당 직원', staffSel(x.staff), { for: 'f_staff' })}
-          ${progPick(x)}
           ${field('메모', ta('memo', x.memo, 'rows="3" placeholder="예: 인사팀장 통화는 오후 2시 이후"'), { full: true, for: 'f_memo' })}
         </div></div>
 `;
@@ -141,8 +142,26 @@ window.F = (() => {
     };
   }
 
-  /** 어느 사업 지도에 나올지 (여러 개 가능). 아무것도 안 고르면 담당 직원의 소속 사업을 따른다 */
-  const progPick = x => field('사업 구분 (지도)', `<div class="prog-pick">${D.PROGRAMS.filter(p => p.map).map(p => `<label class="prog-opt" style="--c:${p.hex}"><input type="checkbox" name="programs" value="${U.esc(p.key)}" ${(x.programs || []).includes(p.key) ? 'checked' : ''}><span>${U.esc(p.map)}</span></label>`).join('')}</div>`, { full: true, hint: '고른 사업의 지도에 나와요. 비워 두면 담당 직원의 소속 사업 지도에 나와요.' });
+  /** 사업 구분: 현장중심·고용공단 탭에서 새로 등록하면 그 구역으로 정해진다. 종합 화면에서 등록하거나 고칠 때만 고른다 */
+  const mapProgs = () => D.PROGRAMS.filter(p => p.map);
+  function secPick(x, isNew) {
+    const sec = S.getSection();
+    if (isNew && sec) {
+      const p = D.PROGRAM[sec];
+      return field('사업 구분', `<div><p class="sec-fixed sec-${p.sec}"><span class="dot"></span><span><b>${e(p.label)}</b>에 등록해요</span><span class="sub">${e(p.label)} 탭에서만 보여요</span></p><input type="hidden" name="programs" value="${e(sec)}"></div>`, { full: true, name: 'programs' });
+    }
+    const cur = (isNew ? x.programs || [] : S.programsOf(x)).filter(k => mapProgs().some(p => p.key === k));
+    const val = cur.length > 1 ? 'both' : cur[0] || '';
+    const opt = (v, label, cls) => `<label class="prog-opt ${cls}"><input type="radio" name="programs" value="${e(v)}" ${val === v ? 'checked' : ''}><span>${e(label)}</span></label>`;
+    return field('사업 구분', `<div class="prog-pick">${mapProgs().map(p => opt(p.key, p.label, `sec-${p.sec}`)).join('')}${cur.length > 1 ? opt('both', '둘 다', 'sec-data') : ''}</div>`, { full: true, req: isNew, name: 'programs', hint: '고른 구역 탭(목록·지도)에서만 보여요.' });
+  }
+  /** 폼에서 고른 구분 */
+  const readProgs = form => {
+    const h = form.querySelector('input[type="hidden"][name="programs"]');
+    if (h) return [h.value];
+    const c = form.querySelector('input[name="programs"]:checked');
+    return !c ? [] : c.value === 'both' ? mapProgs().map(p => p.key) : [c.value];
+  };
 
   /* ---------- 네트워크 ---------- */
   function net(n, preset = {}) {
@@ -150,6 +169,7 @@ window.F = (() => {
     return {
       html: head(n ? '기관 정보 수정' : '네트워크 기관 등록') + `<div class="dr-body"><form class="form" id="entityForm" data-form="net" data-id="${n ? n.id : ''}" novalidate>
         <div class="fsec"><h3>기본 정보</h3><div class="frow">
+          ${secPick(x, !n)}
           ${field('기관명', inp('name', x.name, 'required autocomplete="off"'), { req: true, full: true, name: 'name', for: 'f_name' })}
           ${field('분류', `${inp('category', x.category, 'list="netCatList" autocomplete="off" placeholder="고르거나 직접 입력"')}${netCatList()}`, { for: 'f_category', hint: '예: 정신건강복지센터. 목록에 없으면 직접 쓰면 돼요.' })}
           ${field('관계 상태', sel('status', D.NET_STATUS, x.status), { for: 'f_status' })}
@@ -161,7 +181,6 @@ window.F = (() => {
           ${field('홍보 방식', inp('promo', x.promo, 'placeholder="예: 리플릿 비치, 소식지 게재, SNS 공동 홍보"'), { full: true, for: 'f_promo' })}
           ${field('협력 시작일', inp('since', x.since, 'type="date"'), { for: 'f_since' })}
           ${field('담당 직원', staffSel(x.staff), { for: 'f_staff' })}
-          ${progPick(x)}
           ${field('메모', ta('memo', x.memo, 'rows="3"'), { full: true, for: 'f_memo' })}
         </div></div>
       </form></div>` + foot(n ? '저장' : '등록'),
@@ -241,14 +260,22 @@ window.F = (() => {
     const need = (k, msg) => { if (!String(fd[k] || '').trim()) errs.push([k, msg]); };
     let obj, extra = null;
     const pos = () => ({ lat: fd.lat ? +fd.lat : null, lng: fd.lng ? +fd.lng : null, approx: !!fd.approx });
+    // 사업 구분: 새로 등록할 때는 꼭 정해야 하고, 고칠 때 고른 것이 없으면 그대로 둔다
+    const sectionOf = o => {
+      const pr = readProgs(form);
+      if (pr.length || !form.dataset.id) o.programs = pr;
+      if (!pr.length && !form.dataset.id && form.querySelector('input[name="programs"]')) errs.push(['programs', '현장중심인지 고용공단인지 골라 주세요.']);
+    };
     if (kind === 'biz') {
       need('name', '사업체명을 입력하세요.');
       const cn = (fd.cName || '').trim(), cp = (fd.cPhone || '').trim();
       if (!form.dataset.id && (cn || cp)) extra = { contact: { name: cn || '담당자', title: (fd.cTitle || '').trim(), phone: cp } };
-      obj = { name: fd.name.trim(), industry: fd.industry.trim(), employees: fd.employees ? +fd.employees : 0, bizNo: fd.bizNo.trim(), ceo: fd.ceo.trim(), phone: fd.phone.trim(), homepage: fd.homepage.trim(), welfare: fd.welfare.trim(), progress: fd.progress, support: [...form.querySelectorAll('[name=support]:checked')].map(c => c.value), programs: [...form.querySelectorAll('[name=programs]:checked')].map(c => c.value), research: fd.research.trim(), researchAt: fd.researchAt || (fd.research.trim() ? U.today() : ''), address: fd.address.trim(), area: fd.area, ...pos(), stage: fd.stage, placements: fd.placements ? +fd.placements : 0, jobs: fd.jobs.trim(), workConditions: fd.workConditions.trim(), accessibility: fd.accessibility.trim(), source: fd.source, discoveredAt: fd.discoveredAt, staff: fd.staff, memo: fd.memo.trim() };
+      obj = { name: fd.name.trim(), industry: fd.industry.trim(), employees: fd.employees ? +fd.employees : 0, bizNo: fd.bizNo.trim(), ceo: fd.ceo.trim(), phone: fd.phone.trim(), homepage: fd.homepage.trim(), welfare: fd.welfare.trim(), progress: fd.progress, support: [...form.querySelectorAll('[name=support]:checked')].map(c => c.value), research: fd.research.trim(), researchAt: fd.researchAt || (fd.research.trim() ? U.today() : ''), address: fd.address.trim(), area: fd.area, ...pos(), stage: fd.stage, placements: fd.placements ? +fd.placements : 0, jobs: fd.jobs.trim(), workConditions: fd.workConditions.trim(), accessibility: fd.accessibility.trim(), source: fd.source, discoveredAt: fd.discoveredAt, staff: fd.staff, memo: fd.memo.trim() };
+      sectionOf(obj);
     } else if (kind === 'net') {
       need('name', '기관명을 입력하세요.');
-      obj = { name: fd.name.trim(), category: fd.category, status: fd.status, phone: (fd.phone || '').trim(), address: fd.address.trim(), area: fd.area, ...pos(), relation: fd.relation.trim(), promo: fd.promo.trim(), since: fd.since, staff: fd.staff, memo: fd.memo.trim(), programs: [...form.querySelectorAll('[name=programs]:checked')].map(c => c.value) };
+      obj = { name: fd.name.trim(), category: fd.category, status: fd.status, phone: (fd.phone || '').trim(), address: fd.address.trim(), area: fd.area, ...pos(), relation: fd.relation.trim(), promo: fd.promo.trim(), since: fd.since, staff: fd.staff, memo: fd.memo.trim() };
+      sectionOf(obj);
     } else if (kind === 'card') {
       need('name', '이름을 입력하세요.');
       if (!form.dataset.id) need('link', '어느 사업체·기관의 담당자인지 골라 주세요.');

@@ -999,6 +999,7 @@ label.field .textarea { width: 100%; }
 .me-quick select { font: inherit; font-size: 12px; font-weight: 700; color: var(--text); border: 1px solid var(--line); border-radius: 0; padding: 1px 4px; background: var(--surface); }
 
 /* ---------- 메뉴 권한: 보기만(ro-) · 삭제 불가(nodel-) 인 버튼 숨기기 (동작은 app.js·서버에서도 막음) ---------- */
+.ro-biz [data-act="biz-sec"][data-kind="biz"], .ro-network [data-act="biz-sec"][data-kind="net"],
 .ro-biz [data-act="new-biz"], .ro-biz [data-act="biz-upload"], .ro-biz [data-act="edit"][data-kind="biz"], .ro-biz [data-act="edit-loc"][data-kind="biz"],
 .ro-biz [data-act="stage-set"], .ro-biz [data-act="sup-toggle"], .ro-biz [data-act="edit-research"], .ro-biz [data-act="ai-research"], .ro-biz [data-act="ai-summary"],
 .ro-biz [data-act="sv-biz-edit"], .ro-biz [data-act="sv-job-edit"], .ro-biz [data-act="sv-clear"], .ro-biz form.quick-log[data-kind="biz"], .ro-biz [data-act="triage"][data-to="biz"], .ro-biz [data-act="nopos-refind"],
@@ -2676,5 +2677,38 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 #drawerInner[data-tone]:not([data-tone=""]) .dr-head { background: var(--surface); border-top-width: 4px; }
 em, i { font-style: normal; }
 
-:root { --css-ver: "2026.12.28 08:40"; }
+/* ---------- 상단 첫 칸: 종합 사업체 대시보드 ---------- */
+.sec-all { --c: #2F7D4F; }
+:root { --sec-field: #F39800; --sec-emp: #2F7FE0; }
+body[data-sec="all"] { --sc: #2F7D4F; --ss: #E8F4EC; --si: #1F5C39; }
+body[data-sec="all"][data-route] { --pc: var(--sc); --ps: var(--ss); --pi: var(--si); --accent: var(--si); --accent-soft: var(--ss); }
+/* 구분 표시 */
+.sec-badge { background: color-mix(in srgb, var(--c) 13%, #fff); color: color-mix(in srgb, var(--c) 68%, #000); border: 1px solid color-mix(in srgb, var(--c) 38%, transparent); white-space: nowrap; }
+.sec-fixed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 9px 12px; border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 9%, #fff); border-radius: 8px; font-size: 14px; }
+.sec-fixed .dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.sec-fixed .sub { margin-left: auto; }
+/* 종합 대시보드 */
+.kpis.ov-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ov-secs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
+.ov-sec { border-top: 3px solid var(--c); --pc: var(--c); --pi: color-mix(in srgb, var(--c) 68%, #000); }
+.ov-num { margin: 0 0 14px; font-size: 14px; color: var(--text-2); }
+.ov-num b { font-size: 24px; color: var(--text); margin-right: 1px; }
+.ov-go { margin-top: 14px; flex-wrap: wrap; }
+.ov-none, .ov-all { margin-bottom: 18px; }
+.ov-none-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.ov-none-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.ov-none-list li:last-child { border-bottom: 0; }
+.ov-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ov-bar .section-title { margin: 0 4px 0 0; }
+.ov-bar .input { margin-left: auto; max-width: 260px; }
+/* 종합·데이터 관리에서는 파일 일괄 등록을 숨긴다 (구역 탭에서 해야 구분이 정해진다) */
+body[data-sec="all"] #quickMenu [data-act="biz-upload"], body[data-sec="data"] #quickMenu [data-act="biz-upload"] { display: none; }
+@media (max-width: 1100px) { .kpis.ov-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .ov-secs { grid-template-columns: minmax(0, 1fr); } .ov-bar .input { margin-left: 0; max-width: none; } }
+@media (max-width: 720px) {
+  .kpis.ov-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ov-kpis .kpi:last-child { grid-column: 1 / -1; }
+}
+
+:root { --css-ver: "2026.12.28 10:08"; }
 </style>
