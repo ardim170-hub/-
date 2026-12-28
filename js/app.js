@@ -24,7 +24,7 @@ window.App = (() => {
     ['t-import', '서류 파일로 입력', 'folder'],
     ['t-report', '월별 계획·결과보고', 'perf'],
     ['t-eval', '직업평가 기록지', 'user'],
-    ['outreach', '홍보·방문처', 'map', () => OR.targets().length || ''],
+    ['outreach', '홍보·방문처', 'send', () => OR.targets().length || ''],
     ['data', '데이터 관리', 'data'],
     ['purchase', '구매·지출', 'cart'],
     // 데이터 관리 수납함: 왼쪽 메뉴 5칸
@@ -36,9 +36,9 @@ window.App = (() => {
   ];
   /* 상단 사업 구역: 고른 구역에 필요한 기능만 왼쪽에 보인다 */
   const SECS = [
-    { k: 'all', label: '종합 사업체 대시보드', prog: '', items: ['overview', 'map', 'network'], desc: '현장중심·고용공단 사업체와 함께 쓰는 기관' },
+    { k: 'all', label: '종합 사업체 대시보드', prog: '', items: ['overview', 'map', 'network', 'outreach'], desc: '현장중심·고용공단 사업체와 함께 쓰는 기관·홍보처' },
     { k: 'field', label: '현장중심', prog: '장애인개발원', items: ['dashboard', 'clients', 'biz', 'contacts', 'perf', 'purchase'],
-      hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz', 'outreach'], contacts: ['field', 'contacts'] }, desc: '현장중심직업재활센터 (한국장애인개발원) · 사업체 개발·연락·이용자·실적·홍보' },
+      hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz'], contacts: ['field', 'contacts'] }, desc: '현장중심직업재활센터 (한국장애인개발원) · 사업체 개발·연락·이용자·실적' },
     { k: 'emp', label: '고용공단', prog: '고용공단', items: ['dashboard', 'biz', 'contacts', 'perf'],
       hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz'], contacts: ['field', 'contacts'] }, desc: '고용지원사업 (한국장애인고용공단) · 사업체·연락·실적' },
     { k: 'tools', label: '업무도구', prog: '', items: ['t-hub', 't-counsel', 't-records', 't-match', 't-care', 't-place', 't-import', 't-report', 't-eval'], desc: '고용지원 업무판 · 직업평가 기록지 같은 업무 도구 모음' },
@@ -190,7 +190,7 @@ window.App = (() => {
     $('#sideNav').innerHTML = sec.items.filter(k => canSee(k)).map(k => { const [, l, ic] = byKey[k]; const hint = SEC_HINT[k] ? SEC_HINT[k]() : ''; return `<a href="#/${hrefOf(k)}" data-nav="${k}" data-tip="${U.esc(l)}" class="${n === k ? 'active' : ''}" ${n === k ? 'aria-current="page"' : ''}>${V.I[ic]}<span class="sn-t"><b>${l}</b>${hint ? `<small>${U.esc(hint)}</small>` : ''}</span></a>`; }).join('');
     const mItems = mobileItems(sec);
     const moreActive = !mItems.includes(n);
-    const SHORT = { overview: '종합', network: '기관', purchase: '구매', 't-hub': '업무판', 't-counsel': '상담', 't-records': '기록', 't-match': '매칭', empboard: '업무판', field: '현장', contacts: '현장', clients: '이용자', dashboard: '홈', biz: '사업체', map: '지도', schedule: '일정', perf: '실적', attend: '출석부', data: '데이터' };
+    const SHORT = { overview: '종합', network: '기관', outreach: '홍보', purchase: '구매', 't-hub': '업무판', 't-counsel': '상담', 't-records': '기록', 't-match': '매칭', empboard: '업무판', field: '현장', contacts: '현장', clients: '이용자', dashboard: '홈', biz: '사업체', map: '지도', schedule: '일정', perf: '실적', attend: '출석부', data: '데이터' };
     $('#bottomNav').innerHTML = mItems.map(k => `<a href="#/${hrefOf(k)}" class="${n === k ? 'active' : ''}">${V.I[byKey[k][2]]}${SHORT[k] || byKey[k][1]}</a>`).join('') +
       `<button type="button" class="${moreActive ? 'active' : ''}" data-act="more">${V.I.more}더보기</button>`;
     $('#sideFoot').innerHTML = `${U.esc(S.get().settings.orgName)}<br>${S.REMOTE ? '팀 공유 모드 · 구글 시트에 저장' : '이 브라우저에만 저장됩니다.'}<br><label class="me-quick">사용자 <select id="meQuick" aria-label="이 PC를 쓰는 사람">${S.staff().map(s => `<option ${s.name === S.me() ? 'selected' : ''}>${U.esc(s.name)}</option>`).join('')}</select></label><br><span class="num">버전 ${U.esc(window.APP_VERSION || '개발용')}</span>${appAccount()}`;
@@ -840,7 +840,7 @@ window.App = (() => {
   /* ---------- 현재 접속자 ---------- */
   const TAB_ID = Math.random().toString(36).slice(2);
   let online = [];
-  const PAGE_NAME = { overview: '종합 사업체 대시보드', purchase: '구매·지출', 't-hub': '업무판 홈', 't-counsel': '직업상담기록지', 't-records': '상담기록·이력서', 't-match': '취업 매칭', 't-care': '과정상담·사후관리', 't-place': '취업알선 결과', 't-import': '서류 파일로 입력', 't-report': '월별 계획·결과보고', 't-eval': '직업평가 기록지', empboard: '고용지원 업무판', empeval: '직업평가 기록지', field: '현장 모드', clients: '이용자', dashboard: '대시보드', biz: '사업체 개발', map: '지도', network: '네트워크', schedule: '일정', contacts: '연락이력', perf: '실적', attend: '출석부', data: '데이터 관리' };
+  const PAGE_NAME = { overview: '종합 사업체 대시보드', outreach: '홍보·방문처', purchase: '구매·지출', 't-hub': '업무판 홈', 't-counsel': '직업상담기록지', 't-records': '상담기록·이력서', 't-match': '취업 매칭', 't-care': '과정상담·사후관리', 't-place': '취업알선 결과', 't-import': '서류 파일로 입력', 't-report': '월별 계획·결과보고', 't-eval': '직업평가 기록지', empboard: '고용지원 업무판', empeval: '직업평가 기록지', field: '현장 모드', clients: '이용자', dashboard: '대시보드', biz: '사업체 개발', map: '지도', network: '네트워크', schedule: '일정', contacts: '연락이력', perf: '실적', attend: '출석부', data: '데이터 관리' };
   async function pingPresence() {
     if (!S.REMOTE) return;
     const r = await S.presence({ id: TAB_ID, name: S.me(), page: route() });
@@ -1761,9 +1761,8 @@ window.App = (() => {
       if (location.hash === '#/map') render(); else location.hash = '#/map';
     },
     'or-map': () => {
-      toAllMap();
       Object.assign(V.ui.map, { mode: 'ours', prog: '', gu: '', q: '', solo: null, biz: true, net: true, tab: 'or' });
-      render(); window.scrollTo(0, 0);
+      if (location.hash === '#/map') render(); else location.hash = '#/map';
     },
     'staff-clean': () => {
       // 현장중심(장애인개발원) 소속이 아닌 직원을 미리 골라 둔다

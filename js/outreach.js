@@ -170,7 +170,7 @@ window.OR = (() => {
     }).join('');
     return `
       <div class="page-head"><div><h1 class="page-title">홍보·방문처</h1><div class="page-desc">행정복지센터·직업재활시설·장애인단체·특수학교·임대아파트 등 홍보하러 갈 곳을 분류별로 모아 보고, 다녀온 날을 바로 기록해요.</div></div>
-        <div class="inline"><button class="btn btn-primary" type="button" data-act="new-net" data-kind="net" data-ncat="${e(ui.cat || '공공기관')}">＋ 홍보처 추가</button><button class="btn" type="button" data-act="or-file">기관 목록 엑셀 넣기</button><input type="file" id="orFile" accept=".xlsx,.xls" hidden><button class="btn" type="button" data-act="or-map">종합 지도에서 보기</button></div></div>
+        <div class="inline"><button class="btn btn-primary" type="button" data-act="new-net" data-kind="net" data-ncat="${e(ui.cat || '공공기관')}">＋ 홍보처 추가</button><button class="btn" type="button" data-act="or-file">기관 목록 엑셀 넣기</button><input type="file" id="orFile" accept=".xlsx,.xls" hidden><button class="btn" type="button" data-act="or-map">지도에서 보기</button></div></div>
       ${nets.length ? `<div class="or-cards"><button type="button" class="or-card ${!ui.cat ? 'on' : ''}" data-act="or-cat" data-cat=""><span class="or-card-t">전체</span><b class="num">${nets.length}<small>곳</small></b><span class="or-bar"><i style="width:${nets.length ? Math.round(nets.filter(visitedThisYear).length / nets.length * 100) : 0}%"></i></span><span class="or-card-s">올해 방문 <b class="num">${nets.filter(visitedThisYear).length}</b>곳</span></button>${cards}</div>
       <div class="toolbar"><input class="input" id="orQ" placeholder="이름·주소·읍면동으로 찾기" value="${e(ui.q)}" style="max-width:320px"><label class="check"><input type="checkbox" data-act="or-todo" ${ui.todo ? 'checked' : ''}>올해 아직 안 간 곳만</label></div>
       <div id="orList">${listHtml(nets)}</div>`
