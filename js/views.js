@@ -978,6 +978,7 @@ window.V = (() => {
       ${perfMonth(f)}
       <section class="panel panel-pad perf-input">
         <h2 class="section-title">실적 입력 <span class="sub">${e(def.big)} › ${e(def.mid)} · 넣으면 아래 실적표의 그 항목 칸에 한 줄 추가돼요</span></h2>
+        ${S.can('perf', 2) ? `<div class="pfi-cta"><button class="btn btn-primary" type="button" data-act="pfi-open">${I.folder} 파일로 여러 건 넣기</button><span class="sub">"직업상담 - 홍길동"처럼 파일 이름과 서류 내용을 읽어요. 현장중심·고용공단 한 번에.</span></div>` : ''}
         ${pros.length ? '' : `<div class="perf-nostaff">${I.alert} 이 구역(${e(def.mid)}) 담당자가 아직 없어서 실적을 넣을 수 없어요. 위 <b>담당자</b> 칸에 이름을 넣고 <b>+ 추가</b>를 누르면 바로 입력할 수 있어요.${S.isAdmin() ? '' : ' (담당자 추가는 관리자만 할 수 있어요)'}</div>`}
         <form class="perf-form" data-form="perf-add" autocomplete="off" ${pros.length ? '' : 'hidden'}>
           <label>사업날짜<input class="input" type="date" name="date" value="${f.lastDate && f.lastDate.startsWith(f.month) ? f.lastDate : f.month === U.today().slice(0, 7) ? U.today() : f.month + '-01'}" required></label>

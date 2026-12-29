@@ -126,7 +126,7 @@ window.App = (() => {
     'map-addmode': [['biz', 2]],
     'new-event': [['schedule', 2]], 'ev-import': [['schedule', 2]], 'edit-event': [['schedule', 2]], 'ev-toggle': [['schedule', 2]], 'ev-del': [['schedule', 3]],
     'ct-paste': [['contacts', 2]], 'ct-oc': [['contacts', 2]], 'ct-reg-form': [['contacts', 2]], 'ct-reg': [['contacts', 2]], 'ct-reg-all': [['contacts', 2]], 'ct-unreg': [['contacts', 2]], 'ct-file': [['contacts', 2]], 'ct-paste-commit': [['contacts', 2]], 'ct-url': [['contacts', 2]],
-    'perf-del': [['perf', 3]], 'org-sync': [['orgsync', 2]], 'org-sync-commit': [['orgsync', 2]], 'org-user-add': [['orgsync', 2]], 'org-dedupe': [['orgsync', 3]], 'cl-add': [['clients', 2]], 'cl-add-manual': [['clients', 2]], 'cl-stage': [['clients', 2]], 'fm-new': [['contacts', 2]], 'fm-add': [['contacts', 2]], 'cl-end': [['clients', 2]], 'cl-save': [['clients', 2]], 'cl-del': [['clients', 3]], 'org-item-send': [['orgsync', 2]], 'org-item-undo': [['orgsync', 3]], 'gl-save': [['perf', 2]], 'goal-save': [['perf', 2]], 'dp-mgr-save': [['perf', 2]], 'dp-mgr-add': [['perf', 2]], 'dp-mgr-del': [['perf', 3]], 'perf-fix-move': [['perf', 2]], 'perf-fix-del': [['perf', 3]], 'pt-add': [['perf', 2]], 'at-fill': [['attend', 2]], 'at-meta': [['attend', 2]], 'at-padd': [['attend', 2]], 'at-paste-commit': [['attend', 2]], 'at-pdel': [['attend', 3]], 'at-apply': [['attend', 2]], 'at-fill-one': [['attend', 2]], 'at-undo': [['attend', 2]], 'at-src-del': [['attend', 3]], 'at-month-clear': [['attend', 3]], 'at-import': [['attend', 2]], 'at-imp-commit': [['attend', 2]], 'at-pastetbl-read': [['attend', 2]],
+    'perf-del': [['perf', 3]], 'org-sync': [['orgsync', 2]], 'org-sync-commit': [['orgsync', 2]], 'org-user-add': [['orgsync', 2]], 'org-dedupe': [['orgsync', 3]], 'cl-add': [['clients', 2]], 'cl-add-manual': [['clients', 2]], 'cl-stage': [['clients', 2]], 'fm-new': [['contacts', 2]], 'fm-add': [['contacts', 2]], 'cl-end': [['clients', 2]], 'cl-save': [['clients', 2]], 'cl-del': [['clients', 3]], 'org-item-send': [['orgsync', 2]], 'org-item-undo': [['orgsync', 3]], 'gl-save': [['perf', 2]], 'goal-save': [['perf', 2]], 'dp-mgr-save': [['perf', 2]], 'dp-mgr-add': [['perf', 2]], 'dp-mgr-del': [['perf', 3]], 'perf-fix-move': [['perf', 2]], 'perf-fix-del': [['perf', 3]], 'pt-add': [['perf', 2]], 'pfi-open': [['perf', 2]], 'pfi-commit': [['perf', 2]], 'pfi-more': [['perf', 2]], 'pfi-undo': [['perf', 3]], 'at-fill': [['attend', 2]], 'at-meta': [['attend', 2]], 'at-padd': [['attend', 2]], 'at-paste-commit': [['attend', 2]], 'at-pdel': [['attend', 3]], 'at-apply': [['attend', 2]], 'at-fill-one': [['attend', 2]], 'at-undo': [['attend', 2]], 'at-src-del': [['attend', 3]], 'at-month-clear': [['attend', 3]], 'at-import': [['attend', 2]], 'at-imp-commit': [['attend', 2]], 'at-pastetbl-read': [['attend', 2]],
   };
   function gateOf(act, el) {
     const d = el.dataset || {};
@@ -1293,6 +1293,13 @@ window.App = (() => {
       showDrawer();
       return;
     }
+    if (top.type === 'pfi') {
+      inner.innerHTML = PFI.html(top.state);
+      formDirty = !!top.state.files.length && !top.state.saved; // 읽어 둔 게 있으면 닫기 전에 묻는다
+      PFI.bind(inner, top.state, () => { formDirty = true; });
+      showDrawer();
+      return;
+    }
     if (top.type === 'staffclean') {
       inner.innerHTML = staffCleanHtml(top);
       showDrawer();
@@ -2123,6 +2130,28 @@ window.App = (() => {
       setTimeout(() => fm.elements.name.focus(), 250);
     },
     'perf-del': el => { const undo = S.remove('perf', el.dataset.id); if (undo) toast('실적을 삭제했습니다.', '', { undo }); },
+    'pfi-open': () => push({ type: 'pfi', state: PFI.newState(V.ui.perf.set) }),
+    'pfi-commit': () => {
+      const top = stack[stack.length - 1];
+      if (!top || top.type !== 'pfi' || top.state.saved) return;
+      const res = PFI.commit(top.state);
+      if (!res.rows.length) return toast('넣을 줄이 없어요. 빈칸을 채워 주세요.', 'error');
+      // 가장 많이 넣은 달을 실적 화면에 보여 준다
+      const by = res.rows.reduce((a, r) => ((a[r.month] = (a[r.month] || 0) + 1), a), {});
+      V.ui.perf.month = Object.keys(by).sort((a, b) => by[b] - by[a] || b.localeCompare(a))[0];
+      render();
+      renderDrawer();
+      toast(`${res.rows.length}줄을 실적에 넣었어요.`);
+    },
+    'pfi-undo': () => {
+      const top = stack[stack.length - 1];
+      if (!top || top.type !== 'pfi') return;
+      PFI.undo(top.state);
+      render();
+      renderDrawer();
+      toast('방금 넣은 실적을 되돌렸어요. 고쳐서 다시 넣을 수 있어요.');
+    },
+    'pfi-more': () => { const top = stack[stack.length - 1]; if (!top || top.type !== 'pfi') return; top.state = PFI.newState(top.state.current); renderDrawer(); },
     'save-perfmap': async () => {
       const map = Object.fromEntries([...document.querySelectorAll('[data-perfmap]')].map(sel => [sel.dataset.perfmap, sel.value]));
       await S.saveSettings({ perfByProgram: map });

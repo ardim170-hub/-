@@ -106,8 +106,21 @@ window.HWP = (() => {
     return out;
   }
 
-  /** .hwp 파일(ArrayBuffer) → 표 목록 */
-  async function readTables(buf) {
+  /** 섹션의 모든 문단 글자 (표 칸 포함, 문서 순서대로 한 줄씩) */
+  function paragraphs(b) {
+    const out = [];
+    for (let i = 0; i + 4 <= b.length;) {
+      const h = u32(b, i); i += 4;
+      let size = (h >>> 20) & 0xFFF;
+      if (size === 0xFFF) { size = u32(b, i); i += 4; }
+      if ((h & 0x3FF) === 67) { const t = paraText(b, i, size).trim(); if (t) out.push(t.normalize('NFKC')); }
+      i += size;
+    }
+    return out;
+  }
+
+  /** .hwp 파일(ArrayBuffer) → 본문 구역별 바이트 */
+  async function sections(buf) {
     const doc = cfb(buf);
     const head = doc.get('FileHeader');
     if (!head) throw new Error('한글 문서 머리 정보를 찾지 못했습니다.');
@@ -115,14 +128,19 @@ window.HWP = (() => {
     if (flags & 2) throw new Error('암호가 걸린 한글 파일은 읽을 수 없습니다.');
     if (flags & 4) throw new Error('배포용 한글 문서는 읽을 수 없습니다.');
     const names = doc.list('BodyText').filter(n => /^Section\d+$/.test(n)).sort((a, b) => a.slice(7) - b.slice(7));
-    const all = [];
+    const out = [];
     for (const n of names) {
       let data = doc.get('BodyText/' + n);
       if (flags & 1) data = await inflateRaw(data);
-      all.push(...tables(data));
+      out.push(data);
     }
-    return all;
+    return out;
   }
 
-  return { readTables };
+  /** .hwp 파일(ArrayBuffer) → 표 목록 */
+  const readTables = async buf => (await sections(buf)).flatMap(tables);
+  /** .hwp 파일(ArrayBuffer) → 본문 글 (한 문단 한 줄) */
+  const readText = async buf => (await sections(buf)).flatMap(paragraphs).join('\n');
+
+  return { readTables, readText };
 })();

@@ -2772,5 +2772,45 @@ body[data-sec="all"] #quickMenu [data-act="biz-upload"], body[data-sec="data"] #
 /* 구역 화면에서는 기관 등록이 없다 (종합에서) */
 body[data-sec="field"] #quickMenu [data-act="new-net"], body[data-sec="emp"] #quickMenu [data-act="new-net"] { display: none; }
 
-:root { --css-ver: "2026.12.28 13:22"; }
+/* ---------- 파일로 실적 여러 건 넣기 ---------- */
+.pfi-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 2px 0 12px; }
+.pfi-cta .btn svg { width: 18px; height: 18px; }
+.pfi-cta .sub { flex: 1 1 220px; }
+.dr-body.pfi { display: flex; flex-direction: column; gap: 12px; }
+.pfi > * { flex: 0 0 auto; }
+.pfi-drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 20px 14px; border: 2px dashed var(--line-strong, var(--line)); border-radius: 14px; background: var(--surface-2); cursor: pointer; text-align: center; }
+.pfi-drop:hover, .pfi-drop.over, .pfi-drop:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+.pfi-drop b { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; }
+.pfi-drop b svg { width: 20px; height: 20px; }
+.pfi-drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pfi-ai .sub { margin: 2px 0 0; }
+.pfi-list { display: flex; flex-direction: column; gap: 10px; }
+.pfi-file { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: var(--surface); }
+.pfi-fhead { display: flex; align-items: center; gap: 8px; }
+.pfi-fhead b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pfi-msg { margin: 2px 0 6px; font-size: 13px; color: var(--text-2); }
+.pfi-row { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.pfi-on { width: 18px; height: 18px; margin: 22px 0 0; accent-color: var(--accent); }
+.pfi-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 8px; }
+.pfi-fields label { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.pfi-fields .input, .pfi-fields .select { width: 100%; min-width: 0; font-weight: 400; }
+.pfi-fields label:last-child { grid-column: span 2; }
+.pfi-row.off .pfi-fields { opacity: .5; }
+.pfi-row.need .pfi-fields [data-k="item"] { border-color: var(--danger); }
+.pfi-warn { grid-column: 2; margin: 0; padding: 0; list-style: none; font-size: 12.5px; }
+.pfi-warn li::before { content: '확인 '; font-weight: 700; }
+.pfi-warn li.warn { color: var(--warning); }
+.pfi-warn li.block { color: var(--danger); }
+.pfi-sum { margin-right: auto; align-self: center; }
+.pfi-done { text-align: center; padding: 26px 8px; }
+.pfi-done > svg { width: 44px; height: 44px; fill: none; stroke: var(--accent); stroke-width: 2; }
+.pfi-done h3 { margin: 8px 0; font-size: 20px; }
+.pfi-done p { margin: 4px 0; }
+@media (max-width: 720px) {
+  .pfi-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dr-foot .pfi-sum { flex-basis: 100%; }
+  .dr-foot:has(.pfi-sum) { flex-wrap: wrap; }
+}
+
+:root { --css-ver: "2026.12.29 18:12"; }
 </style>
