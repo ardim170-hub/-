@@ -1,9 +1,11 @@
 /* 파일로 실적 한꺼번에 넣기.
  * 파일 이름("직업상담 - 홍길동")에서 세부사업·참여자·날짜를 읽고, 서류 글(한글·PDF·워드·엑셀)에서 날짜·담당을 확인한다.
- * AI 키가 있으면 Claude가 서류 내용까지 읽어 한 번 더 확인한다(끌 수 있음). 저장하기 전에 미리보기에서 고친다.
+ * AI(유료) 확인은 꺼 둔다(아래 USE_AI). 켜면 Claude가 서류 내용까지 읽어 한 번 더 확인한다. 저장하기 전에 미리보기에서 고친다.
  * 현장중심·고용공단 실적을 한 번에 넣을 수 있다. */
 window.PFI = (() => {
   const e = U.esc;
+  // 유료 AI(코인) 확인은 나중에 쓰기로 함. true로 바꾸면 켜진다 (데이터 관리에 Claude API 키가 있어야 함)
+  const USE_AI = false;
   const ACCEPT = '.hwp,.hwpx,.docx,.pdf,.xlsx,.xls,.csv,.txt,.jpg,.jpeg,.png,.webp';
   const FIELD = '현장중심직업재활센터', EMP = '고용지원사업';
   const setLabel = s => (s === FIELD ? '현장중심' : s === EMP ? '고용공단' : s);
@@ -202,10 +204,11 @@ window.PFI = (() => {
       let text = '';
       try { text = await DT.pdfText(file); } catch { /* 스캔본이거나 PDF 도구를 못 불러옴 */ }
       if (text.replace(/\s/g, '').length >= 60) return { text };
+      if (!USE_AI) return { text, photo: true };
       if (file.size > 5e6) throw new Error('스캔 PDF가 5MB보다 커서 내용은 못 읽었어요.');
       return { text, media: await dataUrlOf(file) };
     }
-    if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) return { text: '', media: await shrinkImage(file) };
+    if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) return USE_AI ? { text: '', media: await shrinkImage(file) } : { text: '', photo: true };
     if (['xlsx', 'xls', 'csv'].includes(ext)) return readSheet(buf, ext);
     if (ext === 'txt') return { text: decodeText(buf) };
     throw new Error('내용은 읽을 수 없는 파일 형식이에요.');
@@ -407,7 +410,8 @@ window.PFI = (() => {
     const places = [...new Set([...S.get().businesses.map(x => x.name), ...S.get().networks.map(x => x.name)])];
     return `${head}<div class="dr-body pfi">
       <label class="pfi-drop"><input type="file" multiple accept="${ACCEPT}" data-pfi="file"><b>${V.I.folder}파일 고르기 · 끌어다 놓기</b><span class="sub">여러 개 한 번에 · 한글(hwp·hwpx) · PDF · 워드 · 엑셀 · 사진</span></label>
-      <div class="pfi-ai">${AI.available() ? `<label class="check"><input type="checkbox" data-pfi="ai" ${state.useAI ? 'checked' : ''}>AI(Claude)로 서류 내용까지 확인 (파일마다 요금이 들어요)</label>
+      <div class="pfi-ai">${!USE_AI ? '<p class="sub">파일은 이 브라우저 안에서만 읽고, 서류 자체는 어디에도 보내거나 저장하지 않아요.</p>'
+        : AI.available() ? `<label class="check"><input type="checkbox" data-pfi="ai" ${state.useAI ? 'checked' : ''}>AI(Claude)로 서류 내용까지 확인 (파일마다 요금이 들어요)</label>
         <p class="sub">주민등록번호·전화번호·메일은 지우고 보내요. 사진과 스캔 PDF는 그대로 보내요.</p>`
         : '<p class="sub">AI 키가 없어 파일 이름과 서류의 글자로만 읽어요(사진·스캔본은 못 읽어요). 데이터 관리 → 연결(API) → AI 도우미에 키를 넣으면 더 정확해져요.</p>'}</div>
       <div class="pfi-list">${state.files.map(fileHtml).join('')}</div>
@@ -441,12 +445,12 @@ window.PFI = (() => {
     try { doc = await readDoc(f.file); } catch (err) { f.msg = err.message || '내용을 읽지 못했어요.'; }
     if (doc.list) { f.rows = listToRows(state, f.name, ng, doc.list); return; }
     let ai = null;
-    if (state.useAI && AI.available() && (doc.text || doc.media)) {
+    if (USE_AI && state.useAI && AI.available() && (doc.text || doc.media)) {
       try { ai = await askAI(state, f.name, doc); f.ai = true; if (ai.unsure) f.msg = `AI: ${ai.unsure}`; }
       catch (err) { console.warn(err); f.msg = `AI 확인을 못 해서 파일 이름·글자로 채웠어요. (${err.message || err})`; }
     }
     f.rows = buildRows(state, f.name, ng, fromText(doc.text), ai);
-    if (!f.msg && doc.media && !ai) f.msg = '사진·스캔본은 AI 없이는 내용을 못 읽어 파일 이름으로만 채웠어요.';
+    if (!f.msg && (doc.photo || doc.media) && !ai) f.msg = '사진·스캔본은 내용을 읽지 않고 파일 이름으로만 채웠어요. 날짜·담당을 확인해 주세요.';
   }
   function pump(inner, state) {
     while (state.running < 3) {
