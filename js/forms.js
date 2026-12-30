@@ -152,16 +152,16 @@ window.F = (() => {
       return field('사업 구분', `<div><p class="sec-fixed sec-${p.sec}"><span class="dot"></span><span><b>${e(p.label)}</b>에 등록해요</span><span class="sub">${e(p.label)} 탭에서만 보여요</span></p><input type="hidden" name="programs" value="${e(sec)}"></div>`, { full: true, name: 'programs' });
     }
     const cur = (isNew ? x.programs || [] : S.programsOf(x)).filter(k => mapProgs().some(p => p.key === k));
-    const val = cur.length > 1 ? 'both' : cur[0] || '';
+    const val = cur.length > 1 ? cur.join(',') : cur[0] || '';
     const opt = (v, label, cls) => `<label class="prog-opt ${cls}"><input type="radio" name="programs" value="${e(v)}" ${val === v ? 'checked' : ''}><span>${e(label)}</span></label>`;
-    return field('사업 구분', `<div class="prog-pick">${mapProgs().map(p => opt(p.key, p.label, `sec-${p.sec}`)).join('')}${cur.length > 1 ? opt('both', '둘 다', 'sec-data') : ''}</div>`, { full: true, req: isNew, name: 'programs', hint: '고른 구역 탭(목록·지도)에서만 보여요.' });
+    return field('사업 구분', `<div class="prog-pick">${mapProgs().map(p => opt(p.key, p.label, `sec-${p.sec}`)).join('')}${cur.length > 1 ? opt(val, cur.length > 2 ? '모두' : '둘 다', 'sec-data') : ''}</div>`, { full: true, req: isNew, name: 'programs', hint: '고른 구역 탭(목록·지도)에서만 보여요.' });
   }
   /** 폼에서 고른 구분 */
   const readProgs = form => {
     const h = form.querySelector('input[type="hidden"][name="programs"]');
     if (h) return [h.value];
     const c = form.querySelector('input[name="programs"]:checked');
-    return !c ? [] : c.value === 'both' ? mapProgs().map(p => p.key) : [c.value];
+    return c ? c.value.split(',') : []; // 여러 구역에 걸친 곳은 값이 '장애인개발원,고용공단'
   };
 
   /* ---------- 네트워크 ---------- */

@@ -1,4 +1,247 @@
-<script>(window.__parts = window.__parts || []).push('app3'); (window.__ver = window.__ver || {})['app3'] = "2026.12.30 09:08";</script>
+<script>(window.__parts = window.__parts || []).push('app3'); (window.__ver = window.__ver || {})['app3'] = "2026.12.30 12:33";</script>
+<script>
+/* 현장 모드: 밖에서 휴대폰으로 쓰는 첫 화면.
+ * ① 사업체·기관 찾기 → 그곳의 연락이력(최신순)·명함·전화·길찾기
+ * ② 내가 최근 연락한 곳, 다시 연락할 곳
+ * ③ 큰 버튼: + 연락 기록 / 📷 명함 찍기
+ * 데이터는 기존 연락이력(활동기록)·사업체·기관·명함을 그대로 쓴다 */
+window.FM = (() => {
+  const e = U.esc;
+  const ui = { q: '', sel: null, adding: false, type: '전화', creating: null };
+  const TYPES = ['전화', '방문', '문자', '이메일', '미팅'];
+  const find = (kind, id) => S.find(kind, id);
+  const telOf = p => String(p || '').replace(/[^0-9+]/g, '');
+  const ago = d => { if (!U.isDate(d)) return ''; const n = U.diffDays(d, U.today()); return n <= 0 ? '오늘' : n === 1 ? '어제' : n < 30 ? `${n}일 전` : U.dateDot(d); };
+
+  /** 찾기: 사업체(미등록 포함)와 기관을 이름·주소·전화·담당자로 */
+  function search(q) {
+    if (!q.trim()) return [];
+    const v = S.view();
+    const biz = v.businesses.concat(S.get().businesses.filter(b => S.isPending(b) && S.isHere(b) && !v.businesses.includes(b)))
+      .filter(b => U.match(q, b.name, b.address, b.phone, b.area)).map(x => ({ kind: 'biz', x }));
+    const net = v.networks.filter(n => U.match(q, n.name, n.address, n.phone, n.area)).map(x => ({ kind: 'net', x }));
+    const cards = v.cards.filter(c => U.match(q, c.name, c.org, c.mobile)).map(c => { const t = c.linkId && find(c.linkType, c.linkId); return t ? { kind: c.linkType, x: t, via: c.name } : null; }).filter(Boolean);
+    const seen = new Set();
+    return [...biz, ...net, ...cards].filter(r => { const k = r.kind + r.x.id; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 30);
+  }
+  /** 내가 최근 연락한 곳 (곳마다 한 번, 최근 순) */
+  function recent(n = 10) {
+    const me = S.me(), seen = new Set(), out = [];
+    [...S.get().activities].filter(a => a.staff === me && (a.targetType === 'biz' || (a.targetType === 'net' && !S.getSection()))).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).some(a => {
+      const k = a.targetType + a.targetId; if (seen.has(k)) return false; seen.add(k);
+      const x = find(a.targetType, a.targetId); if (x) out.push({ kind: a.targetType, x, a });
+      return out.length >= n;
+    });
+    return out;
+  }
+  /** 다시 연락할 곳: 진행 중인데 마지막 연락이 21일 넘은 내 담당 사업체 */
+  function again(n = 8) {
+    const me = S.me();
+    return S.priorities().filter(p => p.kind === 'gap' && (!p.staff || p.staff === me)).slice(0, n).map(p => ({ kind: 'biz', x: find('biz', p.id), why: p.why })).filter(r => r.x);
+  }
+
+  const rowHtml = r => {
+    const la = r.a || S.lastAct(r.kind, r.x.id);
+    return `<button type="button" class="fm-row" data-act="fm-open" data-kind="${r.kind}" data-id="${r.x.id}">
+      <span class="fm-row-t"><b>${e(r.x.name)}</b>${r.kind === 'net' ? ' <span class="fm-tag net">기관</span>' : S.isPending(r.x) ? ' <span class="fm-tag">미등록</span>' : r.x.stage ? ` <span class="fm-tag">${e(r.x.stage)}</span>` : ''}</span>
+      <span class="fm-row-s">${r.why ? e(r.why) : la ? `${ago(la.date)} · ${e(la.type || '')} ${e((la.content || '').slice(0, 40))}` : '아직 연락 기록 없음'}${r.via ? ` · 명함 ${e(r.via)}` : ''}</span></button>`;
+  };
+
+  function page() {
+    if (ui.creating != null) return newHtml(ui.creating);
+    if (ui.sel) { const x = find(ui.sel.kind, ui.sel.id); if (x) return placeHtml(ui.sel.kind, x); ui.sel = null; }
+    const q = ui.q.trim(), found = search(q), rec = recent(), ag = again();
+    return `<div class="fm">
+      <div class="fm-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4"/></svg>
+        <input class="input" id="fmQ" type="search" value="${e(ui.q)}" placeholder="사업체·기관·담당자 이름 (두세 글자)" autocomplete="off" enterkeyhint="search"></div>
+      <div id="fmList">${q ? listHtml(found, q) : `
+        ${ag.length ? `<section class="fm-sec"><h2>다시 연락할 곳 <span class="sub">마지막 연락 3주 넘음</span></h2>${ag.map(rowHtml).join('')}</section>` : ''}
+        <section class="fm-sec"><h2>내가 최근 연락한 곳</h2>${rec.map(rowHtml).join('') || '<p class="sub fm-none">아직 없어요. 아래 "+ 연락 기록"으로 시작해 보세요.</p>'}</section>`}</div>
+      <div class="fm-dock"><button type="button" class="btn btn-primary fm-big" data-act="fm-new">＋ 연락 기록</button></div>
+    </div>`;
+  }
+  function listHtml(found, q) {
+    return `<section class="fm-sec"><h2>찾은 곳 <span class="sub">${found.length}곳</span></h2>${found.map(rowHtml).join('')}
+      <button type="button" class="fm-row fm-new" data-act="fm-new" data-name="${e(q)}"><b>＋ '${e(q)}' 새로 연락 기록</b><span class="fm-row-s">목록에 없는 곳이면 미등록으로 남아요. 나중에 사업체로 등록할 수 있어요</span></button></section>`;
+  }
+
+  /** 한 곳: 전화·길찾기, 명함, 연락이력, 기록 추가 */
+  function placeHtml(kind, x) {
+    const acts = S.actsOf(kind, x.id), cards = S.cardsOf ? S.cardsOf(kind, x.id) : [];
+    const pos = M.hasPos(x);
+    const navUrl = pos ? `https:\/\/map.kakao.com/link/to/${encodeURIComponent(x.name)},${x.lat},${x.lng}` : x.address ? `https:\/\/map.kakao.com/link/search/${encodeURIComponent(x.address)}` : '';
+    const phones = [x.phone && { label: '대표', name: '', tel: x.phone }, ...cards.filter(c => c.mobile || c.phone).map(c => ({ label: c.title || '담당', name: c.name, tel: c.mobile || c.phone }))].filter(Boolean);
+    return `<div class="fm fm-place">
+      <div class="fm-top"><button type="button" class="btn btn-ghost btn-sm" data-act="fm-back">‹ 목록</button><button type="button" class="btn btn-ghost btn-sm" data-act="open" data-kind="${kind}" data-id="${x.id}">자세히</button></div>
+      <h1 class="fm-name">${e(x.name)}</h1>
+      <p class="sub fm-meta">${[kind === 'net' ? x.category : (S.isPending(x) ? '미등록' : x.stage), x.industry, x.staff && '담당 ' + x.staff].filter(Boolean).map(e).join(' · ')}${x.address ? `<br>${e(x.address)}` : ''}</p>
+      <div class="fm-acts">
+        ${phones[0] ? `<a class="btn fm-act" href="tel:${e(telOf(phones[0].tel))}">${V.I.phone} 전화<small>${e(phones[0].name || phones[0].label)}</small></a>` : '<span class="btn fm-act off">' + V.I.phone + ' 전화<small>번호 없음</small></span>'}
+        ${navUrl ? `<a class="btn fm-act" href="${e(navUrl)}" target="_blank" rel="noopener">${V.I.map} 길찾기<small>카카오맵</small></a>` : '<span class="btn fm-act off">' + V.I.map + ' 길찾기<small>주소 없음</small></span>'}
+        <button type="button" class="btn btn-primary fm-act" data-act="fm-add">${V.I.edit} 기록<small>오늘 연락</small></button>
+      </div>
+      ${phones.length > 1 ? `<div class="fm-phones">${phones.slice(1).map(p => `<a href="tel:${e(telOf(p.tel))}">${V.I.phone} ${e(p.name || p.label)} <span class="sub">${e(p.label !== '대표' ? p.label : '')} ${e(p.tel)}</span></a>`).join('')}</div>` : ''}
+      ${ui.adding ? addHtml(kind, x) : ''}
+      <section class="fm-sec"><h2>연락이력 <span class="sub">${acts.length}건 · 최신순</span></h2>
+        ${acts.length ? acts.slice(0, 40).map(a => `<article class="fm-log">
+          <div class="fm-log-h"><b class="num">${U.dateDot(a.date)}</b> <span class="fm-tag">${e(a.type || '')}</span> <span class="sub">${ago(a.date)}${a.staff ? ' · ' + e(a.staff) : ''}</span></div>
+          <p>${e(a.content || '')}</p>
+          ${[a.contactName && '담당자 ' + a.contactName, a.result, a.jobType && '직종 ' + a.jobType].filter(Boolean).length ? `<p class="sub">${[a.contactName && '담당자 ' + a.contactName, a.result, a.jobType && '직종 ' + a.jobType].filter(Boolean).map(e).join(' · ')}</p>` : ''}
+        </article>`).join('') : '<p class="sub fm-none">아직 연락 기록이 없어요. 위 "' + V.I.edit + ' 기록"으로 첫 기록을 남겨 보세요.</p>'}
+      </section>
+    </div>`;
+  }
+  function addHtml(kind, x, name) {
+    return `<form class="fm-add" data-form="fm-add" data-kind="${kind || ''}" data-id="${x ? x.id : ''}" autocomplete="off">
+      ${x ? '' : `<label>어디에 연락했나요?<input class="input" name="name" list="fmBizList" value="${e(name || '')}" placeholder="사업체 이름" required></label>
+        <datalist id="fmBizList">${S.get().businesses.filter(S.isHere).map(b => `<option value="${e(b.name)}">`).join('')}</datalist>`}
+      <div class="fm-types" role="radiogroup" aria-label="방식">${TYPES.map(t => `<button type="button" class="chip ${ui.type === t ? 'on' : ''}" data-act="fm-type" data-t="${t}" role="radio" aria-checked="${ui.type === t}">${t}</button>`).join('')}</div>
+      <label>무슨 이야기를 했나요? <span class="sub">키보드의 🎤로 말해도 돼요</span><textarea class="textarea" name="content" rows="3" placeholder="예: 인사담당 김 과장 면담. 12월 채용 계획 있음, 이력서 보내기로"></textarea></label>
+      <div class="fm-add-row"><label>담당자<input class="input" name="contactName" placeholder="예: 김재윤 부장"></label>
+        <label>결과<select class="select" name="result"><option value="">선택</option>${D.CONTACT_RESULTS.map(r => `<option>${e(r)}</option>`).join('')}</select></label></div>
+      <div class="fm-add-row"><label>날짜<input class="input" type="date" name="date" value="${U.today()}"></label><label>상태<select class="select" name="status">${D.CONTACT_STATUS.map(s => `<option>${e(s)}</option>`).join('')}</select></label></div>
+      <div class="fm-add-btns"><button type="button" class="btn" data-act="fm-add-cancel">취소</button><button type="submit" class="btn btn-primary">저장</button></div>
+    </form>`;
+  }
+  /** 새 연락 기록 (곳을 아직 안 고른 경우) */
+  function newHtml(name) {
+    return `<div class="fm fm-place"><div class="fm-top"><button type="button" class="btn btn-ghost btn-sm" data-act="fm-back">‹ 목록</button></div>
+      <h1 class="fm-name">새 연락 기록</h1>${addHtml('', null, name)}</div>`;
+  }
+  /** 저장: 사업체는 연락이력 화면과 같은 방법(R.addContact)으로, 기관은 활동기록으로 */
+  function save(form) {
+    const fd = Object.fromEntries(new FormData(form).entries());
+    const type = ui.type || '전화';
+    const content = (fd.content || '').trim() || fd.result || `${type} 연락`;
+    const date = U.isDate(fd.date) ? fd.date : U.today();
+    const kind = form.dataset.kind, id = form.dataset.id;
+    if (kind === 'net' && id) {
+      S.upsert('act', { targetType: 'net', targetId: id, date, type, content, staff: S.me(), contactName: fd.contactName || '', result: fd.result || '', status: fd.status || '연락완료' });
+      return { kind: 'net', x: find('net', id) };
+    }
+    const name = id ? (find('biz', id) || {}).name : String(fd.name || '').trim();
+    if (!name) return null;
+    const b = R.addContact({ date, type, staff: S.me(), name, phone: '', contactName: fd.contactName || '', jobType: '', content, result: fd.result || '', status: fd.status || '연락완료', address: '', jobUrl: '' });
+    return { kind: 'biz', x: b };
+  }
+  return { ui, page, newHtml, save, TYPES };
+})();
+
+</script>
+<script>
+/* 일정 칠판: 한 줄로 쓰면 날짜·시간·종류·대상을 알아서 나눠 일정으로 만든다.
+ * 예) "11/20~22 오후2시~4시 다온식품 면접 동행"  → 11/20, 11/21, 11/22 세 건 · 14:00~16:00 · 면접 동행 · 다온식품 연결
+ *     "내일 10시 매송면 행정복지센터 홍보"       → 내일 하루 · 10:00 · 홍보
+ *     "다음주 수 15:30 김정배 라온요양원 방문"    → 다음 주 수요일 · 담당 김정배
+ * 달력에서 날짜를 끌어(드래그) 고르면 그 기간이 앞에 채워진다 */
+window.ST = (() => {
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const WD = { 일: 0, 월: 1, 화: 2, 수: 3, 목: 4, 금: 5, 토: 6 };
+  const TYPE_WORDS = [['면접', '면접 동행'], ['동행', '면접 동행'], ['방문', '방문'], ['전화', '전화'], ['통화', '전화'], ['미팅', '미팅'], ['회의', '미팅'], ['상담', '미팅'], ['행사', '행사'], ['교육', '행사'], ['박람회', '행사'], ['설명회', '행사'], ['홍보', '홍보']];
+
+  /** 날짜 하나 읽기. 돌려주는 것: { date: 'YYYY-MM-DD', len } (못 읽으면 null) */
+  function dateAt(s, base) {
+    const T = new Date(base + 'T00:00:00');
+    let m;
+    if ((m = s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})일?/))) return { date: `${m[1]}-${pad(m[2])}-${pad(m[3])}`, len: m[0].length };
+    if ((m = s.match(/^(\d{1,2})월\s*(\d{1,2})일?/)) || (m = s.match(/^(\d{1,2})[/.](\d{1,2})(?![\d:])/))) return { date: guessYear(+m[1], +m[2], T), len: m[0].length };
+    if ((m = s.match(/^(오늘|내일|모레)/))) { const d = new Date(T); d.setDate(d.getDate() + { 오늘: 0, 내일: 1, 모레: 2 }[m[1]]); return { date: ymd(d), len: m[0].length }; }
+    if ((m = s.match(/^(이번\s*주|다음\s*주|담주|다다음\s*주)?\s*([일월화수목금토])요?일?(?![가-힣])/)) && (m[1] || /요일/.test(m[0]))) {
+      const add = !m[1] ? 0 : /다다음/.test(m[1]) ? 14 : /다음|담주/.test(m[1]) ? 7 : 0;
+      const d = new Date(T); const mon = new Date(T); mon.setDate(T.getDate() - ((T.getDay() + 6) % 7)); // 이번 주 월요일
+      d.setTime(mon.getTime()); d.setDate(mon.getDate() + ((WD[m[2]] + 6) % 7) + add);
+      if (!m[1] && d < T) d.setDate(d.getDate() + 7); // '수요일'만 쓰면 다가오는 수요일
+      return { date: ymd(d), len: m[0].length };
+    }
+    return null;
+  }
+  /** 연도 없이 쓴 날짜: 지금보다 두 달 넘게 지난 날이면 내년으로 */
+  function guessYear(mo, d, T) {
+    let y = T.getFullYear();
+    const cand = new Date(y, mo - 1, d);
+    if ((T - cand) / 86400000 > 60) y++;
+    return `${y}-${pad(mo)}-${pad(d)}`;
+  }
+  /** 시간 하나 읽기 → [시, 분] */
+  function timeAt(s) {
+    let m = s.match(/^(오전|오후|아침|저녁|낮)?\s*(\d{1,2})\s*(?::\s*(\d{2})|시\s*(?:(\d{1,2})\s*분|(반))?)/);
+    if (!m) return null;
+    if (!m[3] && !/시/.test(m[0])) return null; // '14' 처럼 숫자만은 시간으로 보지 않는다
+    let h = +m[2]; const mi = m[3] ? +m[3] : m[4] ? +m[4] : m[5] ? 30 : 0;
+    if ((m[1] === '오후' || m[1] === '저녁') && h < 12) h += 12;
+    else if (!m[1] && h >= 1 && h <= 7) h += 12; // 1~7시는 오후(근무시간)
+    if (h > 23 || mi > 59) return null;
+    return { hm: `${pad(h)}:${pad(mi)}`, len: m[0].length };
+  }
+  const RANGE = /^\s*(?:~|-|–|부터|에서)\s*/;
+  const UNTIL = /^\s*까지/;
+
+  function parse(text, opt = {}) {
+    const base = opt.today || U.today();
+    let s = String(text || '').replace(/\s+/g, ' ').trim();
+    const out = { from: '', to: '', time: '', type: '', title: '', staff: '', target: null, dates: [] };
+    const cut = []; // 날짜·시간으로 쓴 부분은 제목에서 뺀다
+    // 앞에서부터 훑으며 날짜·시간 찾기
+    for (let i = 0; i < s.length; i++) {
+      if (i && /[0-9가-힣]/.test(s[i - 1]) && /[0-9]/.test(s[i])) continue; // 숫자 중간에서는 시작하지 않는다
+      const rest = s.slice(i);
+      if (!out.from) {
+        const a = dateAt(rest, base);
+        if (a) {
+          let len = a.len; out.from = a.date;
+          const r = rest.slice(len).match(RANGE);
+          if (r) {
+            const after = rest.slice(len + r[0].length);
+            const b = dateAt(after, base) || (() => { const m = after.match(/^(\d{1,2})일?(?![\d:시/.])/); return m ? { date: a.date.slice(0, 8) + pad(m[1]), len: m[0].length } : null; })();
+            if (b) { out.to = b.date; len += r[0].length + b.len; const u = rest.slice(len).match(UNTIL); if (u) len += u[0].length; }
+          }
+          cut.push([i, i + len]); i += len - 1; continue;
+        }
+      }
+      if (!out.time) {
+        const t = timeAt(rest);
+        if (t) {
+          let len = t.len; let tt = t.hm;
+          const r = rest.slice(len).match(RANGE);
+          if (r) { const t2 = timeAt(rest.slice(len + r[0].length)) || (() => { const m = rest.slice(len + r[0].length).match(/^(\d{1,2})(?:시|:(\d{2}))?/); if (!m) return null; let h = +m[1]; if (h <= 7) h += 12; if (h < +t.hm.slice(0, 2)) h += 12; return h <= 23 ? { hm: `${pad(h)}:${pad(m[2] || 0)}`, len: m[0].length } : null; })(); if (t2) { tt += '~' + t2.hm; len += r[0].length + t2.len; const u = rest.slice(len).match(UNTIL); if (u) len += u[0].length; } }
+          out.time = tt; cut.push([i, i + len]); i += len - 1; continue;
+        }
+      }
+    }
+    let title = s;
+    cut.sort((a, b) => b[0] - a[0]).forEach(([a, b]) => { title = title.slice(0, a) + ' ' + title.slice(b); });
+    // 종류
+    const tw = TYPE_WORDS.find(([w]) => title.includes(w));
+    out.type = tw ? tw[1] : '기타';
+    // 담당 직원 이름이 들어 있으면 그 사람 일정
+    const staff = (S.staff() || []).map(x => x.name).filter(Boolean).sort((a, b) => b.length - a.length).find(n => title.includes(n));
+    if (staff) { out.staff = staff; title = title.replace(staff, ' '); }
+    // 사업체·기관 이름이 들어 있으면 연결 (긴 이름 먼저)
+    const key = x => U.orgKey(x);
+    const tk = key(title);
+    const cands = [...S.get().businesses.map(x => ['biz', x]), ...S.get().networks.map(x => ['net', x])].filter(([, x]) => x.name && key(x.name).length >= 2 && tk.includes(key(x.name))).sort((a, b) => b[1].name.length - a[1].name.length);
+    if (cands[0]) out.target = { kind: cands[0][0], id: cands[0][1].id, name: cands[0][1].name };
+    out.title = title.replace(/\s+/g, ' ').replace(/^[\s,·/-]+|[\s,·/-]+$/g, '').trim();
+    // 날짜 목록 (주말 빼기 선택)
+    if (!out.from) out.from = base;
+    const to = out.to && out.to >= out.from ? out.to : out.from;
+    for (let d = out.from, n = 0; d <= to && n < 62; d = U.addDays(d, 1), n++) {
+      const wd = U.parse(d).getDay();
+      if (opt.skipWeekend && out.to && (wd === 0 || wd === 6)) continue;
+      out.dates.push(d);
+    }
+    return out;
+  }
+  /** 일정으로 만들기 */
+  function toEvents(p) {
+    const title = p.title || (p.target ? `${p.type} - ${p.target.name}` : p.type);
+    return p.dates.map(date => ({ date, time: p.time, type: p.type, title, targetType: p.target ? p.target.kind : '', targetId: p.target ? p.target.id : '', memo: '', staff: p.staff || S.me(), src: '칠판' }));
+  }
+  return { parse, toEvents };
+})();
+
+</script>
 <script>
 /* 대시보드 위 '실적 대시보드': 구역(현장중심·고용공단)의 실적 분류표로
  * 연간/월간 KPI · 세부사업별 목표 대비 달성률 표 · 월별 실적 막대를 보여 주고, 세부사업을 누르면 담당자별·기록 목록이 열린다 */
@@ -644,6 +887,7 @@ window.App = (() => {
     ['contacts', '연락이력·현장', 'phone'],
     ['clients', '이용자', 'user', () => (S.view().clients || []).length || ''],
     ['perf', '실적', 'perf'],
+    ['attend', '출석부', 'att', () => S.get().jobPeople.length],
     ['empboard', '고용지원 업무판', 'user'],
     // 업무도구: 김주현 선생님이 만든 도구(emp/ 폴더 화면)를 하나씩 메뉴로
     ['t-hub', '업무판 홈', 'dash'],
@@ -672,6 +916,7 @@ window.App = (() => {
       hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz'], contacts: ['field', 'contacts'] }, desc: '현장중심직업재활센터 (한국장애인개발원) · 사업체 개발·연락·이용자·실적' },
     { k: 'emp', label: '고용공단', prog: '고용공단', items: ['dashboard', 'biz', 'contacts', 'perf'],
       hubs: { dashboard: ['dashboard', 'schedule'], biz: ['map', 'biz'], contacts: ['field', 'contacts'] }, desc: '고용지원사업 (한국장애인고용공단) · 사업체·연락·실적' },
+    { k: 'jobs', label: '장애인일자리', prog: '장애인일자리', items: ['attend', 'map', 'schedule'], desc: '장애인일자리사업 · 참여자 출석·근무처' },
     { k: 'tools', label: '업무도구', prog: '', items: ['t-hub', 't-counsel', 't-records', 't-match', 't-care', 't-place', 't-import', 't-report', 't-eval'], desc: '고용지원 업무판 · 직업평가 기록지 같은 업무 도구 모음' },
     { k: 'data', label: '데이터 관리', prog: '', items: ['dpeople', 'dconnect', 'dcost', 'dbackup', 'dcheck'], desc: '사람·권한 · 연결(API) · 요금 · 백업 · 점검' },
   ];
@@ -681,7 +926,7 @@ window.App = (() => {
     schedule: () => { const n = S.view().events.filter(x => !x.done && U.diffDays(U.today(), x.date) <= 7 && x.date >= U.today()).length; return n ? `이번 주 ${n}건` : '업무 일정'; },
     't-hub': () => '참여자 단계·양식·이달 실적', 't-counsel': () => '메모 → 상담기록지 정리', 't-records': () => '기록 불러와 이력서 초안', 't-match': () => '구인처·참여자 맞추기', 't-care': () => '일지 정리', 't-place': () => '알선 결과 기록', 't-import': () => 'PDF·사진으로 채우기', 't-report': () => '월 보고서 만들기', 't-eval': () => '평가 기록·보고서',
     purchase: () => { const m = U.today().slice(0, 7), r = (S.get().purchases || []).filter(p => String(p.date || '').startsWith(m)); return r.length ? `이번 달 ${r.length}건 · ${Math.round(r.reduce((t, p) => t + PU.totalOf(p), 0)).toLocaleString('ko-KR')}원` : '장바구니 캡처 → 정리 → PDF'; },
-    contacts: () => '현장 모드 · 연락·방문 기록', empboard: () => '업무판 · 직업평가 기록지', clients: () => { const c = S.view().clients || []; return c.length ? `${c.length}명 · 과정 관리` : '이용자 과정도'; }, outreach: () => { const n = OR.targets().length; return n ? `${n}곳 · 방문 기록` : '행정복지센터·학교·아파트'; }, perf: () => '월 목표·실적표', data: () => '백업·가져오기·권한', dpeople: () => { let n = 0; try { n = Object.values(JSON.parse(S.get().settings.requests || '{}')).filter(r => r.status !== 'rejected').length; } catch { n = 0; } return n ? `가입 신청 ${n}건` : '사람과 권한 · 직원과 소속'; }, dconnect: () => '어디에 무엇이 연결됐나', dcost: () => '돈이 나가는 곳 · 확인 링크', dbackup: () => '드라이브 정리 · 엑셀 · 복원', dcheck: () => '저장 점검 · 중복 정리',
+    contacts: () => '현장 모드 · 연락·방문 기록', empboard: () => '업무판 · 직업평가 기록지', clients: () => { const c = S.view().clients || []; return c.length ? `${c.length}명 · 과정 관리` : '이용자 과정도'; }, outreach: () => { const n = OR.targets().length; return n ? `${n}곳 · 방문 기록` : '행정복지센터·학교·아파트'; }, perf: () => '월 목표·실적표', attend: () => `참여자 ${S.get().jobPeople.length}명`, data: () => '백업·가져오기·권한', dpeople: () => { let n = 0; try { n = Object.values(JSON.parse(S.get().settings.requests || '{}')).filter(r => r.status !== 'rejected').length; } catch { n = 0; } return n ? `가입 신청 ${n}건` : '사람과 권한 · 직원과 소속'; }, dconnect: () => '어디에 무엇이 연결됐나', dcost: () => '돈이 나가는 곳 · 확인 링크', dbackup: () => '드라이브 정리 · 엑셀 · 복원', dcheck: () => '저장 점검 · 중복 정리',
   };
   const lsGetSec = () => { try { return localStorage.getItem('ardim.sec') || ''; } catch { return ''; } };
   const lsSetSec = v => { try { localStorage.setItem('ardim.sec', v); } catch { /* 저장 못 해도 동작 */ } };
@@ -701,7 +946,8 @@ window.App = (() => {
   /** 휴대폰 아래 막대 4칸: 현장 모드가 있는 구역은 '현장'을 맨 앞에 (대시보드는 더보기로) */
   const mobileItems = sec => (sec.hubs && sec.hubs.contacts ? ['contacts', ...sec.items.filter(k => k !== 'contacts')] : sec.items).filter(k => canSee(k)).slice(0, 4);
   const MOBILE = [['dashboard', '홈', 'dash'], ['biz', '사업체', 'biz'], ['map', '지도', 'map']];
-  const route = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || (secKey === 'all' ? 'overview' : 'dashboard'));
+  const homeOf = k => (k === 'all' ? 'overview' : k === 'jobs' ? 'attend' : 'dashboard'); // 장애인일자리는 출석부가 첫 화면
+  const route = () => (location.hash.replace(/^#\/?/, '').split('?')[0] || homeOf(secKey));
   // 사업체·기관은 한 메뉴(사업체·네트워크)의 탭: 주소는 #/biz · #/network 그대로
   const HUB_R = ['biz', 'network'];
   const navOf = r => { const s = SECS.find(x => x.k === secKey); return hubKeyIn(s, r) || (s && s.items.includes(r) ? r : HUB_R.includes(r) ? 'biz' : r); };
@@ -772,7 +1018,7 @@ window.App = (() => {
     return GATES[act] || null;
   }
   const FORM_GATES = { 'st-add': [['schedule', 2]], 'fm-add': [['contacts', 2]], 'cl-biz': [['clients', 2]], 'ct-add': [['contacts', 2]], 'perf-add': [['perf', 2]], 'sv-biz': [['biz', 2]], 'sv-job': [['biz', 2]] };
-  const CHG_GATES = { 'or-etc': [['network', 2]], 'pa-field': [['perf', 2]], 'pf-field': [['perf', 2]], 'act-field': [['contacts', 2]] };
+  const CHG_GATES = { 'or-etc': [['network', 2]], 'pa-field': [['perf', 2]], 'pf-field': [['perf', 2]], 'jp-field': [['attend', 2]], 'act-field': [['contacts', 2]] };
   const MENU_NAME = Object.fromEntries(D.PERM_MENUS);
   /** 권한이 모자라면 알리고 false */
   function allowed(gates) {
@@ -791,7 +1037,7 @@ window.App = (() => {
     const head = view.querySelector('.page-head'); if (!head || head.querySelector('.crumb')) return;
     const item = NAV.find(x => x[0] === navOf(r)), sec = curSec();
     const nav = document.createElement('nav'); nav.className = 'crumb'; nav.setAttribute('aria-label', '현재 위치');
-    nav.innerHTML = `<a href="#/${secKey === 'all' ? 'overview' : 'dashboard'}">홈</a><span>›</span><b>${U.esc(sec.label)}</b>${item && item[1] !== sec.label ? `<span>›</span><b class="here">${U.esc(item[1])}</b>` : ''}`;
+    nav.innerHTML = `<a href="#/${homeOf(secKey)}">홈</a><span>›</span><b>${U.esc(sec.label)}</b>${item && item[1] !== sec.label ? `<span>›</span><b class="here">${U.esc(item[1])}</b>` : ''}`;
     head.prepend(nav);
   }
   /* ---------- Nav ---------- */
@@ -816,6 +1062,10 @@ window.App = (() => {
     const sec = curSec();
     const seeSec = x => (x.k === 'data' ? S.isAdmin() : x.items.some(k => canSee(k)));
     $('#secNav').innerHTML = SECS.filter(seeSec).map(x => `<button type="button" class="sec-btn sec-${x.k} ${x.k === sec.k ? 'on' : ''}" data-act="sec" data-sec="${x.k}" ${x.k === sec.k ? 'aria-current="true"' : ''}>${x.label}</button>`).join('');
+    { // 좁은 화면에서는 위 구역 막대가 옆으로 넘어가므로 지금 구역이 보이게
+      const bar = $('#secNav'), on = bar.querySelector('.sec-btn.on');
+      if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft += on.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth - on.offsetWidth) / 2;
+    }
     $('#secTitle').innerHTML = `<b>${U.esc(sec.label)}</b><span>${U.esc(sec.desc)}</span>`;
     const byKey = Object.fromEntries(NAV.map(x => [x[0], x]));
     $('#sideNav').innerHTML = sec.items.filter(k => canSee(k)).map(k => { const [, l, ic] = byKey[k]; const hint = SEC_HINT[k] ? SEC_HINT[k]() : ''; return `<a href="#/${hrefOf(k)}" data-nav="${k}" data-tip="${U.esc(l)}" class="${n === k ? 'active' : ''}" ${n === k ? 'aria-current="page"' : ''}>${V.I[ic]}<span class="sn-t"><b>${l}</b>${hint ? `<small>${U.esc(hint)}</small>` : ''}</span></a>`; }).join('');
@@ -1019,10 +1269,10 @@ window.App = (() => {
   function render() {
     const r = route();
     if (r === 'cards') { location.replace('#/biz'); return; } // 명함 메뉴는 뺐다 (담당자는 사업체·기관 상세에)
-    if (r === 'attend') { location.replace('#/dashboard'); return; } // 없어진 출석부 주소
     if (r === 'empboard' || r === 'empeval') { location.replace('#/' + (r === 'empboard' ? 't-hub' : 't-eval')); return; }
     if (r === 'data') { location.replace('#/' + (location.hash.includes('t=') ? 'd' + location.hash.split('t=')[1] : 'dpeople')); return; } // 예전 주소는 첫 칸으로
     if (r === 'dashboard' && secKey === 'all') { location.replace('#/overview'); return; } // 종합에서 로고·홈을 누르면 종합 대시보드
+    if (r === 'dashboard' && secKey === 'jobs') { location.replace('#/attend'); return; }
     document.body.dataset.route = r; // 화면마다 제목 색을 다르게
     document.body.dataset.sec = curSec().k; // 구역 색
     S.setSection(curSec().prog); // 새로 등록하는 사업체·기관은 지금 구역의 것
@@ -1051,6 +1301,7 @@ window.App = (() => {
       network: [V.netPage, bindNet],
       schedule: [() => { V.ui.sched.view = 'work'; return V.schedPage(); }, bindSched],
       perf: [V.perfPage, bindPerf],
+      attend: [AT.page, bindAttend],
       contacts: [R.contactsPage, () => { $('#ctResults').innerHTML = R.contactsResults(); }],
       outreach: [OR.page, bindOutreach],
       clients: [CL.page, bindClients],
@@ -1468,6 +1719,32 @@ window.App = (() => {
       ${g ? `<div class="pop-meta" style="margin-top:6px">이미 등록된 <b>${U.esc(g.name)}</b>이 있어요.</div><div class="inline pop-actions"><button class="btn btn-sm btn-primary" type="button" data-act="open" data-kind="${kind}" data-id="${g.id}">상세 보기</button></div>`
         : `<div class="inline pop-actions"><button class="btn btn-sm btn-primary" type="button" data-act="place-add" data-kind="biz" ${data}>사업체로 등록</button>${inAll ? `<button class="btn btn-sm" type="button" data-act="place-add" data-kind="net" ${data}>기관으로 등록</button>` : ''}</div>`}</div>`;
   }
+  /** 출석부: 표를 다시 그려도 가로·세로 스크롤 자리를 지킨다 */
+  function bindAttend() {
+    const box = $('#atResults'); if (!box) return;
+    const w0 = $('#atWrap'), sx = w0 ? w0.scrollLeft : 0, sy = w0 ? w0.scrollTop : 0, y = window.scrollY;
+    box.innerHTML = AT.results();
+    AT.bindGrid(toast);
+    const w = $('#atWrap'); if (w) { w.scrollLeft = sx; w.scrollTop = sy; }
+    window.scrollTo(0, y);
+    $('#atPeople')?.addEventListener('toggle', ev => { AT.ui.showPeople = ev.target.open; });
+    $('#atSrc')?.addEventListener('toggle', ev => { AT.ui.showSrc = ev.target.open; });
+  }
+  /** 출석부 A4 가로 한 장에 맞추기 */
+  function fitAttend() {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:absolute;left:-10000px;top:0;width:281mm;visibility:hidden';
+    document.body.appendChild(box);
+    const limit = 192 * 96 / 25.4;
+    let html = '';
+    for (const scale of [1, 0.92, 0.85, 0.78, 0.7, 0.62]) {
+      html = AT.doc(scale); box.innerHTML = html;
+      const art = box.querySelector('.at-doc'); art.classList.add('measure');
+      if (art.getBoundingClientRect().height <= limit) break;
+    }
+    box.remove();
+    return html;
+  }
   /* ---------- 현재 접속자 ---------- */
   const TAB_ID = Math.random().toString(36).slice(2);
   let online = [];
@@ -1577,14 +1854,14 @@ window.App = (() => {
         const { next, found } = S.parseXlsx(await file.arrayBuffer());
         if (!found.length) { toast('알맞은 시트를 찾지 못했습니다. 시트 이름이 사업체·네트워크·명함(담당자)·활동기록·일정인지 확인하세요.', 'error'); return; }
         if (xlsxMode === 'merge') {
-          const names = { businesses: '사업체', networks: '기관', cards: '담당자', activities: '활동', events: '일정', perfs: '실적', trips: '출장·특근', trainPlans: '훈련일정' };
+          const names = { businesses: '사업체', networks: '기관', cards: '담당자', activities: '활동', events: '일정', perfs: '실적', trips: '출장·특근', jobPeople: '일자리참여자', attends: '출석부', trainPlans: '훈련일정' };
           if (!(await confirmBox('엑셀 내용을 합칠까요?', `${found.join(', ')} 시트를 읽었어요. 지금 데이터는 그대로 두고, 이 파일에만 있는 기록을 더해요. 이미 있는 기록(같은 ID)은 건너뛰어요.`, '합치기'))) return;
           const r = await S.mergeIn(next);
           const parts = Object.entries(r.added).map(([k, n]) => `${names[k] || k} ${n}`);
           toast(r.total || r.staff ? `합쳤어요: ${[...parts, r.staff ? `직원 ${r.staff}명` : ''].filter(Boolean).join(' · ')}` : '새로 더할 기록이 없어요. 이미 모두 들어 있어요.');
           return;
         }
-        const ok = await confirmBox('엑셀 데이터로 교체할까요?', `${found.join(', ')} 시트에서 사업체 ${next.businesses.length}곳, 기관 ${next.networks.length}곳, 담당자 ${next.cards.length}명, 활동 ${next.activities.length}건, 일정 ${next.events.length}건, 실적 ${next.perfs.length}건, 출장·특근 ${next.trips.length}건, 훈련일정 ${next.trainPlans.length}칸, 직원 ${(next.settings.staff || []).length}명을 읽었습니다. 지금 데이터는 모두 이 파일 내용으로 교체됩니다.`, '교체');
+        const ok = await confirmBox('엑셀 데이터로 교체할까요?', `${found.join(', ')} 시트에서 사업체 ${next.businesses.length}곳, 기관 ${next.networks.length}곳, 담당자 ${next.cards.length}명, 활동 ${next.activities.length}건, 일정 ${next.events.length}건, 실적 ${next.perfs.length}건, 출장·특근 ${next.trips.length}건, 일자리참여자 ${next.jobPeople.length}명, 출석부 ${next.attends.length}줄, 훈련일정 ${next.trainPlans.length}칸, 직원 ${(next.settings.staff || []).length}명을 읽었습니다. 지금 데이터는 모두 이 파일 내용으로 교체됩니다.`, '교체');
         if (!ok) return;
         next.isDemo = false;
         await S.replace(next);
@@ -2818,6 +3095,58 @@ window.App = (() => {
         toast('새로 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요. (' + (err && err.message || err) + ')', 'error');
       } finally { btn.disabled = false; btn.classList.remove('spinning'); }
     },
+    'at-month': el => { const [y, m] = AT.ui.month.split('-').map(Number); const d = new Date(y, m - 1 + +el.dataset.d, 1); AT.ui.month = `${d.getFullYear()}-${U.pad(d.getMonth() + 1)}`; render(); },
+    'at-year': el => { const y = +AT.ui.month.slice(0, 4) + +el.dataset.d; AT.ui.month = `${y}-${AT.ui.month.slice(5, 7)}`; render(); },
+    'at-goto': el => { AT.ui.month = el.dataset.m; AT.ui.view = 'month'; render(); },
+    'at-view': el => { AT.ui.view = el.dataset.v; render(); },
+    'at-pastetbl': () => { AT.ui.pasteTbl = !AT.ui.pasteTbl; bindAttend(); $('#atTblText')?.focus(); },
+    'at-pastetbl-read': () => {
+      const found = AT.parsePaste($('#atTblText').value);
+      if (!found.length) return toast('표를 찾지 못했어요. "성명"과 "9월", "1일 2일 …" 머리줄까지 함께 복사해 주세요.', 'error');
+      AT.ui.pasteTbl = false; AT.ui.imp = { file: '붙여넣은 표', found }; bindAttend();
+    },
+    'at-apply': el => { AT.applyAll(el.dataset.v); },
+    'at-undo': () => AT.undo(),
+    'at-src-del': async el => {
+      const src = el.dataset.src;
+      if (!(await confirmBox('불러온 자료를 지울까요?', `'${src}'로 들어온 출석 기록과, 그때 새로 만든 참여자(다른 달 기록이 없는 사람)를 지워요. 바로 되돌릴 수 있어요.`, '지우기'))) return;
+      const r = AT.removeSrc(src); toast(`기록 ${r.recs}건${r.people ? `, 참여자 ${r.people}명` : ''}을 지웠어요.`, '', { undo: r.undo });
+    },
+    'at-month-clear': async () => {
+      if (!(await confirmBox(`${V.monthLabel(AT.ui.month)} 출석 기록을 모두 지울까요?`, '참여자 명단은 그대로 두고 이 달 칸만 비워요. 바로 되돌릴 수 있어요.', '모두 지우기'))) return;
+      const r = AT.clearMonth(); toast(`${r.n}명의 이 달 기록을 지웠어요.`, '', { undo: r.undo });
+    },
+    'at-group': el => { AT.ui.group = el.dataset.g; bindAttend(); },
+    'at-fill': async () => {
+      if (!(await confirmBox('기본 시간으로 채울까요?', `${V.monthLabel(AT.ui.month)} 평일 중 비어 있는 칸만 참여자별 요일 시간으로 채워요. 공휴일은 공가로 들어가요. 이미 적힌 칸은 그대로 둬요.`, '채우기'))) return;
+      const n = AT.fillMonth(); toast(n ? `${n}칸을 채웠어요. 휴무·병가 등은 칠하기로 바꾸세요.` : '채울 빈 칸이 없어요.');
+    },
+    'at-meta': () => { AT.saveMeta($('#atHol').value, $('#atBase').value, $('#atGoal').value); toast('공휴일·기준 일수·목표 훈련시간을 저장했어요.'); },
+    'at-fill-one': el => { const p = S.find('jp', el.dataset.id); const n = AT.fillMonth([el.dataset.id]); toast(n ? `${p ? p.name : ''}: 빈 칸 ${n}개를 기본 시간으로 채웠어요.` : `${p ? p.name : ''}: 채울 빈 칸이 없어요.`); },
+    'at-shortonly': () => { AT.ui.shortOnly = !AT.ui.shortOnly; bindAttend(); },
+    'at-find': el => { if (AT.findRow(el.dataset.id) < 0) { bindAttend(); AT.findRow(el.dataset.id); } },
+    'at-xlsx': () => AT.xlsx(),
+    'at-print': () => printHtml(fitAttend()),
+    'at-padd': () => { AT.addPerson(); toast('참여자 줄을 추가했어요. 이름과 날짜를 적어 주세요.'); setTimeout(() => { const i = [...document.querySelectorAll('#atPeople [data-field="name"]')].find(x => !x.value); i?.focus(); }, 50); },
+    'at-paste': () => { AT.ui.paste = !AT.ui.paste; AT.ui.showPeople = true; bindAttend(); $('#atPasteText')?.focus(); },
+    'at-paste-commit': () => { const r = AT.pasteCommit($('#atPasteText').value, $('#atPasteType').value, $('#atPasteSub').value); AT.ui.paste = false; toast(`${r.added}명을 추가했어요.${r.skipped ? ` (이미 있는 ${r.skipped}명은 건너뜀)` : ''}`); bindAttend(); },
+    'at-pdel': async el => { const p = S.find('jp', el.dataset.id); if (!p) return; if (!(await confirmBox('참여자를 삭제할까요?', `'${p.name || '이름 없음'}'과 이 사람의 출석 기록을 모두 지워요. 바로 되돌릴 수 있어요.`, '삭제'))) return; const undo = AT.removePerson(p.id); toast('참여자를 삭제했어요.', '', { undo }); },
+    'at-import': () => {
+      const f = document.createElement('input'); f.type = 'file'; f.accept = '.xlsx,.xls';
+      f.onchange = async () => {
+        const file = f.files[0]; if (!file) return;
+        try {
+          const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { cellStyles: true });
+          const found = AT.parseWorkbook(wb, file.name);
+          if (!found.length) return toast('출석부 표를 찾지 못했어요. "성명"과 "1일, 2일…" 머리줄이 있는 엑셀인지 확인하세요.', 'error');
+          AT.ui.imp = { file: file.name, found }; bindAttend();
+        } catch (err) { toast('엑셀을 읽지 못했어요: ' + err.message, 'error'); }
+      };
+      f.click();
+    },
+    'at-imp-toggle': el => { AT.ui.imp.found[+el.dataset.i].on = el.checked; },
+    'at-imp-cancel': () => { AT.ui.imp = null; bindAttend(); },
+    'at-imp-commit': () => { const r = AT.commitImport(); toast(`참여자 ${r.people}명 추가, 출석 기록 ${r.recs}건을 불러왔어요.`); render(); },
     'gl-mode': el => { V.ui.perf.glMode = el.dataset.mode; render(); },
     'gl-year': el => { V.ui.perf.glYear = +el.dataset.year; render(); },
     'goal-save': async () => {
@@ -3365,6 +3694,7 @@ window.App = (() => {
         if (el.value.trim() && !R.jobLink(el.value)) { inlineEdit = false; toast('구인공고 칸에는 사이트 주소만 넣을 수 있어요. 공고 화면 위쪽 주소창의 주소(https:\/\/…)를 복사해 붙여 넣으세요.', 'error'); el.select(); return; }
         S.upsert('act', { id, jobUrl: R.jobLink(el.value) });
       } else if (el.dataset.chg === 'act-field') S.upsert('act', { id, [field]: el.value });
+      else if (el.dataset.chg === 'jp-field') S.upsert('jp', { id, [field]: el.value.trim() });
       else if (el.dataset.chg === 'or-etc') S.upsert('net', { id, etc: el.value.trim() });
     });
     document.addEventListener('submit', async ev => {
@@ -3546,8 +3876,14 @@ window.App = (() => {
       if (inlineEdit) {
         inlineEdit = false;
         if (route() === 'contacts') $('#ctResults').innerHTML = R.contactsResults();
+        if (route() === 'attend') setTimeout(() => {
+          const a = document.activeElement, id = a && a.dataset && a.dataset.id, fd = a && a.dataset && a.dataset.field;
+          bindAttend();
+          if (id && fd) $(`#atPeople [data-id="${id}"][data-field="${fd}"]`)?.focus({ preventScroll: true });
+        }, 0);
       }
-      if (route() === 'map' && V.ui.map.mode !== 'city' && bigMap && $('#mapList')) softMap();
+      if (route() === 'attend' && $('#atResults')) { bindAttend(); renderNav(); }
+      else if (route() === 'map' && V.ui.map.mode !== 'city' && bigMap && $('#mapList')) softMap();
       else if (route() !== 'map' || !drawerOpen()) render(); else { refreshMap(false); renderNav(); }
       if (drawerOpen() && ['detail', 'client'].includes(stack[stack.length - 1]?.type)) renderDrawer(true);
     });

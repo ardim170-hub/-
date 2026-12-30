@@ -480,9 +480,9 @@ function api_setApproval(on) {
 /* ---------- 메뉴별 권한 ----------
  * 설정 시트 'perms' = { 이메일: { biz: 'none'|'view'|'edit'|'full', ... } }. 정하지 않은 메뉴는 'full'(전부 허용). 관리자는 늘 'full'. */
 var PERM_RANK = { none: 0, view: 1, edit: 2, full: 3 };
-var SHEET_MENU = { '사업체': ['biz'], '네트워크': ['network'], '명함': ['cards'], '후기': ['biz', 'network'], '일정': ['schedule'], '실적입력': ['perf'], '출장특근': ['orders'], '활동기록': ['biz', 'network', 'contacts'], '훈련일정': ['schedule'], '이용자관리': ['clients'], '구매기록': ['purchase'] };
+var SHEET_MENU = { '사업체': ['biz'], '네트워크': ['network'], '명함': ['cards'], '후기': ['biz', 'network'], '일정': ['schedule'], '실적입력': ['perf'], '출장특근': ['orders'], '활동기록': ['biz', 'network', 'contacts'], '일자리참여자': ['attend'], '출석부': ['attend'], '훈련일정': ['schedule'], '이용자관리': ['clients'], '구매기록': ['purchase'] };
 /** 바깥 계정의 기본 메뉴 권한 (화면 data.js 의 OUT_PERMS 와 같게) */
-var OUT_PERMS = { biz: 'view', map: 'view', cards: 'view', network: 'view', schedule: 'view', contacts: 'view', clients: 'none', perf: 'none', orders: 'none', orgsync: 'none', purchase: 'none', tools: 'none' };
+var OUT_PERMS = { biz: 'view', map: 'view', cards: 'view', network: 'view', schedule: 'view', contacts: 'view', clients: 'none', attend: 'none', perf: 'none', orders: 'none', orgsync: 'none', purchase: 'none', tools: 'none' };
 function level_(acc, menu) {
   if (acc.admin) return 3;
   var v = acc.perms && acc.perms[menu];

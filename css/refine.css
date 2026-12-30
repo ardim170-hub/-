@@ -403,7 +403,7 @@ body[data-sec="all"] #quickMenu [data-act="biz-upload"], body[data-sec="data"] #
   .kpis.k3 .kpi:last-child { grid-column: 1 / -1; }
 }
 /* 구역 화면에서는 기관 등록이 없다 (종합에서) */
-body[data-sec="field"] #quickMenu [data-act="new-net"], body[data-sec="emp"] #quickMenu [data-act="new-net"] { display: none; }
+body[data-sec="field"] #quickMenu [data-act="new-net"], body[data-sec="emp"] #quickMenu [data-act="new-net"], body[data-sec="jobs"] #quickMenu [data-act="new-net"] { display: none; }
 
 /* ---------- 파일로 실적 여러 건 넣기 ---------- */
 .pfi-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 2px 0 12px; }
